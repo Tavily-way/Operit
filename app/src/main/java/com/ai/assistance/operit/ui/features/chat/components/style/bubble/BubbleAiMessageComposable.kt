@@ -43,6 +43,7 @@ import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
 import com.ai.assistance.operit.data.preferences.CharacterCardManager
 import com.ai.assistance.operit.data.preferences.ToolCollapseMode
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import coil.compose.AsyncImage
 import coil.compose.rememberAsyncImagePainter
 import androidx.compose.animation.core.animateFloatAsState
@@ -120,9 +121,11 @@ fun BubbleAiMessageComposable(
     val isToolStepByMode =
         message.displayMode == com.ai.assistance.operit.data.model.ChatMessageDisplayMode.TOOL_STEP
     val isToolOnlyMessage = isToolStepByMode || (isOnlyStructuredBlocks && hasToolBlock)
-    // 这两类消息都按“无气泡”的紧凑内联样式渲染；只有工具步骤消息额外去掉头像与角色名
-    val isInlineOnlyMessage = isThinkingOnlyMessage || isToolOnlyMessage
-    val showBubbleHeader = showHeader && !isToolOnlyMessage
+    // 心声消息保持“无气泡”的紧凑内联样式；
+    // 工具调用改成独立的“头像 + 深色半透明气泡”结构，见下面的 isToolStepMessage 分支
+    val isToolStepMessage = isToolOnlyMessage
+    val isInlineOnlyMessage = isThinkingOnlyMessage
+    val showBubbleHeader = showHeader || isToolStepMessage
     val context = LocalContext.current
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
     val displayPreferencesManager = remember { DisplayPreferencesManager.getInstance(context) }
@@ -294,7 +297,143 @@ fun BubbleAiMessageComposable(
 
     MaterialTheme(typography = bubbleTypography) {
         ProvideAiMarkdownTextLayoutSettings {
-        if (bubbleWideLayoutEnabled) {
+        if (isThinkingOnlyMessage) {
+            // 心声：头像与思考摘要标题同一行对齐，正文起点与标题一致，展开/折叠时头像不动
+            val thinkAvatarModifier =
+                Modifier
+                    .size(32.dp)
+                    .clip(avatarShape)
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 3.dp)
+                        .then(sizeTrackingModifier)
+                        .alpha(alpha)
+                        .offset(y = offsetY.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                if (!aiAvatarUri.isNullOrEmpty()) {
+                    Image(
+                        painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
+                        contentDescription = "AI Avatar",
+                        modifier = thinkAvatarModifier,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Assistant,
+                        contentDescription = "AI Avatar",
+                        modifier = thinkAvatarModifier,
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    key(message.timestamp) {
+                        val stream = rememberRevisableTextStream(message.contentStream)
+                        if (stream != null) {
+                            val charStream = remember(stream) { stream.toCharStream() }
+                            StreamMarkdownRenderer(
+                                markdownStream = charStream,
+                                textColor = textColor,
+                                backgroundColor = backgroundColor,
+                                onLinkClick = rememberedOnLinkClick,
+                                xmlRenderer = xmlRenderer,
+                                nodeGrouper = nodeGrouper,
+                                enableDialogs = enableDialogs,
+                                modifier = Modifier.padding(start = 0.dp, top = 4.dp, end = 2.dp, bottom = 2.dp),
+                                state = rendererState,
+                            )
+                        } else {
+                            StreamMarkdownRenderer(
+                                content = message.content,
+                                textColor = textColor,
+                                backgroundColor = backgroundColor,
+                                onLinkClick = rememberedOnLinkClick,
+                                xmlRenderer = xmlRenderer,
+                                nodeGrouper = nodeGrouper,
+                                enableDialogs = enableDialogs,
+                                modifier = Modifier.padding(start = 0.dp, top = 4.dp, end = 2.dp, bottom = 2.dp),
+                                state = rendererState,
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (isToolStepMessage) {
+            // 工具调用按“正常 AI 消息”布局：左侧头像固定出现，右侧深色半透明气泡
+            val toolAvatarModifier =
+                Modifier
+                    .size(32.dp)
+                    .clip(avatarShape)
+            val toolBubbleShape =
+                RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
+            val toolTextColor = Color(0xFFEDEDED)
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 3.dp)
+                        .then(sizeTrackingModifier)
+                        .alpha(alpha)
+                        .offset(y = offsetY.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                if (!aiAvatarUri.isNullOrEmpty()) {
+                    Image(
+                        painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
+                        contentDescription = "AI Avatar",
+                        modifier = toolAvatarModifier,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Assistant,
+                        contentDescription = "AI Avatar",
+                        modifier = toolAvatarModifier,
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .clip(toolBubbleShape)
+                            .background(Color(0xE6262628))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    key(message.timestamp) {
+                        val stream = rememberRevisableTextStream(message.contentStream)
+                        if (stream != null) {
+                            val charStream = remember(stream) { stream.toCharStream() }
+                            StreamMarkdownRenderer(
+                                markdownStream = charStream,
+                                textColor = toolTextColor,
+                                backgroundColor = Color.Transparent,
+                                onLinkClick = rememberedOnLinkClick,
+                                xmlRenderer = xmlRenderer,
+                                nodeGrouper = nodeGrouper,
+                                enableDialogs = enableDialogs,
+                                state = rendererState,
+                            )
+                        } else {
+                            StreamMarkdownRenderer(
+                                content = message.content,
+                                textColor = toolTextColor,
+                                backgroundColor = Color.Transparent,
+                                onLinkClick = rememberedOnLinkClick,
+                                xmlRenderer = xmlRenderer,
+                                nodeGrouper = nodeGrouper,
+                                enableDialogs = enableDialogs,
+                                state = rendererState,
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (bubbleWideLayoutEnabled) {
         val headerVisible =
             showBubbleHeader && (bubbleShowAvatar || roleNameText.isNotEmpty() || metadataText.isNotEmpty())
         val avatarModifier = Modifier
