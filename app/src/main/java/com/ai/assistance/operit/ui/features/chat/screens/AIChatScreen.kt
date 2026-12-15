@@ -59,6 +59,7 @@ import com.ai.assistance.operit.ui.components.ErrorDialog
 import com.ai.assistance.operit.ui.features.chat.components.*
 import com.ai.assistance.operit.ui.features.chat.components.style.input.agent.AgentChatInputSection
 import com.ai.assistance.operit.ui.features.chat.components.style.input.classic.ClassicChatInputSection
+import com.ai.assistance.operit.ui.features.chat.components.pet.ChatDesktopPet
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ChatInputEvents
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ChatInputHookContext
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ChatInputHookRegistry
@@ -1870,6 +1871,9 @@ private fun ChatInputBottomBar(
         }
     }
 
+    Column {
+    // 输入框上方的桌宠，来回走动
+    ChatDesktopPet()
     if (inputStyle == UserPreferencesManager.INPUT_STYLE_AGENT) {
         AgentChatInputSection(
                 actualViewModel = actualViewModel,
@@ -2029,6 +2033,7 @@ private fun ChatInputBottomBar(
                     }
                 },
         )
+    }
     }
 }
 
