@@ -19,9 +19,11 @@ import com.ai.assistance.operit.util.stream.TextStreamEventCarrier
 import com.ai.assistance.operit.util.stream.TextStreamEventType
 import com.ai.assistance.operit.util.stream.TextStreamRevisionTracker
 import com.ai.assistance.operit.util.stream.applyRevisionEvents
+import com.ai.assistance.operit.util.stream.stream
 import com.ai.assistance.operit.util.TtsSegmenter
 import com.ai.assistance.operit.util.WaifuMessageProcessor
 import com.ai.assistance.operit.util.extractWaifuThinking
+import com.ai.assistance.operit.util.extractWaifuToolBlocks
 import com.ai.assistance.operit.util.WaifuSegmentMessageStore
 import com.ai.assistance.operit.data.preferences.ApiPreferences
 import com.ai.assistance.operit.data.preferences.CharacterCardManager
@@ -1265,7 +1267,9 @@ class MessageProcessingDelegate(
                         if (effectivePersistTurn && chatId != null) {
                             addMessageToChat(chatId, segmentMessage)
                         }
-                        if (getIsAutoReadEnabled()) {
+                        if (getIsAutoReadEnabled() &&
+                            !segmentMessage.content.trimStart().startsWith("<tool")
+                        ) {
                             val segment = segmentMessage.content
                             didStreamAutoRead = true
                             AppLogger.d(
@@ -1401,9 +1405,25 @@ class MessageProcessingDelegate(
                                     launch {
                                         // 思考链走旁路：从流里摘出来单独成一条消息，
                                         // 正文继续走原来的逐句分段，互不干扰。
-                                        val waifuSourceStream =
+                                        // 工具调用同理：单独成一条前置消息，渲染成紧凑的工具卡片，
+                                        // 这样思考链（心声）保持原样，同时能看到每一步调用了什么工具。
+                                        val pendingToolBlocks = StringBuilder()
+
+                                        val flushToolBlocks: suspend () -> Unit = {
+                                            val toolText = pendingToolBlocks.toString().trim()
+                                            if (toolText.isNotEmpty()) {
+                                                pendingToolBlocks.setLength(0)
+                                                withContext(Dispatchers.Main) {
+                                                    waifuMessageStore.prependLeading(toolText)
+                                                }
+                                            }
+                                        }
+
+                                        val thinkingStream =
                                             if (waifuKeepThinking) {
                                                 sharedCharStream.extractWaifuThinking { thinkingText ->
+                                                    // 先落地这一步之前的工具卡片，保证顺序与生成顺序一致
+                                                    flushToolBlocks()
                                                     withContext(Dispatchers.Main) {
                                                         waifuMessageStore.prependLeading(
                                                             "<think>$thinkingText</think>"
@@ -1412,6 +1432,20 @@ class MessageProcessingDelegate(
                                                 }
                                             } else {
                                                 sharedCharStream
+                                            }
+
+                                        val waifuSourceStream =
+                                            stream<String> {
+                                                thinkingStream
+                                                    .extractWaifuToolBlocks { block ->
+                                                        pendingToolBlocks.append(block).append('\n')
+                                                        // 一次工具调用以 tool_result 收尾，收到就立刻显示
+                                                        if (block.startsWith("<tool_result")) {
+                                                            flushToolBlocks()
+                                                        }
+                                                    }
+                                                    .collect { chunk -> emit(chunk) }
+                                                flushToolBlocks()
                                             }
                                         WaifuMessageProcessor.streamSegmentUpdatesWithTypingQueue(
                                             sourceStream = waifuSourceStream,
