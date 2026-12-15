@@ -105,6 +105,27 @@ fun BubbleAiMessageComposable(
                 (trimmed.endsWith("</think>") || trimmed.endsWith("</thinking>")) &&
                 !trimmed.contains("<tool")
         }
+    // 纯工具步骤消息（整条内容只有 tool/tool_result 块）同样不套气泡，
+    // 直接以紧凑的步骤行的形式贴在对话流里
+    val isToolOnlyMessage =
+        remember(message.content) {
+            val trimmed = message.content.trim()
+            if (!trimmed.startsWith("<tool")) {
+                false
+            } else {
+                val stripped =
+                    trimmed
+                        .replace(Regex("<tool_result[\\s\\S]*?</tool_result>"), "")
+                        .replace(Regex("<tool[\\s\\S]*?</tool>"), "")
+                        .replace(Regex("<tool_result[^>]*/>"), "")
+                        .replace(Regex("<tool[^>]*/>"), "")
+                        .trim()
+                stripped.isEmpty()
+            }
+        }
+    // 这两类消息都按“无气泡”的紧凑内联样式渲染；只有工具步骤消息额外去掉头像与角色名
+    val isInlineOnlyMessage = isThinkingOnlyMessage || isToolOnlyMessage
+    val showBubbleHeader = showHeader && !isToolOnlyMessage
     val context = LocalContext.current
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
     val displayPreferencesManager = remember { DisplayPreferencesManager.getInstance(context) }
@@ -232,7 +253,7 @@ fun BubbleAiMessageComposable(
         }
     }
     val shouldUseExpandedBubbleLayout =
-        !isThinkingOnlyMessage &&
+        !isInlineOnlyMessage &&
             rendererState.renderNodes.any { node -> node.type in ExpandedBubbleLayoutNodeTypes }
     val sizeTrackingModifier =
         if (isHidden) {
@@ -278,7 +299,7 @@ fun BubbleAiMessageComposable(
         ProvideAiMarkdownTextLayoutSettings {
         if (bubbleWideLayoutEnabled) {
         val headerVisible =
-            showHeader && (bubbleShowAvatar || roleNameText.isNotEmpty() || metadataText.isNotEmpty())
+            showBubbleHeader && (bubbleShowAvatar || roleNameText.isNotEmpty() || metadataText.isNotEmpty())
         val avatarModifier = Modifier
             .size(32.dp)
             .clip(avatarShape)
@@ -480,14 +501,14 @@ fun BubbleAiMessageComposable(
     } else {
     Row(
         modifier = Modifier
-            .padding(horizontal = 0.dp, vertical = if (showHeader) 4.dp else 2.dp)
+            .padding(horizontal = 0.dp, vertical = if (showBubbleHeader) 4.dp else 2.dp)
             .then(sizeTrackingModifier)
             .alpha(alpha)
             .offset(y = offsetY.dp),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.Top
     ) {
-        if (bubbleShowAvatar && showHeader) {
+        if (bubbleShowAvatar && showBubbleHeader) {
             val avatarModifier = Modifier
                 .size(32.dp)
                 .clip(avatarShape)
@@ -555,7 +576,7 @@ fun BubbleAiMessageComposable(
                 }
             }
             
-            if (displayText.isNotEmpty() && showHeader) {
+            if (displayText.isNotEmpty() && showBubbleHeader) {
                 Text(
                     text = displayText,
                     style = MaterialTheme.typography.labelSmall,
@@ -588,19 +609,19 @@ fun BubbleAiMessageComposable(
                         Modifier
                             .widthIn(max = maxBubbleWidth)
                             .then(
-                                if (isThinkingOnlyMessage) {
+                                if (isInlineOnlyMessage) {
                                     Modifier
                                 } else {
                                     Modifier.defaultMinSize(minHeight = 44.dp)
                                 }
                             )
                     // 纯思考消息不带气泡，内边距压到最小，视觉上只是一行思考摘要
-                    val contentPadTop = if (isThinkingOnlyMessage) 2.dp else 12.dp
-                    val contentPadBottom = if (isThinkingOnlyMessage) 2.dp else 12.dp
+                    val contentPadTop = if (isInlineOnlyMessage) 2.dp else 12.dp
+                    val contentPadBottom = if (isInlineOnlyMessage) 2.dp else 12.dp
                     val contentPadStart =
-                        if (isThinkingOnlyMessage) 2.dp else bubbleContentPaddingLeft.dp
+                        if (isInlineOnlyMessage) 2.dp else bubbleContentPaddingLeft.dp
                     val contentPadEnd =
-                        if (isThinkingOnlyMessage) 2.dp else bubbleContentPaddingRight.dp
+                        if (isInlineOnlyMessage) 2.dp else bubbleContentPaddingRight.dp
                     val renderContent: @Composable () -> Unit = {
                         // 使用 message.timestamp 作为 key，确保在重组期间，
                         // 只要是同一条消息，StreamMarkdownRenderer就不会被销毁和重建。
@@ -651,7 +672,7 @@ fun BubbleAiMessageComposable(
                         }
                     }
 
-                    if (isThinkingOnlyMessage) {
+                    if (isInlineOnlyMessage) {
                         // 纯思考消息不画气泡背景，避免出现一个占满宽度的大对话框
                         renderContent()
                     } else if (effectiveBubbleImageStyle != null) {
