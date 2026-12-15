@@ -28,10 +28,8 @@ import android.view.WindowManager
 import android.graphics.PixelFormat
 import com.ai.assistance.operit.util.AppLogger
 import androidx.core.app.NotificationCompat
-import androidx.core.app.Person
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.graphics.drawable.IconCompat
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.api.speech.PersonalWakeListener
 import com.ai.assistance.operit.api.speech.SpeechPrerollStore
@@ -353,33 +351,22 @@ class AIForegroundService : Service() {
                         null
                     }
 
-                // 聊天式通知：头像 + 角色名 + 消息内容，像收到一条消息
-                val senderPerson =
-                    Person.Builder()
-                        .setName(replyTitle)
-                        .apply {
-                            if (avatarBitmap != null) {
-                                setIcon(IconCompat.createWithBitmap(avatarBitmap))
-                            }
-                        }
-                        .build()
-                val mePerson = Person.Builder().setName("我").build()
-                val messagingStyle =
-                    NotificationCompat.MessagingStyle(mePerson)
-                        .setConversationTitle(replyTitle)
-                        .addMessage(replyBody, System.currentTimeMillis(), senderPerson)
-
+                // 消息式通知：标题=角色名，右上角=时间，正文一行摘要，展开看全文。
+                // 不用 MessagingStyle：它是"对话聚合"样式，会被系统跟前台服务通知
+                // 合并成一张卡，标题就变成"Operit 正在运行"了。
                 val notificationBuilder =
                     NotificationCompat.Builder(appContext, replyChannelId)
                         .setSmallIcon(R.drawable.ic_stat_echo)
                         .setContentTitle(replyTitle)
                         .setContentText(replyPreview)
+                        .setWhen(System.currentTimeMillis())
+                        .setShowWhen(true)
                         .setPriority(NotificationCompat.PRIORITY_HIGH)
                         .setDefaults(notificationDefaults)
                         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                         .setContentIntent(createMainActivityPendingIntent(appContext, chatId))
                         .setAutoCancel(true)
-                        .setStyle(messagingStyle)
+                        .setStyle(NotificationCompat.BigTextStyle().bigText(replyBody))
 
                 if (avatarBitmap != null) {
                     notificationBuilder.setLargeIcon(avatarBitmap)
@@ -1872,46 +1859,24 @@ class AIForegroundService : Service() {
         // 在实际项目中，应替换为应用的自定义图标。
         val wakeListeningEnabledSnapshot = wakeListeningEnabled
         val wakeListeningSuspendedSnapshot = wakeListeningSuspendedForIme || wakeListeningSuspendedForExternalRecording || wakeListeningSuspendedForFloatingFullscreen
-        val externalHttpSnapshot = externalHttpStateFlow.value
-        val title =
-            if (isAiBusy) {
-                characterName ?: getString(R.string.service_operit_running)
-            } else {
-                if (wakeListeningEnabledSnapshot) {
-                    if (wakeListeningSuspendedSnapshot) {
-                        getString(R.string.service_running_wake_pause)
-                    } else {
-                        getString(R.string.service_running_wake_listening)
-                    }
-                } else {
-                    getString(R.string.service_operit_running)
-                }
-            }
+        // 常驻通知只做"服务在跑"的极简提示：标题固定用应用名，
+        // 不再塞角色名和端口号，免得系统折叠通知时把回复通知的标题挤掉。
+        val title = getString(R.string.app_name)
         val activeConversationCount = chatRuntimeHolder.activeConversationCount.value
         val currentSessionToolCount = chatRuntimeHolder.currentSessionToolCount.value
         val contentText =
-            if (isAiBusy && activeConversationCount > 0) {
-                val statsText = getString(
-                    R.string.service_running_stats,
-                    activeConversationCount,
-                    currentSessionToolCount
-                )
-                if (externalHttpSnapshot.isRunning && externalHttpSnapshot.port != null) {
+            when {
+                isAiBusy && activeConversationCount > 0 ->
                     getString(
-                        R.string.service_running_with_http,
-                        statsText,
-                        externalHttpSnapshot.port
+                        R.string.service_running_stats,
+                        activeConversationCount,
+                        currentSessionToolCount
                     )
-                } else {
-                    statsText
-                }
-            } else if (externalHttpSnapshot.isRunning && externalHttpSnapshot.port != null) {
-                getString(
-                    R.string.service_running_http_listening,
-                    externalHttpSnapshot.port
-                )
-            } else {
-                getString(R.string.service_operit_running)
+                isAiBusy -> getString(R.string.echo_state_working)
+                wakeListeningEnabledSnapshot && wakeListeningSuspendedSnapshot ->
+                    getString(R.string.echo_state_wake_paused)
+                wakeListeningEnabledSnapshot -> getString(R.string.echo_state_wake_listening)
+                else -> getString(R.string.echo_state_idle)
             }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)

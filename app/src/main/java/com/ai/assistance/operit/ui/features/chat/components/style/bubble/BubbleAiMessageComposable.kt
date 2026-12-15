@@ -94,7 +94,17 @@ fun BubbleAiMessageComposable(
     heightMemory: ChatMessageHeightMemory? = null,
     enableDialogs: Boolean = true,
     onAvatarLongPressMention: ((String) -> Unit)? = null,
+    // 同一轮回复的连续分段只在首条显示头像与角色名
+    showHeader: Boolean = true,
 ) {
+    // 纯思考消息（整条内容只有一个 think/thinking 块）不画气泡背景，只留紧凑的一行
+    val isThinkingOnlyMessage =
+        remember(message.content) {
+            val trimmed = message.content.trim()
+            trimmed.startsWith("<think") &&
+                (trimmed.endsWith("</think>") || trimmed.endsWith("</thinking>")) &&
+                !trimmed.contains("<tool")
+        }
     val context = LocalContext.current
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
     val displayPreferencesManager = remember { DisplayPreferencesManager.getInstance(context) }
@@ -222,7 +232,8 @@ fun BubbleAiMessageComposable(
         }
     }
     val shouldUseExpandedBubbleLayout =
-        rendererState.renderNodes.any { node -> node.type in ExpandedBubbleLayoutNodeTypes }
+        !isThinkingOnlyMessage &&
+            rendererState.renderNodes.any { node -> node.type in ExpandedBubbleLayoutNodeTypes }
     val sizeTrackingModifier =
         if (isHidden) {
             Modifier
@@ -266,7 +277,8 @@ fun BubbleAiMessageComposable(
     MaterialTheme(typography = bubbleTypography) {
         ProvideAiMarkdownTextLayoutSettings {
         if (bubbleWideLayoutEnabled) {
-        val headerVisible = bubbleShowAvatar || roleNameText.isNotEmpty() || metadataText.isNotEmpty()
+        val headerVisible =
+            showHeader && (bubbleShowAvatar || roleNameText.isNotEmpty() || metadataText.isNotEmpty())
         val avatarModifier = Modifier
             .size(32.dp)
             .clip(avatarShape)
@@ -468,14 +480,14 @@ fun BubbleAiMessageComposable(
     } else {
     Row(
         modifier = Modifier
-            .padding(horizontal = 0.dp, vertical = 4.dp)
+            .padding(horizontal = 0.dp, vertical = if (showHeader) 4.dp else 2.dp)
             .then(sizeTrackingModifier)
             .alpha(alpha)
             .offset(y = offsetY.dp),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.Top
     ) {
-        if (bubbleShowAvatar) {
+        if (bubbleShowAvatar && showHeader) {
             val avatarModifier = Modifier
                 .size(32.dp)
                 .clip(avatarShape)
@@ -505,6 +517,9 @@ fun BubbleAiMessageComposable(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
+        } else if (bubbleShowAvatar) {
+            // 同一轮回复的后续分段：留出与头像等宽的空位，保证气泡左边缘对齐
+            Spacer(modifier = Modifier.width(40.dp))
         }
 
         // 使用Column来垂直排列名称和消息气泡
@@ -540,7 +555,7 @@ fun BubbleAiMessageComposable(
                 }
             }
             
-            if (displayText.isNotEmpty()) {
+            if (displayText.isNotEmpty() && showHeader) {
                 Text(
                     text = displayText,
                     style = MaterialTheme.typography.labelSmall,
@@ -572,7 +587,20 @@ fun BubbleAiMessageComposable(
                     val bubbleModifier =
                         Modifier
                             .widthIn(max = maxBubbleWidth)
-                            .defaultMinSize(minHeight = 44.dp)
+                            .then(
+                                if (isThinkingOnlyMessage) {
+                                    Modifier
+                                } else {
+                                    Modifier.defaultMinSize(minHeight = 44.dp)
+                                }
+                            )
+                    // 纯思考消息不带气泡，内边距压到最小，视觉上只是一行思考摘要
+                    val contentPadTop = if (isThinkingOnlyMessage) 2.dp else 12.dp
+                    val contentPadBottom = if (isThinkingOnlyMessage) 2.dp else 12.dp
+                    val contentPadStart =
+                        if (isThinkingOnlyMessage) 2.dp else bubbleContentPaddingLeft.dp
+                    val contentPadEnd =
+                        if (isThinkingOnlyMessage) 2.dp else bubbleContentPaddingRight.dp
                     val renderContent: @Composable () -> Unit = {
                         // 使用 message.timestamp 作为 key，确保在重组期间，
                         // 只要是同一条消息，StreamMarkdownRenderer就不会被销毁和重建。
@@ -590,10 +618,10 @@ fun BubbleAiMessageComposable(
                                     enableDialogs = enableDialogs,
                                     modifier =
                                         Modifier.padding(
-                                            start = bubbleContentPaddingLeft.dp,
-                                            top = 12.dp,
-                                            end = bubbleContentPaddingRight.dp,
-                                            bottom = 12.dp,
+                                            start = contentPadStart,
+                                            top = contentPadTop,
+                                            end = contentPadEnd,
+                                            bottom = contentPadBottom,
                                     ),
                                     state = rendererState,
                                     fillMaxWidth = shouldUseExpandedBubbleLayout,
@@ -611,10 +639,10 @@ fun BubbleAiMessageComposable(
                                     enableDialogs = enableDialogs,
                                     modifier =
                                         Modifier.padding(
-                                            start = bubbleContentPaddingLeft.dp,
-                                            top = 12.dp,
-                                            end = bubbleContentPaddingRight.dp,
-                                            bottom = 12.dp,
+                                            start = contentPadStart,
+                                            top = contentPadTop,
+                                            end = contentPadEnd,
+                                            bottom = contentPadBottom,
                                     ),
                                     state = rendererState,
                                     fillMaxWidth = shouldUseExpandedBubbleLayout,
@@ -623,7 +651,10 @@ fun BubbleAiMessageComposable(
                         }
                     }
 
-                    if (effectiveBubbleImageStyle != null) {
+                    if (isThinkingOnlyMessage) {
+                        // 纯思考消息不画气泡背景，避免出现一个占满宽度的大对话框
+                        renderContent()
+                    } else if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(
                             imageStyle = effectiveBubbleImageStyle,
                             shape = bubbleShape,

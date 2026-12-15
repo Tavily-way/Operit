@@ -5829,7 +5829,13 @@
     <string name="chat_message_token_stats_compact">token: %1$d ↑ %3$d (cache: %2$d) ↓ %4$d (hit: %5$s)</string>
     <string name="chat_message_timing_stats_compact">usage: %1$s (首 %2$s 生成 %3$s)</string>
     <string name="chat_message_token_speed_compact">%1$s t/s</string>
-    <string name="chat_message_timestamp_compact">time: %1$s</string>
+    <string name="chat_message_timestamp_compact">%1$s</string>
+    <string name="thinking_summary">思考摘要</string>
+    <!-- 常驻通知极简状态文案 -->
+    <string name="echo_state_working">正在处理…</string>
+    <string name="echo_state_wake_paused">唤醒已暂停</string>
+    <string name="echo_state_wake_listening">唤醒监听中</string>
+    <string name="echo_state_idle">后台运行中</string>
     <string name="global_user_name">全局用户名字</string>
     <string name="system_display_settings">系统显示设置</string>
     <string name="show_fps_counter_description">在屏幕上显示帧率性能指标</string>

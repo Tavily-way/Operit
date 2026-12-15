@@ -138,6 +138,7 @@ import com.ai.assistance.operit.ui.features.chat.components.AttachmentChip
 import com.ai.assistance.operit.ui.features.chat.components.AttachmentSelectorPopupPanel
 import com.ai.assistance.operit.ui.features.chat.components.FullscreenInputDialog
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.CharacterCardMemoryBindingSwitchConfirmDialog
+import com.ai.assistance.operit.ui.features.chat.components.voice.HoldToTalkVoiceButton
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.CharacterCardModelBindingSwitchConfirmDialog
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleHookParams
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleDefinition
@@ -1027,59 +1028,80 @@ fun AgentChatInputSection(
                                 )
                             }
 
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(36.dp)
-                                        .background(actionButtonBackground, CircleShape)
-                                        .clickable(
-                                            enabled = sendButtonEnabled,
-                                            onClick = {
-                                                when {
-                                                    showCancelAction -> onCancelMessage()
-                                                    showQueueAction -> {
-                                                        onQueueMessage()
-                                                        setShowAttachmentPanel(false)
-                                                    }
-                                                    canSendMessage -> {
-                                                        if (isOverTokenLimit) {
-                                                            showTokenLimitDialog.value = true
-                                                        } else {
-                                                            onSendMessage()
+                            // 麦克风按钮支持"按住说话"：短按打开悬浮语音，长按录音自动转写
+                            val holdToTalkEnabled =
+                                sendButtonEnabled && !showCancelAction && !showQueueAction && !canSendMessage
+
+                            HoldToTalkVoiceButton(
+                                modifier = Modifier.size(36.dp),
+                                enabled = holdToTalkEnabled,
+                                onTap = {
+                                    actualViewModel.onFloatingButtonClick(
+                                        FloatingMode.FULLSCREEN,
+                                        voicePermissionLauncher,
+                                        colorScheme,
+                                        typography,
+                                    )
+                                },
+                                onTranscript = { text -> onUserMessageChange(TextFieldValue(text)) },
+                                onMessage = { message ->
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                },
+                            ) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(36.dp)
+                                            .background(actionButtonBackground, CircleShape)
+                                            .clickable(
+                                                enabled = sendButtonEnabled && !holdToTalkEnabled,
+                                                onClick = {
+                                                    when {
+                                                        showCancelAction -> onCancelMessage()
+                                                        showQueueAction -> {
+                                                            onQueueMessage()
                                                             setShowAttachmentPanel(false)
                                                         }
+                                                        canSendMessage -> {
+                                                            if (isOverTokenLimit) {
+                                                                showTokenLimitDialog.value = true
+                                                            } else {
+                                                                onSendMessage()
+                                                                setShowAttachmentPanel(false)
+                                                            }
+                                                        }
+                                                        else -> {
+                                                            actualViewModel.onFloatingButtonClick(
+                                                                FloatingMode.FULLSCREEN,
+                                                                voicePermissionLauncher,
+                                                                colorScheme,
+                                                                typography,
+                                                            )
+                                                        }
                                                     }
-                                                    else -> {
-                                                        actualViewModel.onFloatingButtonClick(
-                                                            FloatingMode.FULLSCREEN,
-                                                            voicePermissionLauncher,
-                                                            colorScheme,
-                                                            typography,
-                                                        )
-                                                    }
-                                                }
+                                                },
+                                            ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector =
+                                            when {
+                                                showCancelAction -> Icons.Default.Close
+                                                showQueueAction -> Icons.Default.Add
+                                                canSendMessage -> Icons.AutoMirrored.Filled.Send
+                                                else -> Icons.Default.Mic
                                             },
-                                        ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector =
-                                        when {
-                                            showCancelAction -> Icons.Default.Close
-                                            showQueueAction -> Icons.Default.Add
-                                            canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                            else -> Icons.Default.Mic
-                                        },
-                                    contentDescription =
-                                        when {
-                                            showCancelAction -> context.getString(R.string.cancel)
-                                            showQueueAction -> context.getString(R.string.chat_queue_add_message)
-                                            canSendMessage -> context.getString(R.string.send)
-                                            else -> context.getString(R.string.voice_input)
-                                        },
-                                    tint = actionButtonIconTint,
-                                    modifier = Modifier.size(18.dp),
-                                )
+                                        contentDescription =
+                                            when {
+                                                showCancelAction -> context.getString(R.string.cancel)
+                                                showQueueAction -> context.getString(R.string.chat_queue_add_message)
+                                                canSendMessage -> context.getString(R.string.send)
+                                                else -> context.getString(R.string.voice_input)
+                                            },
+                                        tint = actionButtonIconTint,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -1327,59 +1349,80 @@ fun AgentChatInputSection(
                                     )
                                 }
 
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .size(36.dp)
-                                            .background(actionButtonBackground, CircleShape)
-                                            .clickable(
-                                                enabled = sendButtonEnabled,
-                                                onClick = {
-                                                    when {
-                                                        showCancelAction -> onCancelMessage()
-                                                        showQueueAction -> {
-                                                            onQueueMessage()
-                                                            setShowAttachmentPanel(false)
-                                                        }
-                                                        canSendMessage -> {
-                                                            if (isOverTokenLimit) {
-                                                                showTokenLimitDialog.value = true
-                                                            } else {
-                                                                onSendMessage()
+                                // 麦克风按钮支持"按住说话"：短按打开悬浮语音，长按录音自动转写
+                                val holdToTalkEnabled =
+                                    sendButtonEnabled && !showCancelAction && !showQueueAction && !canSendMessage
+
+                                HoldToTalkVoiceButton(
+                                    modifier = Modifier.size(36.dp),
+                                    enabled = holdToTalkEnabled,
+                                    onTap = {
+                                        actualViewModel.onFloatingButtonClick(
+                                            FloatingMode.FULLSCREEN,
+                                            voicePermissionLauncher,
+                                            colorScheme,
+                                            typography,
+                                        )
+                                    },
+                                    onTranscript = { text -> onUserMessageChange(TextFieldValue(text)) },
+                                    onMessage = { message ->
+                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    },
+                                ) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .size(36.dp)
+                                                .background(actionButtonBackground, CircleShape)
+                                                .clickable(
+                                                    enabled = sendButtonEnabled && !holdToTalkEnabled,
+                                                    onClick = {
+                                                        when {
+                                                            showCancelAction -> onCancelMessage()
+                                                            showQueueAction -> {
+                                                                onQueueMessage()
                                                                 setShowAttachmentPanel(false)
                                                             }
+                                                            canSendMessage -> {
+                                                                if (isOverTokenLimit) {
+                                                                    showTokenLimitDialog.value = true
+                                                                } else {
+                                                                    onSendMessage()
+                                                                    setShowAttachmentPanel(false)
+                                                                }
+                                                            }
+                                                            else -> {
+                                                                actualViewModel.onFloatingButtonClick(
+                                                                    FloatingMode.FULLSCREEN,
+                                                                    voicePermissionLauncher,
+                                                                    colorScheme,
+                                                                    typography,
+                                                                )
+                                                            }
                                                         }
-                                                        else -> {
-                                                            actualViewModel.onFloatingButtonClick(
-                                                                FloatingMode.FULLSCREEN,
-                                                                voicePermissionLauncher,
-                                                                colorScheme,
-                                                                typography,
-                                                            )
-                                                        }
-                                                    }
+                                                    },
+                                                ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector =
+                                                when {
+                                                    showCancelAction -> Icons.Default.Close
+                                                    showQueueAction -> Icons.Default.Add
+                                                    canSendMessage -> Icons.AutoMirrored.Filled.Send
+                                                    else -> Icons.Default.Mic
                                                 },
-                                            ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector =
-                                            when {
-                                                showCancelAction -> Icons.Default.Close
-                                                showQueueAction -> Icons.Default.Add
-                                                canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                                else -> Icons.Default.Mic
-                                            },
-                                        contentDescription =
-                                            when {
-                                                showCancelAction -> context.getString(R.string.cancel)
-                                                showQueueAction -> context.getString(R.string.chat_queue_add_message)
-                                                canSendMessage -> context.getString(R.string.send)
-                                                else -> context.getString(R.string.voice_input)
-                                            },
-                                        tint = actionButtonIconTint,
-                                        modifier = Modifier.size(18.dp),
-                                    )
+                                            contentDescription =
+                                                when {
+                                                    showCancelAction -> context.getString(R.string.cancel)
+                                                    showQueueAction -> context.getString(R.string.chat_queue_add_message)
+                                                    canSendMessage -> context.getString(R.string.send)
+                                                    else -> context.getString(R.string.voice_input)
+                                                },
+                                            tint = actionButtonIconTint,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -67,6 +67,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.r
 import com.ai.assistance.operit.ui.features.chat.components.SimpleLinearProgressIndicator
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
+import com.ai.assistance.operit.ui.features.chat.components.voice.HoldToTalkVoiceButton
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
 import com.ai.assistance.operit.ui.floating.FloatingMode
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
@@ -633,98 +634,117 @@ fun ClassicChatInputSection(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 // Send button (发送按钮) - 确保圆形
-                Box(
-                    modifier =
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                showCancelAction ->
-                                    MaterialTheme
-                                        .colorScheme
-                                        .error
-                                showQueueAction ->
-                                    MaterialTheme.colorScheme.tertiary
+                // 麦克风按钮支持"按住说话"：短按打开悬浮语音，长按录音自动转写
+                val holdToTalkEnabled =
+                    sendButtonEnabled && !showCancelAction && !showQueueAction && !canSendMessage
 
-                                canSendMessage ->
-                                    if (isOverTokenLimit)
-                                        MaterialTheme.colorScheme.secondary // Warning color
-                                    else
-                                        MaterialTheme.colorScheme.primary
-
-                                else ->
-                                    MaterialTheme
-                                        .colorScheme
-                                        .primary
-                            }
+                HoldToTalkVoiceButton(
+                    modifier = Modifier.size(36.dp),
+                    enabled = holdToTalkEnabled,
+                    onTap = {
+                        actualViewModel.onFloatingButtonClick(
+                            FloatingMode.FULLSCREEN,
+                            voicePermissionLauncher,
+                            colorScheme,
+                            typography,
                         )
-                        .clickable(
-                            enabled = sendButtonEnabled,
-                            onClick = {
+                    },
+                    onTranscript = { text -> onUserMessageChange(TextFieldValue(text)) },
+                    onMessage = { message -> actualViewModel.showToast(message) },
+                ) {
+                    Box(
+                        modifier =
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(
                                 when {
                                     showCancelAction ->
-                                        onCancelMessage()
-                                    showQueueAction -> {
-                                        onQueueMessage()
-                                        setShowAttachmentPanel(false)
-                                    }
+                                        MaterialTheme
+                                            .colorScheme
+                                            .error
+                                    showQueueAction ->
+                                        MaterialTheme.colorScheme.tertiary
 
-                                    canSendMessage -> {
-                                        if (isOverTokenLimit) {
-                                            showTokenLimitDialog.value = true
-                                        } else {
-                                            onSendMessage()
-                                            // 发送消息后关闭附件面板
-                                            setShowAttachmentPanel(
-                                                false
+                                    canSendMessage ->
+                                        if (isOverTokenLimit)
+                                            MaterialTheme.colorScheme.secondary // Warning color
+                                        else
+                                            MaterialTheme.colorScheme.primary
+
+                                    else ->
+                                        MaterialTheme
+                                            .colorScheme
+                                            .primary
+                                }
+                            )
+                            .clickable(
+                                enabled = sendButtonEnabled && !holdToTalkEnabled,
+                                onClick = {
+                                    when {
+                                        showCancelAction ->
+                                            onCancelMessage()
+                                        showQueueAction -> {
+                                            onQueueMessage()
+                                            setShowAttachmentPanel(false)
+                                        }
+
+                                        canSendMessage -> {
+                                            if (isOverTokenLimit) {
+                                                showTokenLimitDialog.value = true
+                                            } else {
+                                                onSendMessage()
+                                                // 发送消息后关闭附件面板
+                                                setShowAttachmentPanel(
+                                                    false
+                                                )
+                                            }
+                                        }
+
+                                        else -> {
+                                            actualViewModel.onFloatingButtonClick(
+                                                FloatingMode.FULLSCREEN,
+                                                voicePermissionLauncher,
+                                                colorScheme,
+                                                typography
                                             )
                                         }
                                     }
-
-                                    else -> {
-                                        actualViewModel.onFloatingButtonClick(
-                                            FloatingMode.FULLSCREEN,
-                                            voicePermissionLauncher,
-                                            colorScheme,
-                                            typography
-                                        )
-                                    }
                                 }
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val iconTint =
-                        when {
-                            showCancelAction -> MaterialTheme.colorScheme.onError
-                            showQueueAction -> MaterialTheme.colorScheme.onTertiary
-                            canSendMessage ->
-                                if (isOverTokenLimit)
-                                    MaterialTheme.colorScheme.onSecondary
-                                else
-                                    MaterialTheme.colorScheme.onPrimary
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val iconTint =
+                            when {
+                                showCancelAction -> MaterialTheme.colorScheme.onError
+                                showQueueAction -> MaterialTheme.colorScheme.onTertiary
+                                canSendMessage ->
+                                    if (isOverTokenLimit)
+                                        MaterialTheme.colorScheme.onSecondary
+                                    else
+                                        MaterialTheme.colorScheme.onPrimary
 
-                            else -> MaterialTheme.colorScheme.onPrimary
-                        }
-                    Icon(
-                        imageVector =
-                        when {
-                            showCancelAction -> Icons.Default.Close
-                            showQueueAction -> Icons.Default.Add
-                            canSendMessage -> Icons.AutoMirrored.Filled.Send
-                            else -> Icons.Default.Mic
-                        },
-                        contentDescription =
-                        when {
-                            showCancelAction -> context.getString(R.string.cancel)
-                            showQueueAction -> context.getString(R.string.chat_queue_add_message)
-                            canSendMessage -> context.getString(R.string.send)
-                            else -> context.getString(R.string.voice_input)
-                        },
-                        tint = iconTint,
-                        modifier = Modifier.size(18.dp)
-                    )
+                                else -> MaterialTheme.colorScheme.onPrimary
+                            }
+                        Icon(
+                            imageVector =
+                            when {
+                                showCancelAction -> Icons.Default.Close
+                                showQueueAction -> Icons.Default.Add
+                                canSendMessage -> Icons.AutoMirrored.Filled.Send
+                                else -> Icons.Default.Mic
+                            },
+                            contentDescription =
+                            when {
+                                showCancelAction -> context.getString(R.string.cancel)
+                                showQueueAction -> context.getString(R.string.chat_queue_add_message)
+                                canSendMessage -> context.getString(R.string.send)
+                                else -> context.getString(R.string.voice_input)
+                            },
+                            tint = iconTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
 
             }

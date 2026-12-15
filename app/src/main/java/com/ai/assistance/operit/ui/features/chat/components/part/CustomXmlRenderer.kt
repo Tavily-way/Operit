@@ -723,6 +723,7 @@ class CustomXmlRenderer(
     }
 
     /** 渲染 <think> 和 <thinking> 标签内容 */
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun renderThinkContent(
         content: String,
@@ -732,6 +733,11 @@ class CustomXmlRenderer(
     ) {
         val tagName =
             if (content.contains("<thinking")) "thinking" else "think"
+
+        // 思考完成后点击标题不再内联撑开，改为底部面板展示全文
+        var showThinkSheet by remember { mutableStateOf(false) }
+        val fullThinkText =
+            remember(content, tagName) { extractContentFromXml(content, tagName).trim() }
 
         var expandThinkingProcess by rememberLocal(key = "expand_thinking_process_default", defaultValue = false)
         // 仅在"流仍然存在"且标签未闭合时，才判定为进行中。
@@ -885,7 +891,7 @@ class CustomXmlRenderer(
                     )
 
                 CanvasExpandableHeaderRow(
-                    title = stringResource(id = R.string.thinking_process),
+                    title = stringResource(id = R.string.thinking_summary),
                     semanticDescription =
                         if (expanded) stringResource(R.string.common_collapse) else stringResource(R.string.common_expand),
                     expanded = expanded,
@@ -893,14 +899,18 @@ class CustomXmlRenderer(
                     rotationDegrees = rotation,
                     shimmerShiftPx = thinkingTitleShimmerShiftPx,
                     onClick = {
-                        skipCollapseAnimationOnce = false
-                        val newExpandedValue = !expanded
-                        if (newExpandedValue) {
-                            thinkExpandSession += 1
-                        }
-                        expanded = newExpandedValue
                         if (isThinkingInProgress) {
+                            // 生成过程中仍可内联展开看实时思考
+                            skipCollapseAnimationOnce = false
+                            val newExpandedValue = !expanded
+                            if (newExpandedValue) {
+                                thinkExpandSession += 1
+                            }
+                            expanded = newExpandedValue
                             expandThinkingProcess = newExpandedValue
+                        } else {
+                            // 生成结束后改为底部面板，不再把思考内容撑在气泡里
+                            showThinkSheet = true
                         }
                     },
                 )
@@ -1025,6 +1035,54 @@ class CustomXmlRenderer(
                     }
                 }
             }
+
+        // 思考全文：底部面板展示，不占用气泡空间
+        if (showThinkSheet) {
+            ModalBottomSheet(
+                onDismissRequest = { showThinkSheet = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 32.dp),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.thinking_summary),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 460.dp)
+                                .verticalScroll(rememberScrollState()),
+                    ) {
+                        if (fullThinkText.isNotBlank()) {
+                            StreamMarkdownRenderer(
+                                content = fullThinkText,
+                                modifier = Modifier.fillMaxWidth(),
+                                textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                backgroundColor = Color.Transparent,
+                                enableDialogs = enableDialogs,
+                                fillMaxWidth = true,
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(id = R.string.thinking_process),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun createThinkMarkdownCharStream(

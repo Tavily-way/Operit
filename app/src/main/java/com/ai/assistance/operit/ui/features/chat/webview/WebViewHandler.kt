@@ -75,6 +75,81 @@ class WebViewHandler(private val context: Context) {
 
     // 通过JavaScript接口处理Blob/Base64数据下载
     private inner class BlobDownloadInterface {
+        // 分片下载会话：sessionId -> 输出流；同时记录文件名与 MIME
+        private val blobStreams =
+                java.util.concurrent.ConcurrentHashMap<String, java.io.FileOutputStream>()
+        private val blobFiles =
+                java.util.concurrent.ConcurrentHashMap<String, Pair<File, String>>()
+
+        /**
+         * 分片写入 Blob 数据。JS 侧按 256KB 切片，避免一次性把整个文件转成
+         * Base64 字符串通过 JS 桥传输（大文件会直接把 512MB 堆打爆）。
+         */
+        @JavascriptInterface
+        fun downloadBlobChunk(
+                sessionId: String,
+                isLast: Boolean,
+                base64Chunk: String,
+                fileName: String,
+                mimeType: String
+        ) {
+            try {
+                var out = blobStreams[sessionId]
+                if (out == null) {
+                    val downloadsDir =
+                            Environment.getExternalStoragePublicDirectory(
+                                    Environment.DIRECTORY_DOWNLOADS
+                            )
+                    val cleanFileName = sanitizeFileName(fileName)
+                    val file = File(downloadsDir, cleanFileName)
+                    out = FileOutputStream(file)
+                    blobStreams[sessionId] = out
+                    blobFiles[sessionId] = Pair(file, mimeType)
+                }
+
+                if (base64Chunk.isNotEmpty()) {
+                    out.write(Base64.decode(base64Chunk, Base64.DEFAULT))
+                }
+
+                if (isLast) {
+                    try {
+                        out.flush()
+                        out.close()
+                    } catch (_: Exception) {}
+                    blobStreams.remove(sessionId)
+                    val entry = blobFiles.remove(sessionId)
+                    val file = entry?.first
+                    val mime = entry?.second ?: mimeType
+                    if (file != null) {
+                        Handler(Looper.getMainLooper())
+                                .post {
+                                    Toast.makeText(
+                                                    context,
+                                                    context.getString(
+                                                            R.string.download_success,
+                                                            file.name
+                                                    ),
+                                                    Toast.LENGTH_SHORT
+                                            )
+                                            .show()
+                                    val intent = Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE)
+                                    intent.data = Uri.fromFile(file)
+                                    context.sendBroadcast(intent)
+                                    openDownloadedFile(file, mime)
+                                }
+                    }
+                }
+            } catch (e: Exception) {
+                AppLogger.e("WebViewHandler", "Blob分片下载失败", e)
+                blobStreams.remove(sessionId)?.let {
+                    try {
+                        it.close()
+                    } catch (_: Exception) {}
+                }
+                blobFiles.remove(sessionId)
+            }
+        }
+
         @JavascriptInterface
         fun downloadBlob(base64Data: String, fileName: String, mimeType: String) {
             try {
@@ -124,7 +199,8 @@ class WebViewHandler(private val context: Context) {
 
         @JavascriptInterface
         fun log(message: String) {
-            AppLogger.d("WebViewHandler", "JS: $message")
+            // 截断超长日志，避免大字符串经 JS 桥传输时撑爆内存
+            AppLogger.d("WebViewHandler", "JS: " + message.take(4096))
         }
     }
 
@@ -551,19 +627,38 @@ class WebViewHandler(private val context: Context) {
                 try {
                     NativeBridge.log('正在下载Blob: ' + blobUrl + ', 文件名: ' + filename);
                     
-                    // 获取Blob数据
+                    // 获取Blob数据（分片传输，避免大文件撑爆堆）
+                    const CHUNK = 256 * 1024;
+                    const sid = 'blob_' + Date.now() + '_' + Math.random().toString(36).slice(2);
                     fetch(blobUrl)
                         .then(response => response.blob())
                         .then(blob => {
-                            const reader = new FileReader();
-                            reader.onload = function() {
-                                // 将读取到的数据传给原生接口
-                                NativeBridge.downloadBlob(reader.result, filename, blob.type);
-                            };
-                            reader.onerror = function() {
-                                NativeBridge.log('读取Blob失败: ' + reader.error);
-                            };
-                            reader.readAsDataURL(blob);
+                            const total = blob.size;
+                            const type = blob.type || 'application/octet-stream';
+                            let offset = 0;
+                            function pushNext() {
+                                if (offset >= total) {
+                                    NativeBridge.downloadBlobChunk(sid, true, '', filename, type);
+                                    return;
+                                }
+                                const end = Math.min(offset + CHUNK, total);
+                                const slice = blob.slice(offset, end);
+                                const reader = new FileReader();
+                                reader.onload = function() {
+                                    const dataUrl = reader.result;
+                                    const comma = dataUrl.indexOf(',');
+                                    const b64 = comma >= 0 ? dataUrl.substring(comma + 1) : dataUrl;
+                                    const isLast = end >= total;
+                                    NativeBridge.downloadBlobChunk(sid, isLast, b64, filename, type);
+                                    offset = end;
+                                    if (!isLast) { setTimeout(pushNext, 0); }
+                                };
+                                reader.onerror = function() {
+                                    NativeBridge.log('读取Blob失败: ' + reader.error);
+                                };
+                                reader.readAsDataURL(slice);
+                            }
+                            pushNext();
                         })
                         .catch(error => {
                             NativeBridge.log('获取Blob数据失败: ' + error);
@@ -638,15 +733,38 @@ class WebViewHandler(private val context: Context) {
         val js =
                 """
         (function() {
+            const CHUNK = 256 * 1024;
+            const sid = 'blob_' + Date.now() + '_' + Math.random().toString(36).slice(2);
             try {
                 fetch('$blobUrl')
                     .then(response => response.blob())
                     .then(blob => {
-                        const reader = new FileReader();
-                        reader.onload = function() {
-                            NativeBridge.downloadBlob(reader.result, '$filename', blob.type);
-                        };
-                        reader.readAsDataURL(blob);
+                        const total = blob.size;
+                        const type = blob.type || 'application/octet-stream';
+                        let offset = 0;
+                        function pushNext() {
+                            if (offset >= total) {
+                                NativeBridge.downloadBlobChunk(sid, true, '', '$filename', type);
+                                return;
+                            }
+                            const end = Math.min(offset + CHUNK, total);
+                            const slice = blob.slice(offset, end);
+                            const reader = new FileReader();
+                            reader.onload = function() {
+                                const dataUrl = reader.result;
+                                const comma = dataUrl.indexOf(',');
+                                const b64 = comma >= 0 ? dataUrl.substring(comma + 1) : dataUrl;
+                                const isLast = end >= total;
+                                NativeBridge.downloadBlobChunk(sid, isLast, b64, '$filename', type);
+                                offset = end;
+                                if (!isLast) { setTimeout(pushNext, 0); }
+                            };
+                            reader.onerror = function() {
+                                NativeBridge.log('分片读取Blob失败');
+                            };
+                            reader.readAsDataURL(slice);
+                        }
+                        pushNext();
                     })
                     .catch(error => {
                         NativeBridge.log('获取Blob数据失败: ' + error);

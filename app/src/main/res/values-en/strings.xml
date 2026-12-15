@@ -5369,7 +5369,12 @@
     <string name="chat_message_token_stats_compact">token: %1$d ↑ %3$d (cache: %2$d) ↓ %4$d (hit: %5$s)</string>
     <string name="chat_message_timing_stats_compact">usage: %1$s (first %2$s out %3$s)</string>
     <string name="chat_message_token_speed_compact">%1$s t/s</string>
-    <string name="chat_message_timestamp_compact">time: %1$s</string>
+    <string name="chat_message_timestamp_compact">%1$s</string>
+    <string name="thinking_summary">Thought Summary</string>
+    <string name="echo_state_working">Working…</string>
+    <string name="echo_state_wake_paused">Wake paused</string>
+    <string name="echo_state_wake_listening">Wake listening</string>
+    <string name="echo_state_idle">Running in background</string>
     <string name="global_user_name">Global User Name</string>
     <string name="system_display_settings">System Display Settings</string>
     <string name="show_fps_counter_description">Display frame rate performance metrics on screen</string>

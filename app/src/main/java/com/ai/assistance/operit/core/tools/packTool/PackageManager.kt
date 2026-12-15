@@ -461,9 +461,12 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
                 normalizeEnabledPackageNames(enabledPackageNamesOverride ?: decodeEnabledPackageNamesFromPrefs())
             val cleanedEnabledPackageNames =
                 normalizedEnabledPackageNames.filter { packageName -> availablePackages.containsKey(packageName) }
-            if (persistIfChanged && cleanedEnabledPackageNames != normalizedEnabledPackageNames) {
-                persistEnabledPackageNamesToPrefs(cleanedEnabledPackageNames)
-            }
+            // 注意：这里不把"清理掉不存在的包"的结果写回偏好。
+            // 外部包目录（Android/data/<pkg>/files/packages）在存储未就绪、被系统清理工具
+            // 动过、或扫描异常时会读不到文件，此时 availablePackages 缺项；
+            // 一旦把清理结果持久化，用户的启用记录就被永久删除，
+            // 表现为"明明启用了，过几天打开又没了，得重新启用一次"。
+            // 只清理运行时缓存，偏好里的原始记录保留，等包恢复后自动重新生效。
 
             val normalizedStates =
                 normalizeToolPkgSubpackageStates(subpackageStatesOverride ?: decodeToolPkgSubpackageStatesFromPrefs())
@@ -471,9 +474,7 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
                 normalizedStates.filterKeys { packageName ->
                     toolPkgSubpackageByPackageName.containsKey(packageName)
                 }
-            if (persistIfChanged && cleanedStates != normalizedStates) {
-                persistToolPkgSubpackageStatesToPrefs(cleanedStates)
-            }
+            // 同上：子包状态也不因"暂时扫不到"而写回偏好
 
             enabledPackageNamesCache = cleanedEnabledPackageNames
             enabledPackageNameSetCache = cleanedEnabledPackageNames.toSet()
@@ -3673,12 +3674,11 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
 
             if (cleanedPackages.size != currentPackages.size || cleanedPackages != currentPackages) {
                 val removed = currentPackages.filter { !cleanedPackages.contains(it) }
+                // 只记录日志，不写回偏好：避免一次扫描失败就把用户的启用记录永久删掉
                 AppLogger.d(
                     TAG,
-                    "Found ${removed.size} non-existent packages in enabled list: $removed"
+                    "Found ${removed.size} temporarily missing packages in enabled list: $removed (kept in prefs)"
                 )
-                saveEnabledPackageNames(cleanedPackages)
-                AppLogger.d(TAG, "Cleaned up enabled package list. Removed: $removed")
             }
 
             val states = getToolPkgSubpackageStatesInternal()
@@ -3687,9 +3687,7 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
                     toolPkgSubpackageByPackageName.containsKey(packageName)
                 }
 
-            if (cleanedStates.size != states.size) {
-                saveToolPkgSubpackageStates(cleanedStates)
-            }
+            // 同上：子包状态也不因"暂时扫不到"而写回偏好
 
             return cleanedPackages
         }

@@ -325,6 +325,21 @@ AVAILABLE_TOOLS_SECTION""".trimIndent()
               packageTools.description.toString()
           }
           packagesSection.appendLine("- $packageName : $resolvedDescription")
+          // 把包内工具名一起列出来。Operit 原版只给包名，模型必须先调 use_package
+          // 才能知道包里有啥；而 use_package 的激活状态只存在内存里，App 一重启就没了，
+          // 于是每次冷启动后模型又"看不见"这些工具，用户得再提醒一次。
+          // 这里直接列名字，模型可以跳过探测直接调 pack:tool（执行端有自动激活兜底）。
+          val packageToolNames = packageTools.tools
+              .asSequence()
+              .filter { !it.advice }
+              .map { it.name.trim() }
+              .filter { it.isNotEmpty() }
+              .toList()
+          if (packageToolNames.isNotEmpty()) {
+              val shownNames = packageToolNames.take(30)
+              val suffix = if (packageToolNames.size > shownNames.size) ", ..." else ""
+              packagesSection.appendLine("  tools: " + shownNames.joinToString(", ") + suffix)
+          }
         }
       }
 
@@ -352,6 +367,13 @@ AVAILABLE_TOOLS_SECTION""".trimIndent()
       packagesSection.appendLine(
               "<tool name=\"use_package\"><param name=\"package_name\">package_name_here</param></tool>"
       )
+      // 已经启用并列出工具名的包，允许直接按 "包名:工具名" 调用，
+      // 不用每次先探测。这样 App 重启后模型也能立刻用上已启用的工具。
+      if (validEnabledPackages.isNotEmpty()) {
+        packagesSection.appendLine(
+                "Enabled packages above can be called directly as <tool name=\"package_name:tool_name\">...</tool> without calling use_package first."
+        )
+      }
     }
 
     // Select appropriate template based on custom template or language preference

@@ -456,6 +456,15 @@ fun ChatArea(
                 val timestampKeyOccurrence = timestampKeyOccurrences[message.timestamp] ?: 0
                 timestampKeyOccurrences[message.timestamp] = timestampKeyOccurrence + 1
 
+                // 同一轮的 waifu 分段消息共享 sentAt，按"显示组"合并：
+                // 组内只在首条显示头像与角色名，只在组末显示时间/统计信息
+                val prevMessage = chatHistory.getOrNull(actualIndex - 1)
+                val nextMessage = chatHistory.getOrNull(actualIndex + 1)
+                val isGroupStart =
+                    prevMessage == null || !isSameDisplayGroup(prevMessage, message)
+                val isGroupEnd =
+                    nextMessage == null || !isSameDisplayGroup(message, nextMessage)
+
                 key(message.timestamp, timestampKeyOccurrence) {
                     Box(
                         modifier =
@@ -519,11 +528,13 @@ fun ChatArea(
                             bubbleUserContentPaddingRight = bubbleUserContentPaddingRight,
                             bubbleAiContentPaddingLeft = bubbleAiContentPaddingLeft,
                             bubbleAiContentPaddingRight = bubbleAiContentPaddingRight,
+                            isGroupStart = isGroupStart,
+                            isGroupEnd = isGroupEnd,
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(if (isGroupEnd) 8.dp else 2.dp))
             }
 
             if (hasNewerDisplayHistory) {
@@ -692,6 +703,8 @@ private fun MessageItem(
     bubbleUserContentPaddingRight: Float = 12f,
     bubbleAiContentPaddingLeft: Float = 12f,
     bubbleAiContentPaddingRight: Float = 12f,
+    isGroupStart: Boolean = true,
+    isGroupEnd: Boolean = true,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     var showMessageInfoDialog by remember { mutableStateOf(false) }
@@ -808,6 +821,7 @@ private fun MessageItem(
                         onDeleteMessage = onDeleteMessage,
                         index = index,
                         enableDialogs = enableDialogs,
+                        showAiHeader = isGroupStart,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
                         onEditSummary = { summaryMessage ->
                             onSelectMessageToEdit?.invoke(index, summaryMessage, "summary")
@@ -822,7 +836,7 @@ private fun MessageItem(
                         (showMessageTokenStats && hasDisplayableTokenStats(message)) ||
                         (showMessageTimingStats && hasDisplayableTimingStats(message)) ||
                         (showMessageTokenSpeed && hasDisplayableTokenSpeedStats(message)) ||
-                        (showMessageTimestamp && hasDisplayableMessageTimestamp(message))
+                        (showMessageTimestamp && isGroupEnd && hasDisplayableMessageTimestamp(message))
                 )
             ) {
                 MessageFooterBar(
@@ -830,7 +844,7 @@ private fun MessageItem(
                     showMessageTokenStats = showMessageTokenStats,
                     showMessageTimingStats = showMessageTimingStats,
                     showMessageTokenSpeed = showMessageTokenSpeed,
-                    showMessageTimestamp = showMessageTimestamp,
+                    showMessageTimestamp = showMessageTimestamp && isGroupEnd,
                     onSelectVariant = { targetVariantIndex ->
                         onSwitchMessageVariant?.invoke(index, targetVariantIndex)
                     },
@@ -1654,4 +1668,17 @@ private fun LoadingDotsIndicator(textColor: Color) {
             )
         }
     }
+}
+
+/**
+ * 判断两条 AI 消息是否属于同一次回复的连续分段。
+ *
+ * waifu 模式下一次回复会被切成多条消息，它们共享同一个 sentAt（请求发出时间）与角色名；
+ * 普通单条回复的 sentAt 各不相同。据此把连续分段折叠成一个显示组：
+ * 组内只在首条显示头像与角色名，只在组末显示时间与统计信息。
+ */
+private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boolean {
+    if (previous.sender != "ai" || current.sender != "ai") return false
+    if (previous.sentAt <= 0L || previous.sentAt != current.sentAt) return false
+    return previous.roleName == current.roleName
 }
