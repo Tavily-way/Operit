@@ -393,7 +393,8 @@ fun BubbleAiMessageComposable(
                 } else {
                     val bubbleShape =
                         if (bubbleRoundedCornersEnabled) {
-                            RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp)
+                            // 四角统一取大圆角，整体更接近椭圆/胶囊形
+                            RoundedCornerShape(24.dp)
                         } else {
                             RoundedCornerShape(0.dp)
                         }
@@ -601,7 +602,8 @@ fun BubbleAiMessageComposable(
                     // Message bubble
                     val bubbleShape =
                         if (bubbleRoundedCornersEnabled) {
-                            RoundedCornerShape(4.dp, 20.dp, 20.dp, 20.dp)
+                            // 四角统一取大圆角，整体更接近椭圆/胶囊形
+                            RoundedCornerShape(24.dp)
                         } else {
                             RoundedCornerShape(0.dp)
                         }
