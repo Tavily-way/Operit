@@ -1074,6 +1074,27 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         }
                     }
 
+                    // 桌宠覆盖层：铺满聊天区，宠物可以在里面随便走、随便拖
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxSize()
+                                .padding(
+                                    bottom =
+                                        with(androidx.compose.ui.platform.LocalDensity.current) {
+                                            bottomBarHeightPx.toDp()
+                                        } + 6.dp
+                                )
+                    ) {
+                        ChatDesktopPet(
+                            onPetTapped = {
+                                // 摸一下桌宠，就把这个动作作为一句话发出去，角色能读到并回应
+                                actualViewModel.sendTextMessage("（我伸手摸了摸你的头）")
+                            }
+                        )
+                    }
+
                     Box(
                         modifier =
                             Modifier
@@ -1871,9 +1892,6 @@ private fun ChatInputBottomBar(
         }
     }
 
-    Column {
-    // 输入框上方的桌宠，来回走动
-    ChatDesktopPet()
     if (inputStyle == UserPreferencesManager.INPUT_STYLE_AGENT) {
         AgentChatInputSection(
                 actualViewModel = actualViewModel,
@@ -2033,7 +2051,6 @@ private fun ChatInputBottomBar(
                     }
                 },
         )
-    }
     }
 }
 

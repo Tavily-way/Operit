@@ -97,38 +97,29 @@ fun BubbleAiMessageComposable(
     // 同一轮回复的连续分段只在首条显示头像与角色名
     showHeader: Boolean = true,
 ) {
-    // 纯思考消息（整条内容只有一个 think/thinking 块）不画气泡背景，只留紧凑的一行
-    val isThinkingOnlyMessage =
+    // 结构块解析：把 think / tool / tool_result 全部剥掉，看剩下有没有真正的正文。
+    // waifu 模式的分段消息常常是「<think>…</think> + <tool>…</tool>」混在一起，
+    // 只判断 startsWith("<tool") 会漏掉，于是又套上了气泡。
+    val strippedStructured =
         remember(message.content) {
-            val trimmed = message.content.trim()
-            trimmed.startsWith("<think") &&
-                (trimmed.endsWith("</think>") || trimmed.endsWith("</thinking>")) &&
-                !trimmed.contains("<tool")
+            message.content
+                .replace(Regex("(?s)<think[^>]*>[\\s\\S]*?</think(?:ing)?>"), "")
+                .replace(Regex("(?s)<tool_result[\\s\\S]*?</tool_result>"), "")
+                .replace(Regex("(?s)<tool[\\s\\S]*?</tool>"), "")
+                .replace(Regex("<tool_result[^>]*/>"), "")
+                .replace(Regex("<tool[^>]*/>"), "")
+                .trim()
         }
-    // 纯工具步骤消息（整条内容只有 tool/tool_result 块）同样不套气泡，
-    // 直接以紧凑的步骤行的形式贴在对话流里
+    val hasToolBlock = remember(message.content) { message.content.contains("<tool") }
+    val hasThinkBlock = remember(message.content) { message.content.contains("<think") }
+    val isOnlyStructuredBlocks =
+        strippedStructured.isEmpty() && (hasToolBlock || hasThinkBlock)
+    // 纯思考消息（整条内容只有 think/thinking 块）不画气泡背景，只留紧凑的一行
+    val isThinkingOnlyMessage = isOnlyStructuredBlocks && !hasToolBlock
+    // 纯工具步骤消息（含 think + tool 混合分段）同样不套气泡
     val isToolStepByMode =
         message.displayMode == com.ai.assistance.operit.data.model.ChatMessageDisplayMode.TOOL_STEP
-    val isToolOnlyMessage =
-        remember(message.content, isToolStepByMode) {
-            if (isToolStepByMode) {
-                true
-            } else {
-                val trimmed = message.content.trim()
-                if (!trimmed.startsWith("<tool")) {
-                    false
-                } else {
-                    val stripped =
-                        trimmed
-                            .replace(Regex("<tool_result[\\s\\S]*?</tool_result>"), "")
-                            .replace(Regex("<tool[\\s\\S]*?</tool>"), "")
-                            .replace(Regex("<tool_result[^>]*/>"), "")
-                            .replace(Regex("<tool[^>]*/>"), "")
-                            .trim()
-                    stripped.isEmpty()
-                }
-            }
-        }
+    val isToolOnlyMessage = isToolStepByMode || (isOnlyStructuredBlocks && hasToolBlock)
     // 这两类消息都按“无气泡”的紧凑内联样式渲染；只有工具步骤消息额外去掉头像与角色名
     val isInlineOnlyMessage = isThinkingOnlyMessage || isToolOnlyMessage
     val showBubbleHeader = showHeader && !isToolOnlyMessage
