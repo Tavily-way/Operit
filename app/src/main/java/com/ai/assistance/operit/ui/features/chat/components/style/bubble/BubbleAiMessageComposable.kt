@@ -538,10 +538,11 @@ fun BubbleAiMessageComposable(
                     tint = MaterialTheme.colorScheme.secondary
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            // 气泡左侧紧贴头像，不再留额外空隙
+            Spacer(modifier = Modifier.width(0.dp))
         } else if (bubbleShowAvatar) {
-            // 同一轮回复的后续分段：留出与头像等宽的空位，保证气泡左边缘对齐
-            Spacer(modifier = Modifier.width(40.dp))
+            // 同一轮回复的后续分段：留出与头像等宽的空位，保证气泡左边缘与头像右边缘对齐
+            Spacer(modifier = Modifier.width(32.dp))
         }
 
         // 使用Column来垂直排列名称和消息气泡
