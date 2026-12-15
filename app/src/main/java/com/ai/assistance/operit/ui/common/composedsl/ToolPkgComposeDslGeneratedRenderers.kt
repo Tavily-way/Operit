@@ -452,6 +452,13 @@ internal fun renderLazyRowNode(
     }
 }
 
+/**
+ * ToolPkg 的 compose DSL 里 maxLines=0 常被当成「不限行数」，
+ * 但 Compose 的 Text 要求 maxLines 必须大于 0，否则直接抛
+ * IllegalArgumentException 把整个界面炸掉，这里统一兜底。
+ */
+private fun coerceMaxLines(value: Int): Int = if (value <= 0) Int.MAX_VALUE else value
+
 @Composable
 internal fun renderTextNode(
     node: ToolPkgComposeDslNode,
@@ -466,7 +473,7 @@ internal fun renderTextNode(
         text = props.string("text"),
         style = resolvedStyle,
         color = textColor ?: Color.Unspecified,
-        maxLines = props.int("maxLines", Int.MAX_VALUE),
+        maxLines = coerceMaxLines(props.int("maxLines", Int.MAX_VALUE)),
         softWrap = props.bool("softWrap", true),
         overflow = props.textOverflow("overflow"),
         modifier = applyScopedCommonModifier(Modifier, props, modifierResolver)
@@ -632,7 +639,7 @@ internal fun renderTextFieldNode(
             } else null,
         singleLine = props.bool("singleLine", false),
         minLines = props.int("minLines", 1),
-        maxLines = props.int("maxLines", if (props.bool("singleLine", false)) 1 else Int.MAX_VALUE),
+        maxLines = coerceMaxLines(props.int("maxLines", if (props.bool("singleLine", false)) 1 else Int.MAX_VALUE)),
         readOnly = props.bool("readOnly", false),
         isError = props.bool("isError", false),
         textStyle = textStyle ?: androidx.compose.ui.text.TextStyle.Default,
@@ -3302,7 +3309,7 @@ internal fun renderBasicTextNode(
         modifier = applyScopedCommonModifier(Modifier, props, modifierResolver),
         style = props.resolvedTextStyle("style", includeColor = true),
         softWrap = props.bool("softWrap", false),
-        maxLines = props.int("maxLines", 0),
+        maxLines = coerceMaxLines(props.int("maxLines", 0)),
         overflow = props.textOverflow("overflow"),
         onTextLayout = {
             if (!onTextLayoutActionId.isNullOrBlank()) {
