@@ -361,7 +361,8 @@ fun BubbleAiMessageComposable(
                     }
                 }
             }
-        } else if (isToolStepMessage) {
+        } else if (isToolStepMessage || hasToolBlock) {
+            // 只要这条消息里带工具调用块，就用工具气泡样式，避免不同来源的消息漏掉
             // 工具调用按“正常 AI 消息”布局：左侧头像固定出现，右侧深色半透明气泡
             val toolAvatarModifier =
                 Modifier
