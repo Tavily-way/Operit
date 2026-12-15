@@ -227,21 +227,33 @@ internal class WaifuSegmentMessageStore<T>(
     private val removeMessages: suspend (List<T>) -> Unit,
 ) {
     private var interruptNextSpeech = false
+    // 前置消息（思考链）固定排在会话最前，不参与 Retain 的分段计数
+    private var leadingCount = 0
+
+    /** 插入一条前置消息（如思考链），不影响后续分段的 Retain 语义。 */
+    suspend fun prependLeading(content: String) {
+        val message = createMessage(content)
+        messages.add(leadingCount, message)
+        leadingCount += 1
+        appendMessage(message, false)
+    }
 
     suspend fun apply(update: WaifuSegmentUpdate) {
         when (update) {
             is WaifuSegmentUpdate.Append -> {
-                val interruptSpeech = messages.isEmpty() || interruptNextSpeech
+                val interruptSpeech = messages.size == leadingCount || interruptNextSpeech
                 val message = createMessage(update.content)
                 messages += message
                 appendMessage(message, interruptSpeech)
                 interruptNextSpeech = false
             }
             is WaifuSegmentUpdate.Retain -> {
-                require(update.count in 0..messages.size)
-                if (update.count < messages.size) {
-                    removeMessages(messages.drop(update.count))
-                    messages.subList(update.count, messages.size).clear()
+                val segmentCount = messages.size - leadingCount
+                require(update.count in 0..segmentCount)
+                if (update.count < segmentCount) {
+                    val from = leadingCount + update.count
+                    removeMessages(messages.drop(from))
+                    messages.subList(from, messages.size).clear()
                     interruptNextSpeech = true
                 }
             }

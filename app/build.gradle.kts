@@ -385,6 +385,17 @@ android {
                 keyPassword = releaseKeyPassword
             }
         }
+
+        // 固定 debug 签名：保证每次 CI 构建签名一致，可以覆盖安装，不用卸载清数据
+        val fixedDebugKeystore = rootProject.file("keystore/operit-debug.keystore")
+        if (fixedDebugKeystore.exists()) {
+            create("fixedDebug") {
+                storeFile = fixedDebugKeystore
+                storePassword = "operitdebug"
+                keyAlias = "operitdebug"
+                keyPassword = "operitdebug"
+            }
+        }
     }
 
     externalNativeBuild {
@@ -433,9 +444,12 @@ android {
             }
         }
         debug {
-            applicationIdSuffix = ".debug"
-            signingConfig = signingConfigs.getByName("debug")
-            resValue("string", "app_name", "Operit Debug")
+            // 包名加 .echo 后缀 -> com.ai.assistance.operit.echo，可与官方版共存、数据独立
+            applicationIdSuffix = ".echo"
+            signingConfig =
+                signingConfigs.findByName("fixedDebug")
+                    ?: signingConfigs.getByName("debug")
+            resValue("string", "app_name", "Echo")
         }
         create("clone") {
             initWith(getByName("debug"))

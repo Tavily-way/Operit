@@ -27,6 +27,8 @@ import com.ai.assistance.operit.data.preferences.GitHubAuthPreferences
 import com.ai.assistance.operit.data.repository.ChatHistoryManager
 import com.ai.assistance.operit.ui.features.github.GitHubLoginDialog
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
+import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.util.AppLogger
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Color
@@ -386,11 +388,28 @@ private fun SettingsSection(
                         )
                 }
                 
-                // 内容区域
+                // 内容区域（有背景图时套玻璃材质；否则保持原来的实心卡片）
+                val glassEnabled =
+                        isLiquidGlassSupported() &&
+                                LocalThemePreferenceSnapshot.current.useBackgroundImage
+                val glassShape = RoundedCornerShape(16.dp)
                 Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                                .fillMaxWidth()
+                                .liquidGlass(
+                                        enabled = glassEnabled,
+                                        shape = glassShape,
+                                        containerColor = containerColor,
+                                        shadowElevation = 10.dp,
+                                        blurRadius = 8.dp,
+                                ),
+                        shape = glassShape,
                         colors = CardDefaults.cardColors(
-                                containerColor = containerColor
+                                containerColor =
+                                        if (glassEnabled) Color.Transparent else containerColor
+                        ),
+                        elevation = CardDefaults.cardElevation(
+                                defaultElevation = if (glassEnabled) 0.dp else 1.dp
                         )
                 ) {
                         Column(

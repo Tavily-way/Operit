@@ -28,6 +28,7 @@ import android.view.WindowManager
 import android.graphics.PixelFormat
 import com.ai.assistance.operit.util.AppLogger
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -337,42 +338,51 @@ class AIForegroundService : Service() {
                 if (enableReplyNotificationVibration) {
                     notificationDefaults = notificationDefaults or NotificationCompat.DEFAULT_VIBRATE
                 }
+                val replyTitle =
+                    characterName
+                        ?: appContext.getString(R.string.notification_ai_reply_title)
+                val replyBody =
+                    cleanedReplyContent.ifEmpty {
+                        appContext.getString(R.string.notification_ai_reply_content)
+                    }
+                val replyPreview = replyBody.take(100)
+                val avatarBitmap =
+                    if (!avatarUri.isNullOrEmpty()) {
+                        loadBitmapFromUri(appContext, avatarUri)
+                    } else {
+                        null
+                    }
+
+                // 聊天式通知：头像 + 角色名 + 消息内容，像收到一条消息
+                val senderPerson =
+                    Person.Builder()
+                        .setName(replyTitle)
+                        .apply {
+                            if (avatarBitmap != null) {
+                                setIcon(IconCompat.createWithBitmap(avatarBitmap))
+                            }
+                        }
+                        .build()
+                val mePerson = Person.Builder().setName("我").build()
+                val messagingStyle =
+                    NotificationCompat.MessagingStyle(mePerson)
+                        .setConversationTitle(replyTitle)
+                        .addMessage(replyBody, System.currentTimeMillis(), senderPerson)
+
                 val notificationBuilder =
                     NotificationCompat.Builder(appContext, replyChannelId)
-                        .setSmallIcon(android.R.drawable.ic_dialog_info)
-                        .setContentTitle(
-                            characterName
-                                ?: appContext.getString(R.string.notification_ai_reply_title)
-                        )
-                        .setContentText(
-                            cleanedReplyContent
-                                .take(100)
-                                .ifEmpty {
-                                    appContext.getString(R.string.notification_ai_reply_content)
-                                }
-                        )
+                        .setSmallIcon(R.drawable.ic_stat_echo)
+                        .setContentTitle(replyTitle)
+                        .setContentText(replyPreview)
                         .setPriority(NotificationCompat.PRIORITY_HIGH)
                         .setDefaults(notificationDefaults)
-                        .setCategory(NotificationCompat.CATEGORY_STATUS)
+                        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                         .setContentIntent(createMainActivityPendingIntent(appContext, chatId))
                         .setAutoCancel(true)
+                        .setStyle(messagingStyle)
 
-                if (cleanedReplyContent.isNotEmpty()) {
-                    notificationBuilder.setStyle(
-                        NotificationCompat.BigTextStyle()
-                            .bigText(cleanedReplyContent)
-                            .setBigContentTitle(
-                                characterName
-                                    ?: appContext.getString(R.string.notification_ai_reply_title)
-                            )
-                    )
-                }
-
-                if (!avatarUri.isNullOrEmpty()) {
-                    val bitmap = loadBitmapFromUri(appContext, avatarUri)
-                    if (bitmap != null) {
-                        notificationBuilder.setLargeIcon(bitmap)
-                    }
+                if (avatarBitmap != null) {
+                    notificationBuilder.setLargeIcon(avatarBitmap)
                 }
 
                 val manager =
@@ -1906,7 +1916,7 @@ class AIForegroundService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(contentText)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_echo)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true) // 使通知不可被用户清除
 

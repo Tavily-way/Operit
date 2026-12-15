@@ -21,6 +21,7 @@ import com.ai.assistance.operit.util.stream.TextStreamRevisionTracker
 import com.ai.assistance.operit.util.stream.applyRevisionEvents
 import com.ai.assistance.operit.util.TtsSegmenter
 import com.ai.assistance.operit.util.WaifuMessageProcessor
+import com.ai.assistance.operit.util.extractWaifuThinking
 import com.ai.assistance.operit.util.WaifuSegmentMessageStore
 import com.ai.assistance.operit.data.preferences.ApiPreferences
 import com.ai.assistance.operit.data.preferences.CharacterCardManager
@@ -392,18 +393,29 @@ class MessageProcessingDelegate(
     private fun resolveFinalContent(aiMessage: ChatMessage): String {
         val sharedStream = aiMessage.contentStream as? SharedStream<String>
         val replayChunks = sharedStream?.replayCache
-        if (!replayChunks.isNullOrEmpty()) {
-            val rawContent = replayChunks.joinToString(separator = "")
-            val events =
-                (aiMessage.contentStream as? TextStreamEventCarrier)?.eventChannel?.replayCache
-                    ?: emptyList()
-            // Replaying the complete chunk and event history is the only derivation that stays
-            // identical to what the stream produced. The live aiMessage.content snapshot can be
-            // older than the replay cache when a turn ends, and a raw concatenation still contains
-            // the discarded attempt of a retried request.
-            return applyRevisionEvents(rawContent, events)
+        val resolved =
+            if (!replayChunks.isNullOrEmpty()) {
+                val rawContent = replayChunks.joinToString(separator = "")
+                val events =
+                    (aiMessage.contentStream as? TextStreamEventCarrier)?.eventChannel?.replayCache
+                        ?: emptyList()
+                // Replaying the complete chunk and event history is the only derivation that stays
+                // identical to what the stream produced. The live aiMessage.content snapshot can be
+                // older than the replay cache when a turn ends, and a raw concatenation still contains
+                // the discarded attempt of a retried request.
+                applyRevisionEvents(rawContent, events)
+            } else {
+                aiMessage.content
+            }
+        if (resolved.isBlank()) {
+            AppLogger.w(
+                TAG,
+                "本轮模型返回空内容，已用占位提示替代 provider=${aiMessage.provider} " +
+                    "model=${aiMessage.modelName} chunks=${replayChunks?.size ?: 0}"
+            )
+            return "（模型本轮没有返回内容，请重试）"
         }
-        return aiMessage.content
+        return resolved
     }
 
     private fun ChatMessage.withTurnMetrics(
@@ -1141,6 +1153,12 @@ class MessageProcessingDelegate(
                     } else {
                         false
                     }
+                val waifuKeepThinking =
+                    if (isWaifuModeEnabled) {
+                        waifuPreferences.waifuKeepThinkingFlow.first()
+                    } else {
+                        false
+                    }
 
                 requestSentAt = System.currentTimeMillis()
                 requestStartElapsed = messageTimingNow()
@@ -1381,8 +1399,22 @@ class MessageProcessingDelegate(
                             val waifuSegmentsJob =
                                 if (isWaifuModeEnabled) {
                                     launch {
+                                        // 思考链走旁路：从流里摘出来单独成一条消息，
+                                        // 正文继续走原来的逐句分段，互不干扰。
+                                        val waifuSourceStream =
+                                            if (waifuKeepThinking) {
+                                                sharedCharStream.extractWaifuThinking { thinkingText ->
+                                                    withContext(Dispatchers.Main) {
+                                                        waifuMessageStore.prependLeading(
+                                                            "<think>$thinkingText</think>"
+                                                        )
+                                                    }
+                                                }
+                                            } else {
+                                                sharedCharStream
+                                            }
                                         WaifuMessageProcessor.streamSegmentUpdatesWithTypingQueue(
-                                            sourceStream = sharedCharStream,
+                                            sourceStream = waifuSourceStream,
                                             removePunctuation = waifuRemovePunctuation,
                                             charDelayMs = waifuCharDelay
                                         ).collect { update ->
