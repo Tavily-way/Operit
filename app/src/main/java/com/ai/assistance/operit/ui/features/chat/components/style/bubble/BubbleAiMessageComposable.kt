@@ -107,20 +107,26 @@ fun BubbleAiMessageComposable(
         }
     // 纯工具步骤消息（整条内容只有 tool/tool_result 块）同样不套气泡，
     // 直接以紧凑的步骤行的形式贴在对话流里
+    val isToolStepByMode =
+        message.displayMode == com.ai.assistance.operit.data.model.ChatMessageDisplayMode.TOOL_STEP
     val isToolOnlyMessage =
-        remember(message.content) {
-            val trimmed = message.content.trim()
-            if (!trimmed.startsWith("<tool")) {
-                false
+        remember(message.content, isToolStepByMode) {
+            if (isToolStepByMode) {
+                true
             } else {
-                val stripped =
-                    trimmed
-                        .replace(Regex("<tool_result[\\s\\S]*?</tool_result>"), "")
-                        .replace(Regex("<tool[\\s\\S]*?</tool>"), "")
-                        .replace(Regex("<tool_result[^>]*/>"), "")
-                        .replace(Regex("<tool[^>]*/>"), "")
-                        .trim()
-                stripped.isEmpty()
+                val trimmed = message.content.trim()
+                if (!trimmed.startsWith("<tool")) {
+                    false
+                } else {
+                    val stripped =
+                        trimmed
+                            .replace(Regex("<tool_result[\\s\\S]*?</tool_result>"), "")
+                            .replace(Regex("<tool[\\s\\S]*?</tool>"), "")
+                            .replace(Regex("<tool_result[^>]*/>"), "")
+                            .replace(Regex("<tool[^>]*/>"), "")
+                            .trim()
+                    stripped.isEmpty()
+                }
             }
         }
     // 这两类消息都按“无气泡”的紧凑内联样式渲染；只有工具步骤消息额外去掉头像与角色名
@@ -402,6 +408,11 @@ fun BubbleAiMessageComposable(
                         Modifier
                             .widthIn(max = maxBubbleWidth)
                             .defaultMinSize(minHeight = 44.dp)
+                    // 内联消息（心声/工具步骤）不套气泡，内边距压到最小
+                    val widePadStart = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingLeft.dp
+                    val widePadEnd = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingRight.dp
+                    val widePadTop = if (isInlineOnlyMessage) 2.dp else 12.dp
+                    val widePadBottom = if (isInlineOnlyMessage) 2.dp else 12.dp
                     val renderContent: @Composable () -> Unit = {
                         key(message.timestamp) {
                             val stream = rememberRevisableTextStream(message.contentStream)
@@ -417,10 +428,10 @@ fun BubbleAiMessageComposable(
                                     enableDialogs = enableDialogs,
                                     modifier =
                                         Modifier.padding(
-                                            start = bubbleContentPaddingLeft.dp,
-                                            top = 12.dp,
-                                            end = bubbleContentPaddingRight.dp,
-                                            bottom = 12.dp,
+                                            start = widePadStart,
+                                            top = widePadTop,
+                                            end = widePadEnd,
+                                            bottom = widePadBottom,
                                     ),
                                     state = rendererState,
                                     fillMaxWidth = shouldUseExpandedBubbleLayout,
@@ -436,10 +447,10 @@ fun BubbleAiMessageComposable(
                                     enableDialogs = enableDialogs,
                                     modifier =
                                         Modifier.padding(
-                                            start = bubbleContentPaddingLeft.dp,
-                                            top = 12.dp,
-                                            end = bubbleContentPaddingRight.dp,
-                                            bottom = 12.dp,
+                                            start = widePadStart,
+                                            top = widePadTop,
+                                            end = widePadEnd,
+                                            bottom = widePadBottom,
                                     ),
                                     state = rendererState,
                                     fillMaxWidth = shouldUseExpandedBubbleLayout,
@@ -448,7 +459,10 @@ fun BubbleAiMessageComposable(
                         }
                     }
 
-                    if (effectiveBubbleImageStyle != null) {
+                    if (isInlineOnlyMessage) {
+                        // 心声/工具步骤：不画气泡，直接内联显示
+                        renderContent()
+                    } else if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(
                             imageStyle = effectiveBubbleImageStyle,
                             shape = bubbleShape,

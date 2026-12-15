@@ -1260,7 +1260,13 @@ class MessageProcessingDelegate(
                             roleName = currentRoleName,
                             provider = provider,
                             modelName = modelName,
-                            sentAt = requestSentAt
+                            sentAt = requestSentAt,
+                            displayMode =
+                                if (segment.trimStart().startsWith("<tool")) {
+                                    ChatMessageDisplayMode.TOOL_STEP
+                                } else {
+                                    ChatMessageDisplayMode.NORMAL
+                                }
                         )
                     },
                     appendMessage = { segmentMessage, interrupt ->
