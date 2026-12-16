@@ -102,6 +102,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.ai.assistance.operit.data.preferences.ActivePromptManager
 import com.ai.assistance.operit.data.model.ActivePrompt
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatHistoryDisplayMode
@@ -1080,6 +1081,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                             Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxSize()
+                                .zIndex(20f)
                                 .padding(
                                     bottom =
                                         with(androidx.compose.ui.platform.LocalDensity.current) {

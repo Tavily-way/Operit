@@ -191,7 +191,7 @@ fun ChatDesktopPet(
                 prefs.getFloat(KEY_X, -1f)
                     .takeIf { it >= 0f }
                     ?: (areaSize.width - petSizePx - 16f)
-            posY = areaSize.height - petSizePx - 6f
+            posY = areaSize.height - petSizePx - 30f
         }
         var tick = 0
         while (true) {
@@ -264,8 +264,8 @@ fun ChatDesktopPet(
                             onDragEnd = {
                                 dragging = false
                                 // 松手后吸附到输入框上方那条线上
-                                val barY = (areaSize.height - petSizePx).coerceAtLeast(0f)
-                                if (posY > barY - 90f) {
+                                val barY = (areaSize.height - petSizePx - 30f).coerceAtLeast(0f)
+                                if (posY > barY - 24f) {
                                     posY = barY
                                 }
                                 prefs.edit().putFloat(KEY_X, posX).apply()
