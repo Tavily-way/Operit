@@ -370,7 +370,9 @@ fun BubbleAiMessageComposable(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+                        // 与所属 AI 消息的正文内容起点对齐（头像列 32 + 间距 8 + 起始 8），
+                        // 工具调用属于消息内部的执行过程，不再有自己的头像
+                        .padding(start = 48.dp, end = 12.dp, top = 3.dp, bottom = 3.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp)
