@@ -309,7 +309,7 @@ fun BubbleAiMessageComposable(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 3.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp),
@@ -374,7 +374,7 @@ fun BubbleAiMessageComposable(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
+                        .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp),
@@ -516,12 +516,12 @@ fun BubbleAiMessageComposable(
                     val bubbleModifier =
                         Modifier
                             .widthIn(max = maxBubbleWidth)
-                            .defaultMinSize(minHeight = 44.dp)
+                            .defaultMinSize(minHeight = 34.dp)
                     // 内联消息（心声/工具步骤）不套气泡，内边距压到最小
                     val widePadStart = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingLeft.dp
                     val widePadEnd = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingRight.dp
-                    val widePadTop = if (isInlineOnlyMessage) 2.dp else 12.dp
-                    val widePadBottom = if (isInlineOnlyMessage) 2.dp else 12.dp
+                    val widePadTop = if (isInlineOnlyMessage) 2.dp else 7.dp
+                    val widePadBottom = if (isInlineOnlyMessage) 2.dp else 7.dp
                     val renderContent: @Composable () -> Unit = {
                         key(message.timestamp) {
                             val stream = rememberRevisableTextStream(message.contentStream)

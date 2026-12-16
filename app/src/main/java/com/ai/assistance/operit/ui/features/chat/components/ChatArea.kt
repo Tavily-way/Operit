@@ -480,6 +480,16 @@ fun ChatArea(
                 val isGroupEnd =
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
 
+                // 同一轮里不再重复打时间：只有下一条隔了两分钟以上才显示
+                val showTimestampHere =
+                    isGroupEnd &&
+                        (
+                            nextMessage == null ||
+                                nextMessage.sentAt <= 0L ||
+                                message.sentAt <= 0L ||
+                                nextMessage.sentAt - message.sentAt >= 120_000L
+                        )
+
                 val displayMessage =
                     if (message.sender == "ai") {
                         val cleaned =
@@ -540,7 +550,7 @@ fun ChatArea(
                             showMessageTokenStats = showMessageTokenStats,
                             showMessageTimingStats = showMessageTimingStats,
                             showMessageTokenSpeed = showMessageTokenSpeed,
-                            showMessageTimestamp = showMessageTimestamp,
+                            showMessageTimestamp = showMessageTimestamp && showTimestampHere,
                             cursorUserBubbleLiquidGlass = cursorUserBubbleLiquidGlass,
                             cursorUserBubbleWaterGlass = cursorUserBubbleWaterGlass,
                             bubbleUserBubbleLiquidGlass = bubbleUserBubbleLiquidGlass,
