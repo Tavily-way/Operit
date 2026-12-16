@@ -320,22 +320,43 @@ object WaifuPhraseStore {
         "https://raw.githubusercontent.com/Tavily-way/Operit/main/waifu_tool_phrases.json"
     private const val REFRESH_MS = 10 * 60 * 1000L
 
-    @Volatile private var remoteMap: Map<String, String>? = null
+    @Volatile private var remoteMap: RemoteTable? = null
     @Volatile private var fetching = false
 
-    private fun parseJson(text: String): Map<String, String> =
+    /** 远程表：可能是「关键词 → 一句话」，也可能是「包名:工具名 → {run, done}」。 */
+    private data class RemoteTable(
+        val plain: Map<String, String> = emptyMap(),
+        val exactRun: Map<String, String> = emptyMap(),
+        val exactDone: Map<String, String> = emptyMap(),
+    ) {
+        val isEmpty: Boolean
+            get() = plain.isEmpty() && exactRun.isEmpty() && exactDone.isEmpty()
+    }
+
+    private fun parseJson(text: String): RemoteTable =
         runCatching {
                 val json = org.json.JSONObject(text)
-                buildMap {
-                    json.keys().forEach { key ->
-                        val value = json.optString(key)
-                        if (value.isNotBlank()) put(key.lowercase(), value)
+                val plain = mutableMapOf<String, String>()
+                val run = mutableMapOf<String, String>()
+                val done = mutableMapOf<String, String>()
+                json.keys().forEach { key ->
+                    val obj = json.opt(key)
+                    when (obj) {
+                        is org.json.JSONObject -> {
+                            val r = obj.optString("run")
+                            val d = obj.optString("done")
+                            if (r.isNotBlank()) run[key.lowercase()] = r
+                            if (d.isNotBlank()) done[key.lowercase()] = d
+                        }
+                        is String -> if (obj.isNotBlank()) plain[key.lowercase()] = obj
+                        else -> Unit
                     }
                 }
+                RemoteTable(plain, run, done)
             }
-            .getOrDefault(emptyMap())
+            .getOrDefault(RemoteTable())
 
-    private fun remote(context: android.content.Context): Map<String, String> {
+    private fun remote(context: android.content.Context): RemoteTable {
         remoteMap?.let {
             return it
         }
@@ -354,7 +375,7 @@ object WaifuPhraseStore {
                         conn.readTimeout = 5000
                         val text = conn.inputStream.bufferedReader().use { it.readText() }
                         val map = parseJson(text)
-                        if (map.isNotEmpty()) {
+                        if (!map.isEmpty) {
                             remoteMap = map
                             prefs
                                 .edit()
@@ -390,23 +411,57 @@ object WaifuPhraseStore {
     }
 
     /** 运行中的短句：插件声明 > 远程 json > 内置表 > 兜底。 */
+    /** 拿「包名:工具名」这种精确键去找 run / done。 */
+    private fun exactCandidates(toolName: String, targetKey: String): List<String> {
+        val out = LinkedHashSet<String>()
+        val target = targetKey.trim().lowercase()
+        val outer = toolName.trim().lowercase()
+        if (target.isNotEmpty()) {
+            out += target
+            val short = target.substringAfterLast(':').substringAfterLast('.')
+            if (short.isNotEmpty() && short != target) out += short
+        }
+        if (outer.isNotEmpty()) {
+            out += outer
+            if (target.isNotEmpty() && !target.contains(':')) out += "$outer:$target"
+        }
+        return out.toList()
+    }
+
+    /** 一句话：精确匹配 > 调用方声明 > 关键词表 > 兜底（直接报工具名）。 */
     fun resolve(
         context: android.content.Context,
         toolName: String,
         declared: String = "",
         done: Boolean = false,
+        targetKey: String = "",
     ): String {
+        val table = remote(context)
+        val exact = if (done) table.exactDone else table.exactRun
+        exactCandidates(toolName, targetKey).forEach { key ->
+            exact[key]?.takeIf { it.isNotBlank() }?.let {
+                return it
+            }
+        }
         if (declared.isNotBlank()) return declared
-        lookup(remote(context), toolName)?.let {
+        lookup(table.plain, toolName)?.let {
             return it
         }
-        return waifuPhraseFor(toolName, done)
+        if (targetKey.isNotBlank()) {
+            lookup(table.plain, targetKey)?.let {
+                return it
+            }
+        }
+        val shown = targetKey.ifBlank { toolName }.substringAfterLast(':').trim()
+        val fallback = if (shown.isBlank()) "用了工具" else "用了 $shown"
+        return fallback
     }
 
     /** 工具名 → 中文名，json 用 "tool.记忆库" 这种前缀配置。没配的原样显示工具名。 */
     fun toolLabel(context: android.content.Context, rawName: String): String {
+        val table = remote(context)
         val key = rawName.lowercase()
-        remote(context)["tool.$key"]?.let {
+        table.plain["tool.$key"]?.let {
             if (it.isNotBlank()) return it
         }
         WaifuToolNames[key]?.let {
@@ -423,15 +478,14 @@ object WaifuPhraseStore {
                 return it
             }
         }
-        parts.firstNotNullOfOrNull { WaifuNounMap[it] }?.let {
-            return it
-        }
-        return "某个工具"
+        // 兜底：不要再硬翻成「应用包 / 某个工具」，直接报工具名本身
+        val short = rawName.substringAfterLast(':').substringAfterLast('.')
+        return short.ifBlank { "工具" }
     }
 
     /** 参数名 → 中文名，json 里用 "param.查询" 这种前缀配置。没配的原样显示。 */
     fun paramLabel(context: android.content.Context, rawName: String): String {
-        val extra = remote(context)
+        val extra = remote(context).plain
         extra["param." + rawName.lowercase()]?.let {
             if (it.isNotBlank()) return it
         }
@@ -446,7 +500,7 @@ object WaifuPhraseStore {
         steps: Int,
     ): String {
         if (declared.isNotBlank()) return declared
-        lookup(remote(context), "done_" + toolName)?.let {
+        lookup(remote(context).plain, "done_" + toolName)?.let {
             return it
         }
         return waifuFinishedLabel(steps)

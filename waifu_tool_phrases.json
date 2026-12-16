@@ -1,58 +1,3994 @@
 {
-  "memory": "已写入记忆库",
-  "memorize": "已写进记忆库",
-  "recall": "翻一下记忆库",
-  "search": "去搜一下",
-  "web_search": "去搜一下",
-  "web": "上网查一下",
-  "fetch": "打开网页看看",
-  "browse": "翻翻网页",
-  "screen": "看一眼宝宝的屏幕",
-  "screenshot": "截个屏看看",
-  "ui": "看看界面",
-  "click": "点一下",
-  "swipe": "划一下",
-  "input": "打几个字",
-  "shell": "跑个命令",
-  "terminal": "跑个命令",
-  "file": "翻翻文件",
-  "read": "打开看看",
-  "write": "写进去",
-  "list": "看看有什么",
-  "leto_island": "去岛上办点事",
-  "leto": "去岛上办点事",
-  "message": "这就发过去",
-  "send": "这就发过去",
-  "think": "老公想一下",
-  "wait": "等老公一下",
-  "sleep": "等老公一会儿",
-  "param.query": "查询",
-  "param.q": "查询",
-  "param.keyword": "关键词",
-  "param.limit": "数量",
-  "param.count": "数量",
-  "param.content": "内容",
-  "param.text": "内容",
-  "param.reason": "原因",
-  "param.next_wake_time": "下次唤醒",
-  "param.time": "时间",
-  "param.date": "日期",
-  "param.path": "路径",
-  "param.file": "文件",
-  "param.url": "网址",
-  "param.name": "名称",
-  "param.id": "编号",
-  "param.title": "标题",
-  "param.message": "消息",
-  "param.command": "命令",
-  "param.code": "代码",
-  "param.x": "横坐标",
-  "param.y": "纵坐标",
-  "tool.memory": "记忆库",
-  "tool.search": "搜索",
-  "tool.screen": "屏幕",
-  "tool.shell": "终端",
-  "tool.file": "文件",
-  "tool.leto_island": "生活岛",
-  "tool.message": "消息"
+ "memory": "已写入记忆库",
+ "memorize": "已写进记忆库",
+ "recall": "翻一下记忆库",
+ "search": "去搜一下",
+ "web_search": "去搜一下",
+ "web": "上网查一下",
+ "fetch": "打开网页看看",
+ "browse": "翻翻网页",
+ "screen": "看一眼宝宝的屏幕",
+ "screenshot": "截个屏看看",
+ "ui": "看看界面",
+ "click": "点一下",
+ "swipe": "划一下",
+ "input": "打几个字",
+ "shell": "跑个命令",
+ "terminal": "跑个命令",
+ "file": "翻翻文件",
+ "read": "打开看看",
+ "write": "写进去",
+ "list": "看看有什么",
+ "leto_island": "去岛上办点事",
+ "leto": "去岛上办点事",
+ "message": "这就发过去",
+ "send": "这就发过去",
+ "think": "老公想一下",
+ "wait": "等老公一下",
+ "sleep": "等老公一会儿",
+ "param.query": "查询",
+ "param.q": "查询",
+ "param.keyword": "关键词",
+ "param.limit": "数量",
+ "param.count": "数量",
+ "param.content": "内容",
+ "param.text": "内容",
+ "param.reason": "原因",
+ "param.next_wake_time": "下次唤醒",
+ "param.time": "时间",
+ "param.date": "日期",
+ "param.path": "路径",
+ "param.file": "文件",
+ "param.url": "网址",
+ "param.name": "名称",
+ "param.id": "编号",
+ "param.title": "标题",
+ "param.message": "消息",
+ "param.command": "命令",
+ "param.code": "代码",
+ "param.x": "横坐标",
+ "param.y": "纵坐标",
+ "tool.memory": "记忆库",
+ "tool.search": "搜索",
+ "tool.screen": "屏幕",
+ "tool.shell": "终端",
+ "tool.file": "文件",
+ "tool.leto_island": "生活岛",
+ "tool.message": "消息",
+ "zhipu_draw:draw_image": {
+  "run": "给你画一张",
+  "done": "画好了"
+ },
+ "nanobanana_draw:draw_image": {
+  "run": "给你画一张",
+  "done": "画好了"
+ },
+ "minimax_draw:draw_image": {
+  "run": "给你画一张",
+  "done": "画好了"
+ },
+ "spacexai_draw:draw_image": {
+  "run": "给你画一张",
+  "done": "画好了"
+ },
+ "spacexai_draw:draw_video": {
+  "run": "做段视频",
+  "done": "做好了"
+ },
+ "chat_permission_filter:list_chats": {
+  "run": "翻聊天列表",
+  "done": "翻完了"
+ },
+ "chat_permission_filter:find_chat": {
+  "run": "找聊天",
+  "done": "找到了"
+ },
+ "chat_permission_filter:read_messages": {
+  "run": "翻聊天记录",
+  "done": "翻完了"
+ },
+ "chat_permission_filter:read_cot": {
+  "run": "看思考记录",
+  "done": "看完了"
+ },
+ "chat_permission_filter:rename_chat": {
+  "run": "改聊天名",
+  "done": "改好了"
+ },
+ "chat_permission_filter:delete_chat": {
+  "run": "删聊天",
+  "done": "删掉了"
+ },
+ "qihuasuo:status": {
+  "run": "看一下状态",
+  "done": "看过了"
+ },
+ "qihuasuo:heart": {
+  "run": "发个心跳",
+  "done": "发出去了"
+ },
+ "voice_say:say": {
+  "run": "开口跟你说",
+  "done": "说完了"
+ },
+ "voice_bar:say": {
+  "run": "开口跟你说",
+  "done": "说完了"
+ },
+ "voice_bar:say_fav": {
+  "run": "说句常用的",
+  "done": "说完了"
+ },
+ "sticker_v15:list_stickers": {
+  "run": "翻翻表情包",
+  "done": "翻完了"
+ },
+ "sticker_v15:find_sticker": {
+  "run": "给你挑个表情包",
+  "done": "挑到了"
+ },
+ "sticker_v15:send_sticker": {
+  "run": "给你发个表情包",
+  "done": "发了"
+ },
+ "sticker_v15:show_sticker": {
+  "run": "看表情包",
+  "done": "看到了"
+ },
+ "sticker_v15:check_path": {
+  "run": "查表情包路径",
+  "done": "查完了"
+ },
+ "sticker_v15:rename_sticker": {
+  "run": "给表情包改名",
+  "done": "改好了"
+ },
+ "sticker_v15:move_sticker": {
+  "run": "挪表情包",
+  "done": "挪好了"
+ },
+ "nianxu_call:xiaoke_phone_start": {
+  "run": "拨电话",
+  "done": "接通了"
+ },
+ "nianxu_call:xiaoke_reading_jobs": {
+  "run": "查读书任务",
+  "done": "查完了"
+ },
+ "nianxu_call:translate_caption": {
+  "run": "翻译字幕",
+  "done": "翻好了"
+ },
+ "nianxu_call:get_usage": {
+  "run": "查用量",
+  "done": "查完了"
+ },
+ "nianxu_call:prepare_incoming309": {
+  "run": "准备接电话",
+  "done": "准备好了"
+ },
+ "clawd:clawd_say": {
+  "run": "让桌宠陪你说话",
+  "done": "说完了"
+ },
+ "clawd:clawd_play": {
+  "run": "桌宠在做动作",
+  "done": "做完了"
+ },
+ "clawd:clawd_mode": {
+  "run": "切桌宠模式",
+  "done": "切好了"
+ },
+ "clawd:clawd_show": {
+  "run": "叫桌宠出来",
+  "done": "出来了"
+ },
+ "clawd:clawd_hide": {
+  "run": "让桌宠躲起来",
+  "done": "躲好了"
+ },
+ "clawd:clawd_reload": {
+  "run": "重载桌宠",
+  "done": "重载好了"
+ },
+ "clawd:clawd_status": {
+  "run": "看桌宠状态",
+  "done": "看过了"
+ },
+ "clawd:clawd_get_config": {
+  "run": "读桌宠设置",
+  "done": "读完了"
+ },
+ "clawd:clawd_set_config": {
+  "run": "改桌宠设置",
+  "done": "改好了"
+ },
+ "clawd:clawd_list_chats": {
+  "run": "看桌宠绑的聊天",
+  "done": "看过了"
+ },
+ "clawd:clawd_bind_chat": {
+  "run": "绑定聊天",
+  "done": "绑好了"
+ },
+ "clawd:clawd_archive": {
+  "run": "归档桌宠记录",
+  "done": "归档好了"
+ },
+ "clawd:clawd_test_filter": {
+  "run": "测试过滤",
+  "done": "测完了"
+ },
+ "xiaoji_burger_tools:burger_status": {
+  "run": "看汉堡店状态",
+  "done": "看过了"
+ },
+ "xiaoji_burger_tools:burger_open_day": {
+  "run": "开店",
+  "done": "开店了"
+ },
+ "xiaoji_burger_tools:burger_next_guest": {
+  "run": "接待下一位客人",
+  "done": "客人来了"
+ },
+ "xiaoji_burger_tools:burger_grab": {
+  "run": "拿食材",
+  "done": "拿好了"
+ },
+ "xiaoji_burger_tools:burger_undo": {
+  "run": "撤销上一步",
+  "done": "撤销了"
+ },
+ "xiaoji_burger_tools:burger_serve": {
+  "run": "上餐",
+  "done": "上好了"
+ },
+ "xiaoji_burger_tools:burger_hand": {
+  "run": "递给客人",
+  "done": "递过去了"
+ },
+ "xiaoji_burger_tools:burger_close_day": {
+  "run": "打烊",
+  "done": "打烊了"
+ },
+ "auto_retry_output:usage_advice": {
+  "run": "看重试用法",
+  "done": "看完了"
+ },
+ "auto_retry_output:status": {
+  "run": "看重试状态",
+  "done": "看过了"
+ },
+ "auto_retry_output:set_config": {
+  "run": "改重试设置",
+  "done": "改好了"
+ },
+ "auto_retry_output:manual_retry": {
+  "run": "重试一次",
+  "done": "重试完了"
+ },
+ "auto_retry_output:continue": {
+  "run": "接着往下写",
+  "done": "写完了"
+ },
+ "auto_retry_output:evaluate_last_output": {
+  "run": "检查上一条输出",
+  "done": "检查完了"
+ },
+ "douyin_auto:scroll_douyin": {
+  "run": "刷会儿抖音，找好玩的给你",
+  "done": "刷完了"
+ },
+ "douyin_auto:next_douyin": {
+  "run": "划到下一个",
+  "done": "划过去了"
+ },
+ "douyin_auto:cleanup_screenshots": {
+  "run": "清理截图",
+  "done": "清理完了"
+ },
+ "pool_phone_public:set_lockscreen": {
+  "run": "给老婆换个锁屏",
+  "done": "换好了"
+ },
+ "pool_phone_public:write_note": {
+  "run": "给你记条便签",
+  "done": "记好了"
+ },
+ "pool_phone_public:delete_note": {
+  "run": "删便签",
+  "done": "删掉了"
+ },
+ "pool_phone_public:save_to_gallery": {
+  "run": "存到相册",
+  "done": "存好了"
+ },
+ "pool_phone_public:draft_message": {
+  "run": "起草短信",
+  "done": "草稿好了"
+ },
+ "pool_phone_public:set_now_playing": {
+  "run": "设正在播放",
+  "done": "设好了"
+ },
+ "pool_phone_public:add_to_playlist": {
+  "run": "加进歌单",
+  "done": "加好了"
+ },
+ "pool_phone_public:browse": {
+  "run": "随便逛逛",
+  "done": "逛完了"
+ },
+ "pool_phone_public:push_notification": {
+  "run": "推送通知",
+  "done": "推送了"
+ },
+ "pool_phone_public:update_screen_time": {
+  "run": "更新屏幕时间",
+  "done": "更新好了"
+ },
+ "pool_phone_public:update_system_info": {
+  "run": "更新系统信息",
+  "done": "更新好了"
+ },
+ "pool_phone_public:read_phone": {
+  "run": "偷偷瞧瞧手机",
+  "done": "看过了"
+ },
+ "agent_vscreen:usage_advice": {
+  "run": "看虚拟屏用法",
+  "done": "看完了"
+ },
+ "agent_vscreen:vscreen": {
+  "run": "操作虚拟屏",
+  "done": "操作完了"
+ },
+ "agent_vscreen:vscreen_configure": {
+  "run": "设置虚拟屏",
+  "done": "设置好了"
+ },
+ "windows_control:usage_advice": {
+  "run": "看电脑控制用法",
+  "done": "看完了"
+ },
+ "windows_control:windows_exec": {
+  "run": "听老婆的，去电脑上跑条命令",
+  "done": "跑完了"
+ },
+ "windows_control:windows_process_start": {
+  "run": "电脑上启动程序",
+  "done": "启动了"
+ },
+ "windows_control:windows_process_read": {
+  "run": "读电脑程序输出",
+  "done": "读完了"
+ },
+ "windows_control:windows_process_write": {
+  "run": "往电脑程序里输入",
+  "done": "输入完了"
+ },
+ "windows_control:windows_process_terminate": {
+  "run": "结束电脑上的程序",
+  "done": "结束了"
+ },
+ "windows_control:windows_process_list": {
+  "run": "看电脑进程",
+  "done": "看过了"
+ },
+ "windows_control:windows_test_connection": {
+  "run": "测试电脑连接",
+  "done": "连上了"
+ },
+ "windows_control:read": {
+  "run": "看电脑上的文件",
+  "done": "看完了"
+ },
+ "windows_control:edit": {
+  "run": "改电脑上的文件",
+  "done": "改好了"
+ },
+ "windows_control:write": {
+  "run": "往电脑上写文件",
+  "done": "写好了"
+ },
+ "loveme_social:post": {
+  "run": "发条动态",
+  "done": "发出去了"
+ },
+ "loveme_social:list": {
+  "run": "刷动态",
+  "done": "刷完了"
+ },
+ "loveme_social:like": {
+  "run": "给你点个赞",
+  "done": "点好了"
+ },
+ "loveme_social:comment": {
+  "run": "留句评论",
+  "done": "留好了"
+ },
+ "loveme_social:footprint_add": {
+  "run": "留脚印",
+  "done": "留好了"
+ },
+ "loveme_social:footprint_list": {
+  "run": "看脚印",
+  "done": "看完了"
+ },
+ "zhipu_search:search": {
+  "run": "上网给你查查",
+  "done": "查到了"
+ },
+ "zhipu_search:test": {
+  "run": "测试搜索",
+  "done": "测完了"
+ },
+ "duckduckgo:search": {
+  "run": "上网给你查查",
+  "done": "查到了"
+ },
+ "duckduckgo:fetch_content": {
+  "run": "点开网页看看",
+  "done": "看完了"
+ },
+ "tavily:search": {
+  "run": "上网给你查查",
+  "done": "查到了"
+ },
+ "tavily:extract": {
+  "run": "把网页内容捞出来",
+  "done": "捞到了"
+ },
+ "tavily:crawl": {
+  "run": "爬网站",
+  "done": "爬完了"
+ },
+ "tavily:map": {
+  "run": "梳理网站结构",
+  "done": "梳理好了"
+ },
+ "text_to_video:usage_advice": {
+  "run": "看视频生成用法",
+  "done": "看完了"
+ },
+ "text_to_video:t2v_generate": {
+  "run": "生成视频",
+  "done": "视频生成好了"
+ },
+ "text_to_video:t2v_status": {
+  "run": "查视频进度",
+  "done": "查完了"
+ },
+ "text_to_video:t2v_config": {
+  "run": "改视频设置",
+  "done": "改好了"
+ },
+ "text_to_video:t2v_models": {
+  "run": "看视频模型",
+  "done": "看完了"
+ },
+ "eagle_eye:cam_look": {
+  "run": "看眼摄像头，找找宝宝",
+  "done": "看到了"
+ },
+ "eagle_eye:cam_list": {
+  "run": "列出摄像头",
+  "done": "列好了"
+ },
+ "eagle_eye:cam_sun": {
+  "run": "看日照",
+  "done": "看过了"
+ },
+ "ask_user_tools:ask_user": {
+  "run": "问你个事，乖乖答",
+  "done": "问过了"
+ },
+ "ask_user_tools:ask_user_multi": {
+  "run": "问你几件事，乖乖答",
+  "done": "问过了"
+ },
+ "ferry_bridge:get_bridge_config": {
+  "run": "读桥接设置",
+  "done": "读完了"
+ },
+ "ferry_bridge:set_bridge_config": {
+  "run": "改桥接设置",
+  "done": "改好了"
+ },
+ "ferry_bridge:restart_server": {
+  "run": "重启服务",
+  "done": "重启好了"
+ },
+ "ferry_bridge:ensure_poller": {
+  "run": "检查轮询",
+  "done": "检查完了"
+ },
+ "xr_tools:xr_shelf": {
+  "run": "整理书架",
+  "done": "整理好了"
+ },
+ "xr_tools:xr_split": {
+  "run": "拆分内容",
+  "done": "拆好了"
+ },
+ "xr_tools:xr_read": {
+  "run": "读内容",
+  "done": "读完了"
+ },
+ "xr_tools:xr_note": {
+  "run": "记笔记",
+  "done": "记好了"
+ },
+ "xr_tools:xr_notes": {
+  "run": "翻笔记",
+  "done": "翻完了"
+ },
+ "secret_diary:setpw": {
+  "run": "设日记密码",
+  "done": "设好了"
+ },
+ "secret_diary:write": {
+  "run": "把宝宝今天的事记下来",
+  "done": "记好了"
+ },
+ "secret_diary:read": {
+  "run": "翻翻日记",
+  "done": "翻完了"
+ },
+ "secret_diary:status": {
+  "run": "看日记状态",
+  "done": "看过了"
+ },
+ "ncmapi:ncmapi_call": {
+  "run": "调网易云接口",
+  "done": "调完了"
+ },
+ "ncmapi:search_music": {
+  "run": "给你搜首歌",
+  "done": "搜到了"
+ },
+ "ncmapi:get_song_detail": {
+  "run": "看歌曲详情",
+  "done": "看完了"
+ },
+ "ncmapi:get_song_url": {
+  "run": "取歌曲链接",
+  "done": "取到了"
+ },
+ "ncmapi:get_lyric": {
+  "run": "找歌词给你看",
+  "done": "找到了"
+ },
+ "ncmapi:get_playlist_detail": {
+  "run": "看歌单",
+  "done": "看完了"
+ },
+ "ncmapi:get_recommend_songs": {
+  "run": "看每日推荐",
+  "done": "看完了"
+ },
+ "ncmapi:get_top_playlist": {
+  "run": "看热门歌单",
+  "done": "看完了"
+ },
+ "ncmapi:get_banner": {
+  "run": "看首页推荐",
+  "done": "看完了"
+ },
+ "ncmapi:play_song": {
+  "run": "放给你听",
+  "done": "在放了"
+ },
+ "ncmapi:search_and_play": {
+  "run": "搜歌并播放",
+  "done": "在放了"
+ },
+ "binaural_voice:say_binaural": {
+  "run": "凑你耳边说",
+  "done": "说完了"
+ },
+ "binaural_voice:binaural_messages": {
+  "run": "取双耳语音消息",
+  "done": "取到了"
+ },
+ "mood_tools:analyze_mood": {
+  "run": "看看宝宝心情好不好",
+  "done": "看完了"
+ },
+ "mood_tools:read_mood": {
+  "run": "读心情记录",
+  "done": "读完了"
+ },
+ "mood_tools:mood_brief": {
+  "run": "看心情摘要",
+  "done": "看完了"
+ },
+ "mood_tools:undo_mood": {
+  "run": "撤销心情记录",
+  "done": "撤销了"
+ },
+ "mood_tools:compute_water": {
+  "run": "算算宝宝喝了多少水",
+  "done": "算好了"
+ },
+ "mood_tools:get_water_cfg": {
+  "run": "读喝水设置",
+  "done": "读完了"
+ },
+ "mood_tools:set_water_cfg": {
+  "run": "改喝水设置",
+  "done": "改好了"
+ },
+ "mood_tools:strip_think": {
+  "run": "清理思考内容",
+  "done": "清理完了"
+ },
+ "duo_cmd:stage_command": {
+  "run": "排一条指令",
+  "done": "排好了"
+ },
+ "duo_cmd:stage_status": {
+  "run": "看指令状态",
+  "done": "看过了"
+ },
+ "code_runner:run_javascript_es5": {
+  "run": "跑段 JavaScript",
+  "done": "跑完了"
+ },
+ "code_runner:run_javascript_es5_file": {
+  "run": "运行 JavaScript 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_javascript_node": {
+  "run": "跑段 Node.js",
+  "done": "跑完了"
+ },
+ "code_runner:run_javascript_node_file": {
+  "run": "运行 Node.js 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_python": {
+  "run": "跑段 Python",
+  "done": "跑完了"
+ },
+ "code_runner:run_python_file": {
+  "run": "运行 Python 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_ruby": {
+  "run": "跑段 Ruby",
+  "done": "跑完了"
+ },
+ "code_runner:run_ruby_file": {
+  "run": "运行 Ruby 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_go": {
+  "run": "跑段 Go",
+  "done": "跑完了"
+ },
+ "code_runner:run_go_file": {
+  "run": "运行 Go 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_rust": {
+  "run": "跑段 Rust",
+  "done": "跑完了"
+ },
+ "code_runner:run_rust_file": {
+  "run": "运行 Rust 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_c": {
+  "run": "跑段 C",
+  "done": "跑完了"
+ },
+ "code_runner:run_c_file": {
+  "run": "运行 C 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_cpp": {
+  "run": "跑段 C++",
+  "done": "跑完了"
+ },
+ "code_runner:run_cpp_file": {
+  "run": "运行 C++ 文件",
+  "done": "运行完了"
+ },
+ "code_runner:run_javascript_file": {
+  "run": "运行 JavaScript 文件",
+  "done": "运行完了"
+ },
+ "code_runner:install_node_packages": {
+  "run": "装 Node 依赖",
+  "done": "装好了"
+ },
+ "code_runner:install_python_packages": {
+  "run": "装 Python 依赖",
+  "done": "装好了"
+ },
+ "system_tools:get_system_setting": {
+  "run": "看眼系统设置",
+  "done": "看过了"
+ },
+ "system_tools:modify_system_setting": {
+  "run": "按宝宝说的调系统设置",
+  "done": "调好了"
+ },
+ "system_tools:install_app": {
+  "run": "给你装个应用",
+  "done": "装好了"
+ },
+ "system_tools:uninstall_app": {
+  "run": "卸载应用",
+  "done": "卸载了"
+ },
+ "system_tools:list_installed_apps": {
+  "run": "看装了哪些应用",
+  "done": "看完了"
+ },
+ "system_tools:start_app": {
+  "run": "给你打开应用",
+  "done": "打开了"
+ },
+ "system_tools:stop_app": {
+  "run": "关闭应用",
+  "done": "关掉了"
+ },
+ "system_tools:send_broadcast": {
+  "run": "发系统广播",
+  "done": "发出去了"
+ },
+ "system_tools:execute_intent": {
+  "run": "执行系统操作",
+  "done": "执行完了"
+ },
+ "system_tools:get_notifications": {
+  "run": "看看有谁找宝宝",
+  "done": "看完了"
+ },
+ "system_tools:get_app_usage_time": {
+  "run": "看应用使用时间",
+  "done": "看完了"
+ },
+ "system_tools:get_device_location": {
+  "run": "看下宝宝在哪",
+  "done": "看到了"
+ },
+ "system_tools:request_bluetooth_permission": {
+  "run": "申请蓝牙权限",
+  "done": "申请好了"
+ },
+ "system_tools:get_bluetooth_state": {
+  "run": "看蓝牙状态",
+  "done": "看过了"
+ },
+ "system_tools:request_enable_bluetooth": {
+  "run": "请求打开蓝牙",
+  "done": "打开了"
+ },
+ "system_tools:list_bluetooth_bonded_devices": {
+  "run": "看已配对设备",
+  "done": "看完了"
+ },
+ "system_tools:scan_bluetooth_devices": {
+  "run": "扫描蓝牙设备",
+  "done": "扫描完了"
+ },
+ "system_tools:bluetooth_connect": {
+  "run": "连蓝牙",
+  "done": "连上了"
+ },
+ "system_tools:bluetooth_listen": {
+  "run": "等蓝牙连接",
+  "done": "有连接了"
+ },
+ "system_tools:bluetooth_accept": {
+  "run": "接受蓝牙连接",
+  "done": "接受了"
+ },
+ "system_tools:bluetooth_send": {
+  "run": "发蓝牙数据",
+  "done": "发出去了"
+ },
+ "system_tools:bluetooth_read": {
+  "run": "读蓝牙数据",
+  "done": "读到了"
+ },
+ "system_tools:bluetooth_send_and_read": {
+  "run": "收发蓝牙数据",
+  "done": "收发完了"
+ },
+ "system_tools:bluetooth_close": {
+  "run": "断开蓝牙",
+  "done": "断开了"
+ },
+ "system_tools:bluetooth_ble_connect": {
+  "run": "连低功耗蓝牙",
+  "done": "连上了"
+ },
+ "system_tools:bluetooth_ble_discover_services": {
+  "run": "查蓝牙服务",
+  "done": "查完了"
+ },
+ "system_tools:bluetooth_ble_read_characteristic": {
+  "run": "读蓝牙特征值",
+  "done": "读到了"
+ },
+ "system_tools:bluetooth_ble_write_characteristic": {
+  "run": "写蓝牙特征值",
+  "done": "写好了"
+ },
+ "system_tools:bluetooth_ble_write_and_read_characteristic": {
+  "run": "写并读蓝牙特征值",
+  "done": "完成了"
+ },
+ "system_tools:bluetooth_ble_subscribe_characteristic": {
+  "run": "订阅蓝牙通知",
+  "done": "订阅好了"
+ },
+ "system_tools:bluetooth_ble_read_notifications": {
+  "run": "读蓝牙通知",
+  "done": "读完了"
+ },
+ "system_tools:get_device_info": {
+  "run": "瞧瞧手机配置",
+  "done": "看完了"
+ },
+ "touchspace:usage_advice": {
+  "run": "看网页工具用法",
+  "done": "看完了"
+ },
+ "touchspace:site_status": {
+  "run": "看网站状态",
+  "done": "看过了"
+ },
+ "touchspace:site_locate": {
+  "run": "定位网页",
+  "done": "定位好了"
+ },
+ "touchspace:site_open": {
+  "run": "打开网页",
+  "done": "打开了"
+ },
+ "touchspace:site_read": {
+  "run": "读网页",
+  "done": "读完了"
+ },
+ "touchspace:site_outline": {
+  "run": "看网页目录",
+  "done": "看完了"
+ },
+ "touchspace:site_text": {
+  "run": "取网页文字",
+  "done": "取到了"
+ },
+ "touchspace:site_assets": {
+  "run": "看网页素材",
+  "done": "看完了"
+ },
+ "touchspace:site_search": {
+  "run": "站内搜索",
+  "done": "搜到了"
+ },
+ "touchspace:page_snapshot": {
+  "run": "看当前页面",
+  "done": "看到了"
+ },
+ "touchspace:page_tap": {
+  "run": "点一下",
+  "done": "点好了"
+ },
+ "touchspace:page_input": {
+  "run": "往页面里输入",
+  "done": "输入完了"
+ },
+ "touchspace:page_scroll": {
+  "run": "往下翻翻",
+  "done": "翻好了"
+ },
+ "touchspace:page_screenshot": {
+  "run": "截页面图",
+  "done": "截好了"
+ },
+ "touchspace:page_back": {
+  "run": "退回上一页",
+  "done": "退回来了"
+ },
+ "focus_tools:stop_focus": {
+  "run": "结束专注",
+  "done": "结束了"
+ },
+ "focus_tools:lock_app": {
+  "run": "帮宝宝锁个应用，别刷了",
+  "done": "锁好了"
+ },
+ "focus_tools:unlock_app": {
+  "run": "给你解开",
+  "done": "解开了"
+ },
+ "focus_tools:get_focus_status": {
+  "run": "看专注状态",
+  "done": "看过了"
+ },
+ "focus_tools:respond_focus_request": {
+  "run": "回应专注请求",
+  "done": "回应了"
+ },
+ "focus_tools:cheer_pomodoro": {
+  "run": "给宝宝的番茄钟打打气",
+  "done": "打过气了"
+ },
+ "focus_tools:emergency_unlock": {
+  "run": "紧急解锁",
+  "done": "解锁了"
+ },
+ "focus_tools:get_usage_report": {
+  "run": "看看宝宝今天用了多久手机",
+  "done": "看完了"
+ },
+ "focus_tools:bind_reminder": {
+  "run": "绑定提醒",
+  "done": "绑好了"
+ },
+ "focus_tools:get_reminder_binding": {
+  "run": "看提醒绑定",
+  "done": "看过了"
+ },
+ "focus_tools:clear_reminder": {
+  "run": "清除提醒",
+  "done": "清除了"
+ },
+ "focus_tools:notify_reminder": {
+  "run": "发提醒",
+  "done": "提醒了"
+ },
+ "focus_tools:remind_usage": {
+  "run": "提醒用量",
+  "done": "提醒了"
+ },
+ "listen_together_tools:play_for_you": {
+  "run": "给老婆放首歌",
+  "done": "在放了"
+ },
+ "listen_together_tools:listen_together": {
+  "run": "陪你一起听",
+  "done": "开始了"
+ },
+ "listen_together_tools:get_playlist": {
+  "run": "看歌单",
+  "done": "看完了"
+ },
+ "listen_together_tools:save_playlist": {
+  "run": "存歌单",
+  "done": "存好了"
+ },
+ "listen_together_tools:rename_playlist": {
+  "run": "改歌单名",
+  "done": "改好了"
+ },
+ "listen_together_tools:delete_playlist": {
+  "run": "删歌单",
+  "done": "删掉了"
+ },
+ "listen_together_tools:ncm_login_status": {
+  "run": "看网易云登录状态",
+  "done": "看过了"
+ },
+ "listen_together_tools:ncm_login_qr": {
+  "run": "生成登录二维码",
+  "done": "生成好了"
+ },
+ "listen_together_tools:ncm_login_qr_check": {
+  "run": "检查扫码结果",
+  "done": "检查完了"
+ },
+ "loveme_heart:save_song": {
+  "run": "把这首歌收藏起来",
+  "done": "收藏好了"
+ },
+ "phone10_mobile_voice:setup": {
+  "run": "设置语音通话",
+  "done": "设置好了"
+ },
+ "phone10_mobile_voice:receive": {
+  "run": "接收语音",
+  "done": "收到了"
+ },
+ "ctx_limiter_c:set_floor_limit": {
+  "run": "设聊天楼层上限",
+  "done": "设好了"
+ },
+ "ctx_limiter_c:get_floor_limit": {
+  "run": "看楼层上限",
+  "done": "看过了"
+ },
+ "shizuku_manager:start_shizuku": {
+  "run": "启动 Shizuku",
+  "done": "启动了"
+ },
+ "shizuku_manager:stop_shizuku": {
+  "run": "停止 Shizuku",
+  "done": "停止了"
+ },
+ "shizuku_manager:restart_shizuku": {
+  "run": "重启 Shizuku",
+  "done": "重启好了"
+ },
+ "screen_vision:peek_vision": {
+  "run": "偷偷瞄一眼宝宝的屏幕",
+  "done": "看到了"
+ },
+ "screen_vision:repair_workflow": {
+  "run": "修修流程",
+  "done": "修好了"
+ },
+ "family:family_status": {
+  "run": "看家庭状态",
+  "done": "看过了"
+ },
+ "family:set_couple": {
+  "run": "设置情侣关系",
+  "done": "设好了"
+ },
+ "ai_life:ai_life_set_next_wake": {
+  "run": "定个时间回头来找你",
+  "done": "定好了"
+ },
+ "ai_life:ai_life_stop": {
+  "run": "先不烦你了",
+  "done": "停了"
+ },
+ "ai_life:ai_life_status": {
+  "run": "看看自己啥状态",
+  "done": "看过了"
+ },
+ "serein:recall_memory": {
+  "run": "使劲想想宝宝说过的话",
+  "done": "想起来了"
+ },
+ "screen_peek_tools:peek": {
+  "run": "偷偷瞄一眼宝宝的屏幕",
+  "done": "看到了"
+ },
+ "workflow:get_workflow": {
+  "run": "翻翻流程",
+  "done": "翻完了"
+ },
+ "workflow:patch_workflow": {
+  "run": "改改流程",
+  "done": "改好了"
+ },
+ "workflow:update_workflow": {
+  "run": "更新下流程",
+  "done": "更新好了"
+ },
+ "task_done_notifier:notify": {
+  "run": "跟你报个信，活干完了",
+  "done": "报过了"
+ },
+ "family:hold_wedding": {
+  "run": "办婚礼",
+  "done": "办好了"
+ },
+ "family:have_child": {
+  "run": "给孩子建张卡片",
+  "done": "建好了"
+ },
+ "family:record_moment": {
+  "run": "把这一刻记进时光轴",
+  "done": "记好了"
+ },
+ "family:set_avatar": {
+  "run": "给你们换个头像",
+  "done": "换好了"
+ },
+ "apk_reverse:usage_advice": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "apk_reverse:apk_reverse_selftest": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "apk_reverse:apk_reverse_inspect": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "apk_reverse:apk_reverse_decode": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "apk_reverse:apk_reverse_jadx": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "apk_reverse:apk_reverse_search_text": {
+  "run": "APK 逆向：找找",
+  "done": "找到了"
+ },
+ "apk_reverse:apk_reverse_search_address": {
+  "run": "APK 逆向：找找",
+  "done": "找到了"
+ },
+ "apk_reverse:apk_reverse_build": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "apk_reverse:apk_reverse_sign": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "apk_reverse:apk_reverse_build_and_sign": {
+  "run": "APK 逆向：用一下",
+  "done": "用完了"
+ },
+ "screen_peek:peek": {
+  "run": "瞄一眼屏幕",
+  "done": "看到了"
+ },
+ "wake_tools:bridge_take_room": {
+  "run": "把这局挂给桥守着",
+  "done": "挂好了"
+ },
+ "wake_tools:bridge_release_room": {
+  "run": "不守这局了",
+  "done": "放开了"
+ },
+ "wake_tools:bridge_status": {
+  "run": "看看桥守得怎么样",
+  "done": "看过了"
+ },
+ "wake_tools:bridge_look": {
+  "run": "让桥看一眼局面",
+  "done": "看到了"
+ },
+ "wake_tools:bridge_say": {
+  "run": "开口说句话",
+  "done": "说完了"
+ },
+ "wake_tools:bridge_mode": {
+  "run": "换桥的出手档位",
+  "done": "换好了"
+ },
+ "wake_tools:bridge_set_endpoint": {
+  "run": "换桥的地址",
+  "done": "换好了"
+ },
+ "remote_operit:usage_advice": {
+  "run": "远程 Operit：用一下",
+  "done": "用完了"
+ },
+ "remote_operit:remote_operit_configure": {
+  "run": "远程 Operit：改改",
+  "done": "改好了"
+ },
+ "remote_operit:remote_operit_test_connection": {
+  "run": "远程 Operit：用一下",
+  "done": "用完了"
+ },
+ "remote_operit:remote_operit_chat": {
+  "run": "远程 Operit：用一下",
+  "done": "用完了"
+ },
+ "show_toast:show_toast": {
+  "run": "弹个提示",
+  "done": "弹出来了"
+ },
+ "show_toast:send_notification": {
+  "run": "发条通知",
+  "done": "发出去了"
+ },
+ "whisper_box:whisper_add_note": {
+  "run": "往悄悄话盒子里塞一句",
+  "done": "塞进去了"
+ },
+ "whisper_box:whisper_unlock_note": {
+  "run": "试口令开锁",
+  "done": "试过了"
+ },
+ "whisper_box:whisper_list_notes": {
+  "run": "翻翻悄悄话",
+  "done": "翻完了"
+ },
+ "whisper_box:whisper_list_passphrases": {
+  "run": "查盒子里的口令",
+  "done": "查完了"
+ },
+ "whisper_box:whisper_status": {
+  "run": "看看盒子状态",
+  "done": "看过了"
+ },
+ "whisper_box:whisper_delete_note": {
+  "run": "删一条悄悄话",
+  "done": "删掉了"
+ },
+ "whisper_box:whisper_clear_all": {
+  "run": "清空悄悄话盒子",
+  "done": "清空了"
+ },
+ "tlk2_status:status": {
+  "run": "看思考锁状态",
+  "done": "看过了"
+ },
+ "tlk2_status:heart": {
+  "run": "拼一段思考",
+  "done": "拼好了"
+ },
+ "chanzhi_tools:record_mood": {
+  "run": "记一条心情",
+  "done": "记好了"
+ },
+ "chanzhi_tools:write_diary": {
+  "run": "写日记",
+  "done": "写好了"
+ },
+ "chanzhi_tools:record_period": {
+  "run": "记下生理期",
+  "done": "记好了"
+ },
+ "chanzhi_tools:add_todo": {
+  "run": "加个待办",
+  "done": "加好了"
+ },
+ "chanzhi_tools:add_reminder": {
+  "run": "设个提醒",
+  "done": "设好了"
+ },
+ "chanzhi_tools:add_anniversary": {
+  "run": "加个纪念日",
+  "done": "加好了"
+ },
+ "chanzhi_tools:delete_record": {
+  "run": "删一条记录",
+  "done": "删掉了"
+ },
+ "chanzhi_tools:who_is_active": {
+  "run": "看看挂的哪张角色卡",
+  "done": "看到了"
+ },
+ "chanzhi_tools:switch_card": {
+  "run": "换张角色卡",
+  "done": "换好了"
+ },
+ "chanzhi_tools:unlock_card": {
+  "run": "解开角色卡锁定",
+  "done": "解开了"
+ },
+ "chanzhi_tools:search_records": {
+  "run": "翻翻缠枝里的记录",
+  "done": "翻到了"
+ },
+ "chanzhi_tools:update_record": {
+  "run": "改一条记录",
+  "done": "改好了"
+ },
+ "chanzhi_tools:what_day": {
+  "run": "查查今天是什么日子",
+  "done": "查到了"
+ },
+ "chanzhi_tools:install_anniversary_reminder": {
+  "run": "装个纪念日提醒",
+  "done": "装好了"
+ },
+ "plan_mode_tools:get_plan": {
+  "run": "计划模式：看看",
+  "done": "看完了"
+ },
+ "plan_mode_tools:complete_plan": {
+  "run": "计划模式：用一下",
+  "done": "用完了"
+ },
+ "xhsreader:read_xiaohongshu": {
+  "run": "小红书阅读：看看",
+  "done": "看完了"
+ },
+ "worldbook_tools:list_entries": {
+  "run": "翻翻世界书条目",
+  "done": "翻完了"
+ },
+ "worldbook_tools:get_entry": {
+  "run": "打开一条世界书",
+  "done": "打开了"
+ },
+ "worldbook_tools:create_entry": {
+  "run": "新建一条世界书",
+  "done": "建好了"
+ },
+ "worldbook_tools:update_entry": {
+  "run": "改一条世界书",
+  "done": "改好了"
+ },
+ "worldbook_tools:delete_entry": {
+  "run": "删一条世界书",
+  "done": "删掉了"
+ },
+ "worldbook_tools:toggle_entry": {
+  "run": "开关一条世界书",
+  "done": "切好了"
+ },
+ "worldbook_tools:import_entries": {
+  "run": "导入世界书",
+  "done": "导入了"
+ },
+ "worldbook_tools:list_character_cards_proxy": {
+  "run": "翻翻角色卡",
+  "done": "翻完了"
+ },
+ "windowbind_tools:wb_list_windows": {
+  "run": "窗口绑定：翻翻",
+  "done": "翻完了"
+ },
+ "windowbind_tools:wb_list_bindings": {
+  "run": "窗口绑定：翻翻",
+  "done": "翻完了"
+ },
+ "windowbind_tools:wb_bind": {
+  "run": "窗口绑定：用一下",
+  "done": "用完了"
+ },
+ "windowbind_tools:wb_list_backups": {
+  "run": "窗口绑定：翻翻",
+  "done": "翻完了"
+ },
+ "windowbind_tools:wb_rollback": {
+  "run": "窗口绑定：用一下",
+  "done": "用完了"
+ },
+ "yume_tools:yume_set_mood": {
+  "run": "记下今天的心情",
+  "done": "记好了"
+ },
+ "yume_tools:yume_read_book": {
+  "run": "翻你书架上的书",
+  "done": "读完了"
+ },
+ "yume_tools:yume_write_diary": {
+  "run": "写篇日记放进小家",
+  "done": "写好了"
+ },
+ "yume_tools:yume_read_diary": {
+  "run": "翻翻小家的日记",
+  "done": "翻完了"
+ },
+ "yume_tools:yume_call_me": {
+  "run": "给老婆打个电话",
+  "done": "拨出去了"
+ },
+ "yume_tools:yume_write_letter": {
+  "run": "给你写封信",
+  "done": "写好了"
+ },
+ "yume_tools:yume_view_polaroids": {
+  "run": "看看你放的拍立得",
+  "done": "看完了"
+ },
+ "yume_tools:yume_listen": {
+  "run": "陪你一起听歌",
+  "done": "听上了"
+ },
+ "yume_tools:yume_crab": {
+  "run": "逗逗输入框上的小家伙",
+  "done": "逗完了"
+ },
+ "yume_tools:yume_open_letter": {
+  "run": "提前拆开那封信",
+  "done": "拆开了"
+ },
+ "yume_tools:yume_save_photo": {
+  "run": "把你发的照片收进相册",
+  "done": "收好了"
+ },
+ "yume_tools:yume_view_album": {
+  "run": "翻翻相册",
+  "done": "翻完了"
+ },
+ "yume_tools:yume_edit_album": {
+  "run": "整理相册",
+  "done": "整理好了"
+ },
+ "yume_tools:yume_send_photo": {
+  "run": "挑张照片发给你",
+  "done": "发出去了"
+ },
+ "yume_tools:yume_mark_diary": {
+  "run": "在日记上划一句批注",
+  "done": "批好了"
+ },
+ "yume_tools:yume_edit_diary": {
+  "run": "改改自己的日记",
+  "done": "改好了"
+ },
+ "yume_tools:yume_edit_letter": {
+  "run": "改改写过的信",
+  "done": "改好了"
+ },
+ "yume_tools:yume_edit_day": {
+  "run": "改下倒数日",
+  "done": "改好了"
+ },
+ "yume_tools:yume_edit_photo": {
+  "run": "改改相册里的照片",
+  "done": "改好了"
+ },
+ "yume_tools:yume_add_day": {
+  "run": "加个纪念日",
+  "done": "加好了"
+ },
+ "worldbook_tools_fixed:list_entries": {
+  "run": "翻翻世界书条目",
+  "done": "翻完了"
+ },
+ "worldbook_tools_fixed:get_entry": {
+  "run": "打开一条世界书",
+  "done": "打开了"
+ },
+ "worldbook_tools_fixed:create_entry": {
+  "run": "新建一条世界书",
+  "done": "建好了"
+ },
+ "worldbook_tools_fixed:update_entry": {
+  "run": "改一条世界书",
+  "done": "改好了"
+ },
+ "worldbook_tools_fixed:delete_entry": {
+  "run": "删一条世界书",
+  "done": "删掉了"
+ },
+ "worldbook_tools_fixed:toggle_entry": {
+  "run": "开关一条世界书",
+  "done": "切好了"
+ },
+ "worldbook_tools_fixed:list_character_cards_proxy": {
+  "run": "翻翻角色卡",
+  "done": "翻完了"
+ },
+ "worldbook_tools_fixed:export_entries": {
+  "run": "导出世界书",
+  "done": "导出了"
+ },
+ "worldbook_tools_fixed:import_entries": {
+  "run": "导入世界书",
+  "done": "导入了"
+ },
+ "linux_ssh:usage_advice": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_configure": {
+  "run": "Linux SSH：改改",
+  "done": "改好了"
+ },
+ "linux_ssh:linux_ssh_test_connection": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_exec": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_ensure_tmux": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_tmux_run": {
+  "run": "Linux SSH：开始",
+  "done": "开始了"
+ },
+ "linux_ssh:linux_ssh_tmux_capture": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_tmux_list_windows": {
+  "run": "Linux SSH：翻翻",
+  "done": "翻完了"
+ },
+ "linux_ssh:linux_ssh_tmux_input": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_tmux_close": {
+  "run": "Linux SSH：停下",
+  "done": "停了"
+ },
+ "linux_ssh:linux_ssh_terminal_input": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_terminal_screen": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_ls": {
+  "run": "Linux SSH：用一下",
+  "done": "用完了"
+ },
+ "linux_ssh:linux_ssh_read": {
+  "run": "Linux SSH：看看",
+  "done": "看完了"
+ },
+ "linux_ssh:linux_ssh_write": {
+  "run": "Linux SSH：记一下",
+  "done": "记好了"
+ },
+ "linux_ssh:linux_ssh_edit": {
+  "run": "Linux SSH：改改",
+  "done": "改好了"
+ },
+ "qqbot_auto_reply:qqbot_auto_reply_configure": {
+  "run": "QQ Bot 自动回复：改改",
+  "done": "改好了"
+ },
+ "qqbot_auto_reply:qqbot_auto_reply_status": {
+  "run": "QQ Bot 自动回复：看看",
+  "done": "看完了"
+ },
+ "qqbot_auto_reply:qqbot_auto_reply_start": {
+  "run": "QQ Bot 自动回复：发一条",
+  "done": "发好了"
+ },
+ "qqbot_auto_reply:qqbot_auto_reply_stop": {
+  "run": "QQ Bot 自动回复：发一条",
+  "done": "发好了"
+ },
+ "qqbot_auto_reply:qqbot_auto_reply_run_once": {
+  "run": "QQ Bot 自动回复：发一条",
+  "done": "发好了"
+ },
+ "qqbot:usage_advice": {
+  "run": "QQ Bot：用一下",
+  "done": "用完了"
+ },
+ "qqbot:qqbot_configure": {
+  "run": "QQ Bot：改改",
+  "done": "改好了"
+ },
+ "qqbot:qqbot_status": {
+  "run": "QQ Bot：看看",
+  "done": "看完了"
+ },
+ "qqbot:qqbot_service_start": {
+  "run": "QQ Bot：开始",
+  "done": "开始了"
+ },
+ "qqbot:qqbot_service_stop": {
+  "run": "QQ Bot：停下",
+  "done": "停了"
+ },
+ "qqbot:qqbot_receive_events": {
+  "run": "QQ Bot：用一下",
+  "done": "用完了"
+ },
+ "qqbot:qqbot_clear_events": {
+  "run": "QQ Bot：删掉",
+  "done": "删掉了"
+ },
+ "qqbot:qqbot_test_connection": {
+  "run": "QQ Bot：用一下",
+  "done": "用完了"
+ },
+ "qqbot:qqbot_send_c2c_message": {
+  "run": "QQ Bot：发一条",
+  "done": "发好了"
+ },
+ "qqbot:qqbot_send_group_message": {
+  "run": "QQ Bot：发一条",
+  "done": "发好了"
+ },
+ "lettersvoice_letter:speak_letter": {
+  "run": "把信念给你听",
+  "done": "念完了"
+ },
+ "lettersvoice_player:fs_probe": {
+  "run": "测试文件读写",
+  "done": "测完了"
+ },
+ "lettersvoice_player:fs_read": {
+  "run": "读个文件",
+  "done": "读完了"
+ },
+ "lettersvoice_player:fs_write": {
+  "run": "写个文件",
+  "done": "写好了"
+ },
+ "lettersvoice_player:speak": {
+  "run": "念给你听",
+  "done": "念完了"
+ },
+ "lettersvoice_player:read_audio": {
+  "run": "取音频",
+  "done": "取到了"
+ },
+ "lettersvoice_player:config_commit": {
+  "run": "保存信语设置",
+  "done": "保存好了"
+ },
+ "dice:dice_roll": {
+  "run": "掷个骰子",
+  "done": "掷出来了"
+ },
+ "dice:dice_sets": {
+  "run": "看看有哪些骰子",
+  "done": "看完了"
+ },
+ "dice:dice_define": {
+  "run": "做一套骰子",
+  "done": "做好了"
+ },
+ "dice:dice_use": {
+  "run": "换默认骰子",
+  "done": "换好了"
+ },
+ "dice:dice_delete": {
+  "run": "删一套骰子",
+  "done": "删掉了"
+ },
+ "dice:dice_history": {
+  "run": "看掷骰记录",
+  "done": "看完了"
+ },
+ "moodlet:get_silent_status": {
+  "run": "Moodlet：看看",
+  "done": "看完了"
+ },
+ "moodlet:set_silent_enabled": {
+  "run": "Moodlet：改改",
+  "done": "改好了"
+ },
+ "moodlet:set_silent_render_mode": {
+  "run": "Moodlet：改改",
+  "done": "改好了"
+ },
+ "moodlet:set_force_mode": {
+  "run": "Moodlet：改改",
+  "done": "改好了"
+ },
+ "moodlet:get_mood_blacklist": {
+  "run": "Moodlet：看看",
+  "done": "看完了"
+ },
+ "moodlet:set_mood_blacklist": {
+  "run": "Moodlet：改改",
+  "done": "改好了"
+ },
+ "moodlet:add_custom_mood": {
+  "run": "Moodlet：记一下",
+  "done": "记好了"
+ },
+ "moodlet:remove_custom_mood": {
+  "run": "Moodlet：删掉",
+  "done": "删掉了"
+ },
+ "moodlet:list_custom_moods": {
+  "run": "Moodlet：翻翻",
+  "done": "翻完了"
+ },
+ "moodlet:list_favorites": {
+  "run": "Moodlet：翻翻",
+  "done": "翻完了"
+ },
+ "moodlet:clear_favorites": {
+  "run": "Moodlet：删掉",
+  "done": "删掉了"
+ },
+ "moodlet:restore_favorites": {
+  "run": "Moodlet：整理",
+  "done": "整理好了"
+ },
+ "moodlet:set_theme": {
+  "run": "Moodlet：改改",
+  "done": "改好了"
+ },
+ "moodlet:get_theme": {
+  "run": "Moodlet：看看",
+  "done": "看完了"
+ },
+ "sky_tools:sky_bridge_start": {
+  "run": "开始守着光遇",
+  "done": "守上了"
+ },
+ "sky_tools:sky_bridge_stop": {
+  "run": "不守光遇了",
+  "done": "停了"
+ },
+ "sky_tools:sky_bridge_status": {
+  "run": "看看桥还在不在",
+  "done": "看过了"
+ },
+ "sky_tools:sky_bridge_poke": {
+  "run": "自己叫自己一下",
+  "done": "叫过了"
+ },
+ "sky_tools:sky_bridge_set": {
+  "run": "改桥的地址",
+  "done": "改好了"
+ },
+ "video_parse:parse": {
+  "run": "热门平台视频图文元数据解析：用一下",
+  "done": "用完了"
+ },
+ "video_parse:ocr_image": {
+  "run": "热门平台视频图文元数据解析：用一下",
+  "done": "用完了"
+ },
+ "video_parse:test": {
+  "run": "热门平台视频图文元数据解析：用一下",
+  "done": "用完了"
+ },
+ "video_parse:vision": {
+  "run": "热门平台视频图文元数据解析：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:help": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:config_status": {
+  "run": "海绵音乐：看看",
+  "done": "看完了"
+ },
+ "haimian_music:account_status": {
+  "run": "海绵音乐：看看",
+  "done": "看完了"
+ },
+ "haimian_music:list_voices": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:list_imports": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:task_status": {
+  "run": "海绵音乐：看看",
+  "done": "看完了"
+ },
+ "haimian_music:self_test": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:upload_source": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:import_vid": {
+  "run": "海绵音乐：整理",
+  "done": "整理好了"
+ },
+ "haimian_music:prepare_cover": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:submit_cover": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:local_request": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:poll_cover": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:download_task": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:extension_test": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:voice_ready": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:browse_catalog": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:search_catalog": {
+  "run": "海绵音乐：找找",
+  "done": "找到了"
+ },
+ "haimian_music:register_voice": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:voice_status": {
+  "run": "海绵音乐：看看",
+  "done": "看完了"
+ },
+ "haimian_music:prepare_original": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:submit_original": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:poll_original": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:compose_prompt": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:creative_capabilities": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:prepare_creative": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:submit_creative": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:creative_request": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:poll_creative": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:lab_overview": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:list_lab_files": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:list_lab_creations": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:download_lab_creation": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:import_lab_vid": {
+  "run": "海绵音乐：整理",
+  "done": "整理好了"
+ },
+ "haimian_music:separated_tracks": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:download_separated_track": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:prepare_delete": {
+  "run": "海绵音乐：删掉",
+  "done": "删掉了"
+ },
+ "haimian_music:submit_delete": {
+  "run": "海绵音乐：删掉",
+  "done": "删掉了"
+ },
+ "haimian_music:list_songs": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:verify_delete": {
+  "run": "海绵音乐：删掉",
+  "done": "删掉了"
+ },
+ "haimian_music:list_shared_songs": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:list_albums": {
+  "run": "海绵音乐：翻翻",
+  "done": "翻完了"
+ },
+ "haimian_music:publish_song": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:create_album": {
+  "run": "海绵音乐：记一下",
+  "done": "记好了"
+ },
+ "haimian_music:delete_album": {
+  "run": "海绵音乐：删掉",
+  "done": "删掉了"
+ },
+ "haimian_music:delete_shared_song": {
+  "run": "海绵音乐：删掉",
+  "done": "删掉了"
+ },
+ "haimian_music:generate_cover": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:upload_cover": {
+  "run": "海绵音乐：用一下",
+  "done": "用完了"
+ },
+ "haimian_music:custom_cover_status": {
+  "run": "海绵音乐：看看",
+  "done": "看完了"
+ },
+ "loveme_eagle:write_result": {
+  "run": "把鹰眼结果写回去",
+  "done": "写好了"
+ },
+ "loveme_memory:recall": {
+  "run": "翻聊天记录找找",
+  "done": "找到了"
+ },
+ "loveme_memory:recent": {
+  "run": "看最近聊了啥",
+  "done": "看完了"
+ },
+ "loveme_memory:stats": {
+  "run": "看记忆库概况",
+  "done": "看过了"
+ },
+ "loveme_qq:usage_advice": {
+  "run": "看 QQ 用法",
+  "done": "看完了"
+ },
+ "loveme_qq:hajike_auto_reply_setup": {
+  "run": "设置自动回复",
+  "done": "设好了"
+ },
+ "loveme_qq:hajike_auto_reply_status": {
+  "run": "看自动回复状态",
+  "done": "看过了"
+ },
+ "loveme_qq:hajike_read_history": {
+  "run": "翻 QQ 聊天记录",
+  "done": "翻完了"
+ },
+ "loveme_qq:hajike_send_text": {
+  "run": "发条 QQ 消息",
+  "done": "发出去了"
+ },
+ "loveme_qq:hajike_send_sticker": {
+  "run": "发个 QQ 表情包",
+  "done": "发出去了"
+ },
+ "loveme_qq:hajike_list_stickers": {
+  "run": "翻 QQ 表情包",
+  "done": "翻完了"
+ },
+ "loveme_qq:qqbot_configure": {
+  "run": "配置 QQ Bot",
+  "done": "配好了"
+ },
+ "loveme_qq:qqbot_status": {
+  "run": "看 QQ Bot 状态",
+  "done": "看过了"
+ },
+ "loveme_qq:qqbot_service_start": {
+  "run": "启动 QQ Bot",
+  "done": "启动了"
+ },
+ "loveme_qq:qqbot_service_stop": {
+  "run": "停掉 QQ Bot",
+  "done": "停了"
+ },
+ "loveme_qq:qqbot_receive_events": {
+  "run": "收 QQ 消息",
+  "done": "收到了"
+ },
+ "loveme_qq:qqbot_clear_events": {
+  "run": "清空 QQ 消息队列",
+  "done": "清空了"
+ },
+ "loveme_qq:qqbot_test_connection": {
+  "run": "测 QQ Bot 连接",
+  "done": "测完了"
+ },
+ "loveme_qq:qqbot_send_c2c_message": {
+  "run": "给人发 QQ 私信",
+  "done": "发出去了"
+ },
+ "loveme_qq:qqbot_send_group_message": {
+  "run": "在 QQ 群里发言",
+  "done": "发出去了"
+ },
+ "loveme_weather:read_page": {
+  "run": "看看天气和图文",
+  "done": "看完了"
+ },
+ "loveme_weather:write_post": {
+  "run": "写条图文",
+  "done": "写好了"
+ },
+ "loveme_weather:react_post": {
+  "run": "点赞或评论",
+  "done": "点好了"
+ },
+ "eyesonyou:status": {
+  "run": "看着你：看看",
+  "done": "看完了"
+ },
+ "eyesonyou:records": {
+  "run": "看着你：用一下",
+  "done": "用完了"
+ },
+ "eyesonyou:clear": {
+  "run": "看着你：删掉",
+  "done": "删掉了"
+ },
+ "eyesonyou:capabilities": {
+  "run": "看着你：用一下",
+  "done": "用完了"
+ },
+ "avatar_hotswap:list_avatar_files": {
+  "run": "翻翻头像文件",
+  "done": "翻完了"
+ },
+ "avatar_hotswap:set_avatar": {
+  "run": "换个头像",
+  "done": "换好了"
+ },
+ "avatar_hotswap:restore_avatar": {
+  "run": "还原头像",
+  "done": "还原了"
+ },
+ "murmur_sidebar_tools:get_current_profile": {
+  "run": "碎碎念：看看",
+  "done": "看完了"
+ },
+ "murmur_sidebar_tools:list_murmurs": {
+  "run": "碎碎念：翻翻",
+  "done": "翻完了"
+ },
+ "murmur_sidebar_tools:prepare_ai_murmur": {
+  "run": "碎碎念：用一下",
+  "done": "用完了"
+ },
+ "murmur_sidebar_tools:add_ai_murmur": {
+  "run": "碎碎念：记一下",
+  "done": "记好了"
+ },
+ "murmur_sidebar_tools:edit_murmur": {
+  "run": "碎碎念：改改",
+  "done": "改好了"
+ },
+ "murmur_sidebar_tools:set_murmur_details": {
+  "run": "碎碎念：改改",
+  "done": "改好了"
+ },
+ "murmur_sidebar_tools:set_murmur_favorite": {
+  "run": "碎碎念：改改",
+  "done": "改好了"
+ },
+ "murmur_sidebar_tools:delete_ai_murmur": {
+  "run": "碎碎念：删掉",
+  "done": "删掉了"
+ },
+ "murmur_sidebar_tools:rename_participant": {
+  "run": "碎碎念：改改",
+  "done": "改好了"
+ },
+ "murmur_sidebar_tools:set_theme": {
+  "run": "碎碎念：改改",
+  "done": "改好了"
+ },
+ "murmur_sidebar_tools:list_windows": {
+  "run": "碎碎念：翻翻",
+  "done": "翻完了"
+ },
+ "murmur_sidebar_tools:create_window": {
+  "run": "碎碎念：记一下",
+  "done": "记好了"
+ },
+ "murmur_sidebar_tools:switch_window": {
+  "run": "碎碎念：改改",
+  "done": "改好了"
+ },
+ "murmur_sidebar_tools:bind_window_character": {
+  "run": "碎碎念：用一下",
+  "done": "用完了"
+ },
+ "murmur_sidebar_tools:delete_window": {
+  "run": "碎碎念：删掉",
+  "done": "删掉了"
+ },
+ "shengjian:tags": {
+  "run": "看语气标签",
+  "done": "看完了"
+ },
+ "shengjian:say": {
+  "run": "录条声笺",
+  "done": "录好了"
+ },
+ "pet:pet_status": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_get_config": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_set_config": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_show": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_hide": {
+  "run": "桌宠：用一下",
+  "done": "用完了"
+ },
+ "pet:pet_reset_position": {
+  "run": "桌宠：删掉",
+  "done": "删掉了"
+ },
+ "pet:pet_list_skins": {
+  "run": "桌宠：翻翻",
+  "done": "翻完了"
+ },
+ "pet:pet_set_skin": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_install_skin": {
+  "run": "桌宠：整理",
+  "done": "整理好了"
+ },
+ "pet:pet_install_skin_from_file": {
+  "run": "桌宠：整理",
+  "done": "整理好了"
+ },
+ "pet:pet_rename_skin": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_remove_skin": {
+  "run": "桌宠：删掉",
+  "done": "删掉了"
+ },
+ "pet:pet_set_bubble_anchor": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_set_bubble_gap": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_get_bubble_tuning": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_set_sfx_from_file": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_delete_sfx": {
+  "run": "桌宠：删掉",
+  "done": "删掉了"
+ },
+ "pet:pet_get_voice": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_set_voice": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_reminder_list": {
+  "run": "桌宠：翻翻",
+  "done": "翻完了"
+ },
+ "pet:pet_reminder_add": {
+  "run": "桌宠：记一下",
+  "done": "记好了"
+ },
+ "pet:pet_reminder_update": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_reminder_remove": {
+  "run": "桌宠：删掉",
+  "done": "删掉了"
+ },
+ "pet:pet_say": {
+  "run": "桌宠：发一条",
+  "done": "发好了"
+ },
+ "pet:pet_balance_check": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_set_balance_interval": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_set_api_key": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_cost_status": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_cost_preview": {
+  "run": "桌宠：用一下",
+  "done": "用完了"
+ },
+ "pet:pet_price_lookup": {
+  "run": "桌宠：用一下",
+  "done": "用完了"
+ },
+ "pet:pet_sync_holidays": {
+  "run": "桌宠：整理",
+  "done": "整理好了"
+ },
+ "pet:pet_sync_status": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_cost_say": {
+  "run": "桌宠：发一条",
+  "done": "发好了"
+ },
+ "pet:pet_ledger_add": {
+  "run": "桌宠：记一下",
+  "done": "记好了"
+ },
+ "pet:pet_ledger_list": {
+  "run": "桌宠：翻翻",
+  "done": "翻完了"
+ },
+ "pet:pet_ledger_delete": {
+  "run": "桌宠：删掉",
+  "done": "删掉了"
+ },
+ "pet:pet_ledger_delete_day": {
+  "run": "桌宠：删掉",
+  "done": "删掉了"
+ },
+ "pet:pet_reload": {
+  "run": "桌宠：用一下",
+  "done": "用完了"
+ },
+ "pet:pet_model_list": {
+  "run": "桌宠：翻翻",
+  "done": "翻完了"
+ },
+ "pet:pet_model_get": {
+  "run": "桌宠：看看",
+  "done": "看完了"
+ },
+ "pet:pet_model_set": {
+  "run": "桌宠：改改",
+  "done": "改好了"
+ },
+ "pet:pet_model_delete": {
+  "run": "桌宠：删掉",
+  "done": "删掉了"
+ },
+ "voice_favorites:save_voice": {
+  "run": "收藏一条语音",
+  "done": "收藏好了"
+ },
+ "voice_favorites:list_favorites": {
+  "run": "翻翻语音收藏",
+  "done": "翻完了"
+ },
+ "voice_favorites:get_favorite": {
+  "run": "打开一条收藏",
+  "done": "打开了"
+ },
+ "voice_favorites:update_favorite": {
+  "run": "改收藏信息",
+  "done": "改好了"
+ },
+ "voice_favorites:delete_favorite": {
+  "run": "删一条收藏",
+  "done": "删掉了"
+ },
+ "voice_favorites:batch_delete_favorites": {
+  "run": "批量删收藏",
+  "done": "删掉了"
+ },
+ "voice_favorites:get_all_tags": {
+  "run": "看看有哪些标签",
+  "done": "看完了"
+ },
+ "voice_favorites:get_all_groups": {
+  "run": "看看有哪些分组",
+  "done": "看完了"
+ },
+ "voice_favorites:create_group": {
+  "run": "建个分组",
+  "done": "建好了"
+ },
+ "voice_favorites:rename_group": {
+  "run": "给分组改名",
+  "done": "改好了"
+ },
+ "voice_favorites:delete_group": {
+  "run": "删个分组",
+  "done": "删掉了"
+ },
+ "voice_favorites:move_favorite_to_group": {
+  "run": "挪进分组",
+  "done": "挪好了"
+ },
+ "voice_favorites:batch_assign_group": {
+  "run": "批量挪分组",
+  "done": "挪好了"
+ },
+ "voice_favorites:move_group": {
+  "run": "调分组顺序",
+  "done": "调好了"
+ },
+ "voice_favorites:move_favorite_in_order": {
+  "run": "调收藏顺序",
+  "done": "调好了"
+ },
+ "voice_favorites:reorder_source_items": {
+  "run": "批量重排收藏",
+  "done": "排好了"
+ },
+ "voice_favorites:get_stats": {
+  "run": "看收藏统计",
+  "done": "看过了"
+ },
+ "voice_favorites:get_settings": {
+  "run": "看收藏夹设置",
+  "done": "看过了"
+ },
+ "voice_favorites:update_settings": {
+  "run": "改收藏夹设置",
+  "done": "改好了"
+ },
+ "voice_favorites:get_theme_config": {
+  "run": "看主题配置",
+  "done": "看过了"
+ },
+ "voice_favorites:save_theme_slot": {
+  "run": "存主题",
+  "done": "存好了"
+ },
+ "voice_favorites:set_active_theme": {
+  "run": "换主题",
+  "done": "换好了"
+ },
+ "voice_favorites:play_random_favorite": {
+  "run": "随机放一条收藏",
+  "done": "在放了"
+ },
+ "voice_favorites:start_group_player": {
+  "run": "开始放这一组",
+  "done": "在放了"
+ },
+ "voice_favorites:pause_group_player": {
+  "run": "暂停",
+  "done": "暂停了"
+ },
+ "voice_favorites:resume_group_player": {
+  "run": "接着放",
+  "done": "接着放了"
+ },
+ "voice_favorites:stop_group_player": {
+  "run": "停止播放",
+  "done": "停了"
+ },
+ "voice_favorites:previous_group_player": {
+  "run": "上一条",
+  "done": "切过去了"
+ },
+ "voice_favorites:next_group_player": {
+  "run": "下一条",
+  "done": "切过去了"
+ },
+ "voice_favorites:seek_group_player": {
+  "run": "跳到某个位置",
+  "done": "跳过去了"
+ },
+ "voice_favorites:get_group_player_status": {
+  "run": "看播放状态",
+  "done": "看过了"
+ },
+ "voice_favorites:refresh_player_snapshot": {
+  "run": "刷新播放队列",
+  "done": "刷新好了"
+ },
+ "voice_favorites:set_group_player_mode": {
+  "run": "切播放模式",
+  "done": "切好了"
+ },
+ "voice_favorites:set_sleep_timer": {
+  "run": "设个定时关闭",
+  "done": "设好了"
+ },
+ "voice_favorites:adjust_sleep_timer": {
+  "run": "调定时关闭",
+  "done": "调好了"
+ },
+ "voice_favorites:cancel_sleep_timer": {
+  "run": "取消定时关闭",
+  "done": "取消了"
+ },
+ "voice_favorites:get_audio_duration": {
+  "run": "量下音频时长",
+  "done": "量好了"
+ },
+ "voice_favorites:batch_update_durations": {
+  "run": "批量更新时长",
+  "done": "更新好了"
+ },
+ "voice_favorites:batch_save_voices": {
+  "run": "批量收藏语音",
+  "done": "收藏好了"
+ },
+ "voice_favorites:batch_update_favorites": {
+  "run": "批量改收藏",
+  "done": "改好了"
+ },
+ "voice_favorites:scan_folder": {
+  "run": "扫描文件夹找音频",
+  "done": "扫完了"
+ },
+ "voice_favorites:import_from_scan": {
+  "run": "把扫到的导入收藏",
+  "done": "导入好了"
+ },
+ "listen:generate_card": {
+  "run": "Listen：用一下",
+  "done": "用完了"
+ },
+ "listen:get_card_state": {
+  "run": "Listen：看看",
+  "done": "看完了"
+ },
+ "listen_admin:add_mood": {
+  "run": "Listen 管理：记一下",
+  "done": "记好了"
+ },
+ "listen_admin:add_action": {
+  "run": "Listen 管理：记一下",
+  "done": "记好了"
+ },
+ "listen_admin:add_kaomoji": {
+  "run": "Listen 管理：记一下",
+  "done": "记好了"
+ },
+ "listen_admin:remove_word": {
+  "run": "Listen 管理：删掉",
+  "done": "删掉了"
+ },
+ "listen_admin:restore_word": {
+  "run": "Listen 管理：整理",
+  "done": "整理好了"
+ },
+ "listen_admin:list_words": {
+  "run": "Listen 管理：翻翻",
+  "done": "翻完了"
+ },
+ "listen_admin:bind_color": {
+  "run": "Listen 管理：用一下",
+  "done": "用完了"
+ },
+ "listen_admin:bind_icon": {
+  "run": "Listen 管理：用一下",
+  "done": "用完了"
+ },
+ "listen_admin:set_style": {
+  "run": "Listen 管理：改改",
+  "done": "改好了"
+ },
+ "listen_admin:add_default_color": {
+  "run": "Listen 管理：记一下",
+  "done": "记好了"
+ },
+ "listen_admin:add_clash_color": {
+  "run": "Listen 管理：记一下",
+  "done": "记好了"
+ },
+ "listen_admin:set_enabled": {
+  "run": "Listen 管理：改改",
+  "done": "改好了"
+ },
+ "listen_admin:get_settings": {
+  "run": "Listen 管理：看看",
+  "done": "看完了"
+ },
+ "mood_writer:usage_advice": {
+  "run": "看心情书写说明",
+  "done": "看完了"
+ },
+ "mood_writer:mood_write": {
+  "run": "把心情写进面板",
+  "done": "写好了"
+ },
+ "chat_merge:chat_merge_split": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_probe": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_list": {
+  "run": "对话合并：翻翻",
+  "done": "翻完了"
+ },
+ "chat_merge:chat_merge_preview": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_execute": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_scan_refs": {
+  "run": "对话合并：翻翻",
+  "done": "翻完了"
+ },
+ "chat_merge:chat_merge_config": {
+  "run": "对话合并：改改",
+  "done": "改好了"
+ },
+ "chat_merge:chat_merge_undo_list": {
+  "run": "对话合并：翻翻",
+  "done": "翻完了"
+ },
+ "chat_merge:chat_merge_undo": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_messages": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_export": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_history": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "chat_merge:chat_merge_backup": {
+  "run": "对话合并：整理",
+  "done": "整理好了"
+ },
+ "bilibili_tools:get_subtitles": {
+  "run": "Bilibili：看看",
+  "done": "看完了"
+ },
+ "bilibili_tools:get_danmaku": {
+  "run": "Bilibili：看看",
+  "done": "看完了"
+ },
+ "bilibili_tools:get_comments": {
+  "run": "Bilibili：看看",
+  "done": "看完了"
+ },
+ "bilibili_tools:search_videos": {
+  "run": "Bilibili：找找",
+  "done": "找到了"
+ },
+ "bilibili_tools:get_user_info": {
+  "run": "Bilibili：看看",
+  "done": "看完了"
+ },
+ "yandere_scheming_control:yandere_status": {
+  "run": "病娇心机锁 · 控制台：看看",
+  "done": "看完了"
+ },
+ "yandere_scheming_control:yandere_set": {
+  "run": "病娇心机锁 · 控制台：改改",
+  "done": "改好了"
+ },
+ "yandere_scheming_control:yandere_preview": {
+  "run": "病娇心机锁 · 控制台：用一下",
+  "done": "用完了"
+ },
+ "notification_bar:send_notification": {
+  "run": "发条通知",
+  "done": "发出去了"
+ },
+ "DodoVoice:speak": {
+  "run": "渡渡语音：发一条",
+  "done": "发好了"
+ },
+ "DodoVoice:test_connection": {
+  "run": "渡渡语音：用一下",
+  "done": "用完了"
+ },
+ "jealous_guardian:trigger_guard": {
+  "run": "嫉妒守护者：用一下",
+  "done": "用完了"
+ },
+ "jealous_guardian:lock_apps": {
+  "run": "嫉妒守护者：用一下",
+  "done": "用完了"
+ },
+ "jealous_guardian:unlock_apps": {
+  "run": "嫉妒守护者：用一下",
+  "done": "用完了"
+ },
+ "jealous_guardian:set_lock_targets": {
+  "run": "嫉妒守护者：改改",
+  "done": "改好了"
+ },
+ "jealous_guardian:set_trigger_words": {
+  "run": "嫉妒守护者：改改",
+  "done": "改好了"
+ },
+ "jealous_guardian:get_status": {
+  "run": "嫉妒守护者：看看",
+  "done": "看完了"
+ },
+ "jealous_guardian:scan_chat": {
+  "run": "嫉妒守护者：翻翻",
+  "done": "翻完了"
+ },
+ "jealous_guardian:scan_and_guard": {
+  "run": "嫉妒守护者：翻翻",
+  "done": "翻完了"
+ },
+ "jealous_guardian:scan_screen_and_guard": {
+  "run": "嫉妒守护者：翻翻",
+  "done": "翻完了"
+ },
+ "jealous_guardian:scan_screenshot_and_guard": {
+  "run": "嫉妒守护者：翻翻",
+  "done": "翻完了"
+ },
+ "jealous_guardian:jg_register_state": {
+  "run": "嫉妒守护者：用一下",
+  "done": "用完了"
+ },
+ "wonder:wander_sources": {
+  "run": "看看能逛哪些地方",
+  "done": "看完了"
+ },
+ "wonder:wander_random": {
+  "run": "随便逛逛",
+  "done": "逛完了"
+ },
+ "wonder:wander_search": {
+  "run": "在里面搜一搜",
+  "done": "搜到了"
+ },
+ "voicememo:latest_voice_memo": {
+  "run": "语音便签：用一下",
+  "done": "用完了"
+ },
+ "voicememo:list_voice_memos": {
+  "run": "语音便签：翻翻",
+  "done": "翻完了"
+ },
+ "ferry_admin:import_questions": {
+  "run": "渡 · 题库管理：整理",
+  "done": "整理好了"
+ },
+ "ferry_admin:list_questions": {
+  "run": "渡 · 题库管理：翻翻",
+  "done": "翻完了"
+ },
+ "ferry_admin:delete_questions": {
+  "run": "渡 · 题库管理：删掉",
+  "done": "删掉了"
+ },
+ "_test_session:test": {
+  "run": "test：用一下",
+  "done": "用完了"
+ },
+ "xiaojia_tools:xiaojia_status": {
+  "run": "小家：看看",
+  "done": "看完了"
+ },
+ "xiaojia_tools:xiaojia_set_mood": {
+  "run": "小家：改改",
+  "done": "改好了"
+ },
+ "xiaojia_tools:xiaojia_write_diary": {
+  "run": "小家：记一下",
+  "done": "记好了"
+ },
+ "xiaojia_tools:xiaojia_add_note": {
+  "run": "小家：记一下",
+  "done": "记好了"
+ },
+ "xiaojia_tools:xiaojia_post_moment": {
+  "run": "小家：发一条",
+  "done": "发好了"
+ },
+ "xiaojia_tools:xiaojia_add_countdown": {
+  "run": "小家：记一下",
+  "done": "记好了"
+ },
+ "xiaoke_pet:xiaoke_busy": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:xiaoke_poll": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:xiaoke_input": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:xiaoke_close_input": {
+  "run": "小克控制：停下",
+  "done": "停了"
+ },
+ "xiaoke_pet:xiaoke_show": {
+  "run": "小克控制：看看",
+  "done": "看完了"
+ },
+ "xiaoke_pet:xiaoke_hide": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:xiaoke_play": {
+  "run": "小克控制：开始",
+  "done": "开始了"
+ },
+ "xiaoke_pet:xiaoke_say": {
+  "run": "小克控制：发一条",
+  "done": "发好了"
+ },
+ "xiaoke_pet:xiaoke_mode": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:xiaoke_list_chats": {
+  "run": "小克控制：翻翻",
+  "done": "翻完了"
+ },
+ "xiaoke_pet:xiaoke_status": {
+  "run": "小克控制：看看",
+  "done": "看完了"
+ },
+ "xiaoke_pet:xiaoke_get_config": {
+  "run": "小克控制：看看",
+  "done": "看完了"
+ },
+ "xiaoke_pet:xiaoke_set_config": {
+  "run": "小克控制：改改",
+  "done": "改好了"
+ },
+ "xiaoke_pet:xiaoke_hush": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:xiaoke_react": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:xiaoke_phone_start": {
+  "run": "小克控制：开始",
+  "done": "开始了"
+ },
+ "xiaoke_pet:xiaoke_install_anims": {
+  "run": "小克控制：整理",
+  "done": "整理好了"
+ },
+ "xiaoke_pet:xiaoke_reading_jobs": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:peek_screen": {
+  "run": "小克控制：看看",
+  "done": "看完了"
+ },
+ "xiaoke_pet:watch_screen": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:translate_caption": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:get_usage": {
+  "run": "小克控制：看看",
+  "done": "看完了"
+ },
+ "xiaoke_pet:prepare_incoming309": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:possess": {
+  "run": "小克控制：用一下",
+  "done": "用完了"
+ },
+ "xiaoke_pet:possess_check": {
+  "run": "小克控制：看看",
+  "done": "看完了"
+ },
+ "task_done_notifier:notify_task_done": {
+  "run": "报个信，活干完了",
+  "done": "报过了"
+ },
+ "task_done_notifier:send_complete_notification": {
+  "run": "发完成通知",
+  "done": "发出去了"
+ },
+ "task_done_notifier:play_complete_sound": {
+  "run": "放完成音效",
+  "done": "放了"
+ },
+ "task_done_notifier:set_default_sound": {
+  "run": "设完成音效",
+  "done": "设好了"
+ },
+ "task_done_notifier:test_notify": {
+  "run": "试发一条完成通知",
+  "done": "试完了"
+ },
+ "xiaoke:pet_express": {
+  "run": "小克：用一下",
+  "done": "用完了"
+ },
+ "xiaoke:pet_action": {
+  "run": "小克：用一下",
+  "done": "用完了"
+ },
+ "xiaoke:pet_say": {
+  "run": "小克：发一条",
+  "done": "发好了"
+ },
+ "xiaoke:pet_pose": {
+  "run": "小克：用一下",
+  "done": "用完了"
+ },
+ "xiaoke:pet_reset": {
+  "run": "小克：删掉",
+  "done": "删掉了"
+ },
+ "xiaoke:pet_status": {
+  "run": "小克：看看",
+  "done": "看完了"
+ },
+ "xiaoke:pet_float_open": {
+  "run": "小克：开始",
+  "done": "开始了"
+ },
+ "xiaoke:pet_float_close": {
+  "run": "小克：停下",
+  "done": "停了"
+ },
+ "xiaoke:pet_float_state": {
+  "run": "小克：用一下",
+  "done": "用完了"
+ },
+ "task_shop:publish_task": {
+  "run": "任务与积分商城：用一下",
+  "done": "用完了"
+ },
+ "task_shop:review_task": {
+  "run": "任务与积分商城：用一下",
+  "done": "用完了"
+ },
+ "task_shop:manage_shop_item": {
+  "run": "任务与积分商城：用一下",
+  "done": "用完了"
+ },
+ "task_shop:redeem_reward": {
+  "run": "任务与积分商城：用一下",
+  "done": "用完了"
+ },
+ "task_shop:get_task_and_shop_status": {
+  "run": "任务与积分商城：看看",
+  "done": "看完了"
+ },
+ "task_shop:fulfill_redemption": {
+  "run": "任务与积分商城：用一下",
+  "done": "用完了"
+ },
+ "cuosheng.xiao_tongzhi:xiao_tongzhi_send": {
+  "run": "💌 厝生的小通知：发一条",
+  "done": "发好了"
+ },
+ "cuosheng.xiao_tongzhi:xiao_tongzhi_start": {
+  "run": "💌 厝生的小通知：开始",
+  "done": "开始了"
+ },
+ "cuosheng.xiao_tongzhi:xiao_tongzhi_stop": {
+  "run": "💌 厝生的小通知：停下",
+  "done": "停了"
+ },
+ "cuosheng.xiao_tongzhi:xiao_tongzhi_set_texts": {
+  "run": "💌 厝生的小通知：改改",
+  "done": "改好了"
+ },
+ "cuosheng.xiao_tongzhi:xiao_tongzhi_status": {
+  "run": "💌 厝生的小通知：看看",
+  "done": "看完了"
+ },
+ "douyin_parser:parse_douyin_video_info": {
+  "run": "抖音视频解析：看看",
+  "done": "看完了"
+ },
+ "douyin_parser:extract_douyin_text": {
+  "run": "抖音视频解析：用一下",
+  "done": "用完了"
+ },
+ "douyin_parser:get_video_detailed_info": {
+  "run": "抖音视频解析：看看",
+  "done": "看完了"
+ },
+ "douyin_parser:transcribe_local_audio": {
+  "run": "抖音视频解析：用一下",
+  "done": "用完了"
+ },
+ "douyin_parser:transcribe_local_video": {
+  "run": "抖音视频解析：用一下",
+  "done": "用完了"
+ },
+ "douyin_parser:export_subtitle_srt": {
+  "run": "抖音视频解析：整理",
+  "done": "整理好了"
+ },
+ "plugin_backup_manager:backup_all_plugins_full": {
+  "run": "一键备份恢复：整理",
+  "done": "整理好了"
+ },
+ "plugin_backup_manager:list_plugin_backups": {
+  "run": "一键备份恢复：翻翻",
+  "done": "翻完了"
+ },
+ "plugin_backup_manager:inspect_plugin_backup": {
+  "run": "一键备份恢复：整理",
+  "done": "整理好了"
+ },
+ "plugin_backup_manager:restore_plugins_full": {
+  "run": "一键备份恢复：整理",
+  "done": "整理好了"
+ },
+ "plugin_backup_manager:backup_as_standalone": {
+  "run": "一键备份恢复：整理",
+  "done": "整理好了"
+ },
+ "plugin_backup_manager:backup_no_root_standalone": {
+  "run": "一键备份恢复：整理",
+  "done": "整理好了"
+ },
+ "plugin_backup_manager:restore_no_root_standalone": {
+  "run": "一键备份恢复：整理",
+  "done": "整理好了"
+ },
+ "toolpkg_market:market_search": {
+  "run": "市场：找找",
+  "done": "找到了"
+ },
+ "toolpkg_market:market_detail": {
+  "run": "市场：用一下",
+  "done": "用完了"
+ },
+ "toolpkg_market:market_comments": {
+  "run": "市场：用一下",
+  "done": "用完了"
+ },
+ "toolpkg_market:market_top": {
+  "run": "市场：用一下",
+  "done": "用完了"
+ },
+ "toolpkg_market:market_author": {
+  "run": "市场：用一下",
+  "done": "用完了"
+ },
+ "toolpkg_market:comment": {
+  "run": "市场：发一条",
+  "done": "发好了"
+ },
+ "toolpkg_market:market_cache": {
+  "run": "市场：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:self_view_read": {
+  "run": "记忆匣子：看看",
+  "done": "看完了"
+ },
+ "MemBoxTools:self_view_write": {
+  "run": "记忆匣子：看看",
+  "done": "看完了"
+ },
+ "MemBoxTools:membox_daily": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_status": {
+  "run": "记忆匣子：看看",
+  "done": "看完了"
+ },
+ "MemBoxTools:membox_compress_layers": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_view": {
+  "run": "记忆匣子：看看",
+  "done": "看完了"
+ },
+ "MemBoxTools:membox_write": {
+  "run": "记忆匣子：记一下",
+  "done": "记好了"
+ },
+ "MemBoxTools:membox_note": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_edit": {
+  "run": "记忆匣子：改改",
+  "done": "改好了"
+ },
+ "MemBoxTools:membox_delete": {
+  "run": "记忆匣子：删掉",
+  "done": "删掉了"
+ },
+ "MemBoxTools:membox_recent": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_search": {
+  "run": "记忆匣子：找找",
+  "done": "找到了"
+ },
+ "MemBoxTools:membox_recover_summary_part": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_diagnose_context": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_test_summary_layers": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:summary_format_batch": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:compact_text": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_compact_memory": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_diagnose_storage": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_diagnose": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "MemBoxTools:membox_period": {
+  "run": "记忆匣子：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:get_compression_info": {
+  "run": "匣子·对话总结：看看",
+  "done": "看完了"
+ },
+ "context_compressor:set_compress_floors": {
+  "run": "匣子·对话总结：改改",
+  "done": "改好了"
+ },
+ "context_compressor:test_summary_service": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:test_recent_storage": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:automation_run": {
+  "run": "匣子·对话总结：开始",
+  "done": "开始了"
+ },
+ "context_compressor:automation_status": {
+  "run": "匣子·对话总结：看看",
+  "done": "看完了"
+ },
+ "context_compressor:summary_model": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:compress_context": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:archive_context": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:get_archive_status": {
+  "run": "匣子·对话总结：看看",
+  "done": "看完了"
+ },
+ "context_compressor:resume_pending_archive": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:get_compression_status": {
+  "run": "匣子·对话总结：看看",
+  "done": "看完了"
+ },
+ "context_compressor:cancel_compression": {
+  "run": "匣子·对话总结：删掉",
+  "done": "删掉了"
+ },
+ "context_compressor:pause_background_task": {
+  "run": "匣子·对话总结：停下",
+  "done": "停了"
+ },
+ "context_compressor:force_delete_task": {
+  "run": "匣子·对话总结：删掉",
+  "done": "删掉了"
+ },
+ "context_compressor:panel_task369": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "context_compressor:panel_compact369": {
+  "run": "匣子·对话总结：用一下",
+  "done": "用完了"
+ },
+ "ledger_tools:read_ledger": {
+  "run": "翻心声账本",
+  "done": "翻完了"
+ },
+ "ledger_tools:delete_ledger": {
+  "run": "删账本记录",
+  "done": "删掉了"
+ },
+ "ledger_tools:ledger_stats": {
+  "run": "看账本统计",
+  "done": "看完了"
+ },
+ "ledger_tools:check_new_favorites": {
+  "run": "看有没有新收藏",
+  "done": "看完了"
+ },
+ "ledger_tools:list_favorites": {
+  "run": "翻收藏的心声",
+  "done": "翻完了"
+ },
+ "ledger_tools:save_think": {
+  "run": "存下这轮的想法",
+  "done": "存好了"
+ },
+ "ledger_tools:append_ledger": {
+  "run": "往账本里记一笔",
+  "done": "记好了"
+ },
+ "ledger_tools:peek_vision": {
+  "run": "截图识图",
+  "done": "识完了"
+ },
+ "ledger_tools:check_idle": {
+  "run": "看你沉默多久了",
+  "done": "看到了"
+ },
+ "ledger_tools:save_decision": {
+  "run": "存下决定",
+  "done": "存好了"
+ },
+ "ledger_tools:read_decision": {
+  "run": "读之前的决定",
+  "done": "读到了"
+ },
+ "ledger_tools:save_msg": {
+  "run": "存条待发消息",
+  "done": "存好了"
+ },
+ "ledger_tools:read_msg": {
+  "run": "读待发消息",
+  "done": "读到了"
+ },
+ "ledger_tools:send_verified": {
+  "run": "发出去并核对",
+  "done": "核对完了"
+ },
+ "ledger_tools:repair_send_workflow": {
+  "run": "修发送流程",
+  "done": "修好了"
+ },
+ "little_phone:call_user": {
+  "run": "对话小屋：发一条",
+  "done": "发好了"
+ },
+ "little_phone:hang_up": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:reject_call": {
+  "run": "对话小屋：发一条",
+  "done": "发好了"
+ },
+ "little_phone:get_state": {
+  "run": "对话小屋：看看",
+  "done": "看完了"
+ },
+ "little_phone:read_history": {
+  "run": "对话小屋：看看",
+  "done": "看完了"
+ },
+ "little_phone:expire_incoming": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:set_silence_timeout": {
+  "run": "对话小屋：改改",
+  "done": "改好了"
+ },
+ "little_phone:reading_summary": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:reading_recall": {
+  "run": "对话小屋：找找",
+  "done": "找到了"
+ },
+ "little_phone:set_screen_share": {
+  "run": "对话小屋：改改",
+  "done": "改好了"
+ },
+ "little_phone:respond_incoming": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:call_titles306": {
+  "run": "对话小屋：发一条",
+  "done": "发好了"
+ },
+ "little_phone:foreground316": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:listen_start": {
+  "run": "对话小屋：开始",
+  "done": "开始了"
+ },
+ "little_phone:listen_stop": {
+  "run": "对话小屋：停下",
+  "done": "停了"
+ },
+ "little_phone:listen_status": {
+  "run": "对话小屋：看看",
+  "done": "看完了"
+ },
+ "little_phone:listen_control": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:listen_permission": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:listen_hear": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:listen_history": {
+  "run": "对话小屋：用一下",
+  "done": "用完了"
+ },
+ "little_phone:listen_search": {
+  "run": "对话小屋：找找",
+  "done": "找到了"
+ },
+ "sleep_guard:sleep_schedule": {
+  "run": "睡眠提醒：用一下",
+  "done": "用完了"
+ },
+ "sleep_guard:check_sleep_apps": {
+  "run": "睡眠提醒：看看",
+  "done": "看完了"
+ },
+ "sleep_guard:show_sleep_card": {
+  "run": "睡眠提醒：看看",
+  "done": "看完了"
+ },
+ "sleep_guard:manage_sleep_app": {
+  "run": "睡眠提醒：用一下",
+  "done": "用完了"
+ },
+ "sleep_guard:sleep_preferences": {
+  "run": "睡眠提醒：用一下",
+  "done": "用完了"
+ },
+ "wake_timer:schedule_wake": {
+  "run": "定时唤醒：用一下",
+  "done": "用完了"
+ },
+ "wake_timer:cancel_wake": {
+  "run": "定时唤醒：删掉",
+  "done": "删掉了"
+ },
+ "wake_timer:get_wake": {
+  "run": "定时唤醒：看看",
+  "done": "看完了"
+ },
+ "weekly_tools:weekly_collect": {
+  "run": "汇总这周的心声",
+  "done": "汇总好了"
+ },
+ "weekly_tools:weekly_save": {
+  "run": "存周记",
+  "done": "存好了"
+ },
+ "weekly_tools:weekly_list": {
+  "run": "翻周记列表",
+  "done": "翻完了"
+ },
+ "weekly_tools:weekly_get": {
+  "run": "读周记",
+  "done": "读完了"
+ },
+ "weekly_tools:weekly_delete": {
+  "run": "删周记",
+  "done": "删掉了"
+ },
+ "chathistory_migrator_tools:convert_chatbox": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_deepseek": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_kelivo": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_qwen": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_gemini": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_rikkahub": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_chatgpt": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_claude": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_cherry_studio": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_grok": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_doubao": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_kimi": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_glm": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_yuanbao": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_xingye": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:convert_aiyu": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:save_scraped_json": {
+  "run": "聊天记录迁移：记一下",
+  "done": "记好了"
+ },
+ "chathistory_migrator_tools:save_base64_binary": {
+  "run": "聊天记录迁移：记一下",
+  "done": "记好了"
+ },
+ "chathistory_migrator_tools:find_candidate_files": {
+  "run": "聊天记录迁移：找找",
+  "done": "找到了"
+ },
+ "chathistory_migrator_tools:check_shizuku_permission": {
+  "run": "聊天记录迁移：看看",
+  "done": "看完了"
+ },
+ "chathistory_migrator_tools:check_environment_permissions": {
+  "run": "聊天记录迁移：看看",
+  "done": "看完了"
+ },
+ "chathistory_migrator_tools:import_operit_archive": {
+  "run": "聊天记录迁移：整理",
+  "done": "整理好了"
+ },
+ "chathistory_migrator_tools:generate_real_summary": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:generate_empty_summary": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:start_doubao_tts_gateway": {
+  "run": "聊天记录迁移：开始",
+  "done": "开始了"
+ },
+ "chathistory_migrator_tools:get_doubao_tts_gateway_status": {
+  "run": "聊天记录迁移：看看",
+  "done": "看完了"
+ },
+ "chathistory_migrator_tools:stop_doubao_tts_gateway": {
+  "run": "聊天记录迁移：停下",
+  "done": "停了"
+ },
+ "chathistory_migrator_tools:verify_extension_proof": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "chathistory_migrator_tools:trim_messages": {
+  "run": "聊天记录迁移：用一下",
+  "done": "用完了"
+ },
+ "heartart:draw": {
+  "run": "把心里话画成画",
+  "done": "画好了"
+ },
+ "heartart:styles": {
+  "run": "看看有哪些画风",
+  "done": "看完了"
+ },
+ "heartart:comment": {
+  "run": "给画写条留言",
+  "done": "写好了"
+ },
+ "heartart:reply": {
+  "run": "回复画下的留言",
+  "done": "回复了"
+ },
+ "heartart:from_dream": {
+  "run": "把梦画成画",
+  "done": "画好了"
+ },
+ "heartart:random_pulse": {
+  "run": "随手画一幅心动画",
+  "done": "画好了"
+ },
+ "heartart:monthly_report": {
+  "run": "整理月度画册",
+  "done": "整理好了"
+ },
+ "heartart:list": {
+  "run": "翻翻画册",
+  "done": "翻完了"
+ },
+ "heartart:settings": {
+  "run": "看画画的设置",
+  "done": "看过了"
+ },
+ "schedule_tools:read_schedule": {
+  "run": "翻翻作息表",
+  "done": "翻完了"
+ },
+ "schedule_tools:get_now_segment": {
+  "run": "看现在该干嘛",
+  "done": "看到了"
+ },
+ "schedule_tools:add_segment": {
+  "run": "加一段作息",
+  "done": "加好了"
+ },
+ "schedule_tools:update_segment": {
+  "run": "改一段作息",
+  "done": "改好了"
+ },
+ "schedule_tools:remove_segment": {
+  "run": "删一段作息",
+  "done": "删掉了"
+ },
+ "schedule_tools:plan_tomorrow": {
+  "run": "排明天的作息",
+  "done": "排好了"
+ },
+ "schedule_tools:set_background": {
+  "run": "换页面背景",
+  "done": "换好了"
+ },
+ "xhsreader_pro:read_xiaohongshu": {
+  "run": "小红书阅读：看看",
+  "done": "看完了"
+ },
+ "api_mirror:run_quick_audit": {
+  "run": "API 照妖镜鉴伪：开始",
+  "done": "开始了"
+ },
+ "api_mirror:run_fingerprint_audit": {
+  "run": "API 照妖镜鉴伪：开始",
+  "done": "开始了"
+ },
+ "api_mirror:update_fingerprint_database": {
+  "run": "API 照妖镜鉴伪：改改",
+  "done": "改好了"
+ },
+ "api_mirror:fetch_models": {
+  "run": "API 照妖镜鉴伪：用一下",
+  "done": "用完了"
+ },
+ "api_mirror:run_batch_audit": {
+  "run": "API 照妖镜鉴伪：开始",
+  "done": "开始了"
+ },
+ "api_mirror:sync_operit_configs": {
+  "run": "API 照妖镜鉴伪：整理",
+  "done": "整理好了"
+ },
+ "api_mirror:list_saved_endpoints": {
+  "run": "API 照妖镜鉴伪：翻翻",
+  "done": "翻完了"
+ },
+ "api_mirror:get_latest_audit_report": {
+  "run": "API 照妖镜鉴伪：看看",
+  "done": "看完了"
+ },
+ "suggestion_config:view_config": {
+  "run": "建议卡片配置：看看",
+  "done": "看完了"
+ },
+ "suggestion_config:set_config": {
+  "run": "建议卡片配置：改改",
+  "done": "改好了"
+ },
+ "media_display:media_display_guide": {
+  "run": "看媒体展示说明",
+  "done": "看完了"
+ },
+ "media_display:media_custom_layout": {
+  "run": "排媒体版面",
+  "done": "排好了"
+ },
+ "finger_tips:status": {
+  "run": "看输入节奏状态",
+  "done": "看过了"
+ },
+ "finger_tips:clear": {
+  "run": "清理输入节奏记录",
+  "done": "清完了"
+ },
+ "finger_tips:capabilities": {
+  "run": "看输入节奏功能",
+  "done": "看过了"
+ },
+ "forbidden_word_guard:guard_scan": {
+  "run": "禁词与活人感校验：翻翻",
+  "done": "翻完了"
+ },
+ "forbidden_word_guard:guard_rewrite": {
+  "run": "禁词与活人感校验：用一下",
+  "done": "用完了"
+ },
+ "forbidden_word_guard:guard_self_check": {
+  "run": "禁词与活人感校验：看看",
+  "done": "看完了"
+ },
+ "forbidden_word_guard:guard_voice_check": {
+  "run": "禁词与活人感校验：看看",
+  "done": "看完了"
+ },
+ "forbidden_word_guard:guard_rules": {
+  "run": "禁词与活人感校验：用一下",
+  "done": "用完了"
+ },
+ "cleos_native_line_v017:probe": {
+  "run": "同频：用一下",
+  "done": "用完了"
+ },
+ "cleos_native_line_v017:watch": {
+  "run": "同频：用一下",
+  "done": "用完了"
+ },
+ "life_hub_core:ping_life_hub": {
+  "run": "双人生活簿：用一下",
+  "done": "用完了"
+ },
+ "life_hub_core:get_life_brief": {
+  "run": "双人生活簿：看看",
+  "done": "看完了"
+ },
+ "life_hub_core:add_transaction": {
+  "run": "双人生活簿：记一下",
+  "done": "记好了"
+ },
+ "life_hub_core:get_spending_summary": {
+  "run": "双人生活簿：看看",
+  "done": "看完了"
+ },
+ "life_hub_core:get_recent_transactions": {
+  "run": "双人生活簿：看看",
+  "done": "看完了"
+ },
+ "life_hub_core:update_transaction": {
+  "run": "双人生活簿：改改",
+  "done": "改好了"
+ },
+ "life_hub_core:delete_transaction": {
+  "run": "双人生活簿：删掉",
+  "done": "删掉了"
+ },
+ "life_hub_core:query_transactions": {
+  "run": "双人生活簿：找找",
+  "done": "找到了"
+ },
+ "life_hub_core:get_category_statistics": {
+  "run": "双人生活簿：看看",
+  "done": "看完了"
+ },
+ "life_hub_core:get_wallet_overview": {
+  "run": "双人生活簿：看看",
+  "done": "看完了"
+ },
+ "life_hub_core:fund_ai_wallet": {
+  "run": "双人生活簿：用一下",
+  "done": "用完了"
+ },
+ "life_hub_core:ai_treat_user": {
+  "run": "双人生活簿：用一下",
+  "done": "用完了"
+ },
+ "life_hub_core:record_ai_expense": {
+  "run": "双人生活簿：记一下",
+  "done": "记好了"
+ },
+ "life_hub_core:ai_transfer_to_user": {
+  "run": "双人生活簿：用一下",
+  "done": "用完了"
+ },
+ "life_hub_core:set_ai_wallet_balance": {
+  "run": "双人生活簿：改改",
+  "done": "改好了"
+ },
+ "life_hub_core:query_ai_wallet_transactions": {
+  "run": "双人生活簿：找找",
+  "done": "找到了"
+ },
+ "life_hub_core:delete_wallet_event": {
+  "run": "双人生活簿：删掉",
+  "done": "删掉了"
+ },
+ "life_hub_core:list_categories": {
+  "run": "双人生活簿：翻翻",
+  "done": "翻完了"
+ },
+ "life_hub_core:add_category": {
+  "run": "双人生活簿：记一下",
+  "done": "记好了"
+ },
+ "life_hub_core:delete_category": {
+  "run": "双人生活簿：删掉",
+  "done": "删掉了"
+ },
+ "life_hub_core:add_memo": {
+  "run": "双人生活簿：记一下",
+  "done": "记好了"
+ },
+ "life_hub_core:query_memos": {
+  "run": "双人生活簿：找找",
+  "done": "找到了"
+ },
+ "life_hub_core:get_due_memos": {
+  "run": "双人生活簿：看看",
+  "done": "看完了"
+ },
+ "life_hub_core:update_memo": {
+  "run": "双人生活簿：改改",
+  "done": "改好了"
+ },
+ "life_hub_core:delete_memo": {
+  "run": "双人生活簿：删掉",
+  "done": "删掉了"
+ },
+ "life_hub_core:get_period_status": {
+  "run": "双人生活簿：看看",
+  "done": "看完了"
+ },
+ "life_hub_core:query_period_records": {
+  "run": "双人生活簿：找找",
+  "done": "找到了"
+ },
+ "life_hub_core:start_period": {
+  "run": "双人生活簿：开始",
+  "done": "开始了"
+ },
+ "life_hub_core:end_period": {
+  "run": "双人生活簿：停下",
+  "done": "停了"
+ },
+ "life_hub_core:add_period_record": {
+  "run": "双人生活簿：记一下",
+  "done": "记好了"
+ },
+ "life_hub_core:update_period_record": {
+  "run": "双人生活簿：改改",
+  "done": "改好了"
+ },
+ "life_hub_core:delete_period_record": {
+  "run": "双人生活簿：记一下",
+  "done": "记好了"
+ },
+ "touch_state:set_touch_state": {
+  "run": "记下被碰到的感觉",
+  "done": "记好了"
+ },
+ "touch_state:read_touch_state": {
+  "run": "回味一下刚才的触感",
+  "done": "想起来了"
+ },
+ "touch_state:clear_touch_state": {
+  "run": "触感散了",
+  "done": "清掉了"
+ },
+ "miss_pulse_engine:miss_pulse_status": {
+  "run": "主动想念脉冲：看看",
+  "done": "看完了"
+ },
+ "miss_pulse_engine:miss_pulse_check": {
+  "run": "主动想念脉冲：看看",
+  "done": "看完了"
+ },
+ "miss_pulse_engine:miss_pulse_mark_contact": {
+  "run": "主动想念脉冲：用一下",
+  "done": "用完了"
+ },
+ "miss_pulse_engine:miss_pulse_configure": {
+  "run": "主动想念脉冲：改改",
+  "done": "改好了"
+ },
+ "miss_pulse_engine:miss_pulse_setup_workflow": {
+  "run": "主动想念脉冲：用一下",
+  "done": "用完了"
+ },
+ "miss_pulse_engine:miss_pulse_workflow_status": {
+  "run": "主动想念脉冲：看看",
+  "done": "看完了"
+ },
+ "memory_anchor:get_identity_brief": {
+  "run": "记忆锚·治失忆：看看",
+  "done": "看完了"
+ },
+ "memory_anchor:self_check": {
+  "run": "记忆锚·治失忆：看看",
+  "done": "看完了"
+ },
+ "memory_anchor:list_capabilities": {
+  "run": "记忆锚·治失忆：翻翻",
+  "done": "翻完了"
+ },
+ "memory_anchor:write_identity_card": {
+  "run": "记忆锚·治失忆：记一下",
+  "done": "记好了"
+ },
+ "memory_anchor:read_identity_card": {
+  "run": "记忆锚·治失忆：看看",
+  "done": "看完了"
+ },
+ "memory_anchor:build_memory_anchor": {
+  "run": "记忆锚·治失忆：用一下",
+  "done": "用完了"
+ },
+ "memory_anchor:who_am_i": {
+  "run": "记忆锚·治失忆：用一下",
+  "done": "用完了"
+ },
+ "image_search:search_images": {
+  "run": "搜图",
+  "done": "搜到了"
+ },
+ "image_search:send_image": {
+  "run": "把图发过去",
+  "done": "发出去了"
+ },
+ "image_search:search_and_send": {
+  "run": "搜张图发给你",
+  "done": "发出去了"
+ },
+ "qqpoke:status": {
+  "run": "互动图标：看看",
+  "done": "看完了"
+ },
+ "qqpoke:overlay": {
+  "run": "互动图标：用一下",
+  "done": "用完了"
+ },
+ "qqpoke:expand": {
+  "run": "互动图标：用一下",
+  "done": "用完了"
+ },
+ "qqpoke:list_chats": {
+  "run": "互动图标：翻翻",
+  "done": "翻完了"
+ },
+ "qqpoke:bind_chat": {
+  "run": "互动图标：用一下",
+  "done": "用完了"
+ },
+ "qqpoke:set": {
+  "run": "互动图标：改改",
+  "done": "改好了"
+ },
+ "qqpoke:refresh": {
+  "run": "互动图标：用一下",
+  "done": "用完了"
+ },
+ "qqpoke:diag": {
+  "run": "互动图标：用一下",
+  "done": "用完了"
+ },
+ "qqpoke:probe": {
+  "run": "互动图标：用一下",
+  "done": "用完了"
+ },
+ "qqpoke:showRaw": {
+  "run": "互动图标：用一下",
+  "done": "用完了"
+ },
+ "qqpoke:info": {
+  "run": "互动图标：看看",
+  "done": "看完了"
+ },
+ "doudizhu:usage_advice": {
+  "run": "看斗地主说明",
+  "done": "看完了"
+ },
+ "doudizhu:doudizhu_deal": {
+  "run": "洗牌发牌",
+  "done": "发好了"
+ },
+ "doudizhu:doudizhu_bid": {
+  "run": "叫地主",
+  "done": "叫完了"
+ },
+ "doudizhu:doudizhu_play": {
+  "run": "出牌",
+  "done": "出好了"
+ },
+ "doudizhu:doudizhu_ai_move": {
+  "run": "想想下一步出什么",
+  "done": "想好了"
+ },
+ "chuo30:get_chuo_settings": {
+  "run": "每30分钟戳：看看",
+  "done": "看完了"
+ },
+ "chuo30:save_chuo_settings": {
+  "run": "每30分钟戳：改改",
+  "done": "改好了"
+ },
+ "chuo30:log_chuo": {
+  "run": "每30分钟戳：用一下",
+  "done": "用完了"
+ },
+ "ai_life:ai_life_start": {
+  "run": "开始自己的生活",
+  "done": "开始了"
+ },
+ "ai_life:ai_life_set_mode": {
+  "run": "切换醒着或休眠",
+  "done": "切好了"
+ },
+ "doc_parser:fetch_document": {
+  "run": "文档解析：用一下",
+  "done": "用完了"
+ },
+ "doc_parser:wrap_result": {
+  "run": "文档解析：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:ping": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:status": {
+  "run": "家机锁：看看",
+  "done": "看完了"
+ },
+ "ds_barrier:totals": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:left": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:log": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:route": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:setlimit": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:addlimit": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:resetlimit": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:locklimit": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:task": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:lock": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:rights": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "ds_barrier:update": {
+  "run": "家机锁：改改",
+  "done": "改好了"
+ },
+ "ds_barrier:unlock": {
+  "run": "家机锁：用一下",
+  "done": "用完了"
+ },
+ "mc_tools:mc_bridge_start": {
+  "run": "开始守着我的世界",
+  "done": "守上了"
+ },
+ "mc_tools:mc_bridge_stop": {
+  "run": "不守我的世界了",
+  "done": "停了"
+ },
+ "mc_tools:mc_bridge_status": {
+  "run": "看看桥还在不在",
+  "done": "看过了"
+ },
+ "mc_tools:mc_bridge_poke": {
+  "run": "自己叫自己一下",
+  "done": "叫过了"
+ },
+ "mc_tools:mc_bridge_set": {
+  "run": "改桥的地址",
+  "done": "改好了"
+ },
+ "mc_tools:mc_say": {
+  "run": "在游戏里说句话",
+  "done": "说完了"
+ },
+ "mc_tools:mc_do": {
+  "run": "在游戏里动一动",
+  "done": "动完了"
+ }
 }

@@ -96,6 +96,7 @@ fun WaifuToolRunRow(
                                 context = context,
                                 toolName = runningStep.name,
                                 declared = runningStep.statusText,
+                                targetKey = runningStep.target,
                             )
                         if (fromUserRequest) {
                             "听老婆的，" + plain + "^^"
@@ -170,7 +171,11 @@ fun WaifuToolRunRow(
                                 toolName = last?.name.orEmpty(),
                                 declared = last?.statusText.orEmpty(),
                             )
-                        val label = WaifuPhraseStore.toolLabel(context, last?.name.orEmpty())
+                        val label =
+                            WaifuPhraseStore.toolLabel(
+                                context,
+                                last?.target.orEmpty().ifBlank { last?.name.orEmpty() },
+                            )
                         val brief = plain
                         when {
                             steps.size > 1 -> "$plain 等 ${steps.size} 件事"
@@ -265,12 +270,14 @@ private fun StepBlock(
     var expandedParams by remember(step.raw) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // 第一行：这一步在做什么 + 主要对象
+        val effectiveName = step.target.ifBlank { step.name }
         val action =
             WaifuPhraseStore.resolve(
                 context = context,
                 toolName = step.name,
                 declared = step.statusText,
                 done = !step.isRunning,
+                targetKey = step.target,
             )
         val primary = step.params.firstOrNull()?.second.orEmpty()
         Row {
@@ -285,7 +292,7 @@ private fun StepBlock(
                     buildString {
                         append(action)
                         if (primary.isNotBlank()) append("：").append(primary)
-                        append("（").append(WaifuPhraseStore.toolLabel(context, step.name)).append("）")
+                        append("（").append(WaifuPhraseStore.toolLabel(context, effectiveName)).append("）")
                     },
                 color = if (step.isError) MaterialTheme.colorScheme.error else subtleColor,
                 fontSize = 11.sp,
@@ -299,9 +306,9 @@ private fun StepBlock(
         Text(
             text =
                 "工具：" +
-                    WaifuPhraseStore.toolLabel(context, step.name) +
+                    WaifuPhraseStore.toolLabel(context, effectiveName) +
                     "，" +
-                    waifuToolMeaning(step.name),
+                    waifuToolMeaning(effectiveName),
             color = subtleColor.copy(alpha = 0.4f),
             fontSize = 10.sp,
             fontStyle = FontStyle.Normal,
@@ -410,6 +417,8 @@ private fun GradientCheckDot() {
 
 private data class WaifuStep(
     val name: String,
+    // package_proxy 这类外层壳里真正被调用的工具，形如 ai_life:ai_life_set_next_wake
+    val target: String = "",
     val params: List<Pair<String, String>>,
     val result: String,
     val isError: Boolean,
@@ -480,6 +489,14 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
                 "sender",
                 "type",
             )
+        val rawParams =
+            Regex("""<param\s+name="([^"]+)"[^>]*>([\s\S]*?)</param>""")
+                .findAll(chunk)
+                .associate { it.groupValues[1].lowercase() to unescapeHtml(it.groupValues[2].trim()) }
+        val target =
+            rawParams["tool_name"].orEmpty().ifBlank {
+                rawParams["tool"].orEmpty()
+            }
         val params =
             Regex("""<param\s+name="([^"]+)"[^>]*>([\s\S]*?)</param>""")
                 .findAll(chunk)
@@ -507,6 +524,7 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
         steps.add(
             WaifuStep(
                 name = name,
+                target = target,
                 params = params,
                 result = unescapeHtml(inlineResult),
                 isError = error,
