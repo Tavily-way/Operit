@@ -86,6 +86,8 @@ fun BubbleUserMessageComposable(
     bubbleContentPaddingLeft: Float = 12f,
     bubbleContentPaddingRight: Float = 12f,
     enableDialogs: Boolean = true,
+    // 同一次输入被拆成多条时，只有首条显示头像
+    showUserHeader: Boolean = true,
 ) {
     val context = LocalContext.current
     val isHiddenPlaceholder =
@@ -171,7 +173,7 @@ fun BubbleUserMessageComposable(
     }
     val resolvedDisplayName = if (isProxySender) proxySenderName else globalUserName
     val shouldShowResolvedName = !isHiddenPlaceholder && if (isProxySender) true else showUserName
-    val shouldShowAvatar = !isHiddenPlaceholder && bubbleShowAvatar
+    val shouldShowAvatar = !isHiddenPlaceholder && bubbleShowAvatar && showUserHeader
 
     // 添加状态控制内容预览
     val showContentPreview = remember { mutableStateOf(false) }
@@ -519,7 +521,8 @@ fun BubbleUserMessageComposable(
                     .weight(1f, fill = false)
                     .padding(
                         start = 32.dp,
-                        end = if (shouldShowAvatar) 0.dp else 8.dp
+                        // 不显示头像的续条也留出头像列宽度，保证右侧气泡边缘对齐
+                        end = if (shouldShowAvatar) 0.dp else 40.dp
                     ),
                 horizontalAlignment = Alignment.End
             ) {

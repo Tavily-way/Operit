@@ -823,6 +823,7 @@ private fun MessageItem(
                         index = index,
                         enableDialogs = enableDialogs,
                         showAiHeader = isGroupStart,
+                        showUserHeader = isGroupStart,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
                         onEditSummary = { summaryMessage ->
                             onSelectMessageToEdit?.invoke(index, summaryMessage, "summary")

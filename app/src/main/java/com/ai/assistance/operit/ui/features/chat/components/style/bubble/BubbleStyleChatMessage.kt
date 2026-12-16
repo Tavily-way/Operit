@@ -46,6 +46,7 @@ fun BubbleStyleChatMessage(
     onEditSummary: ((ChatMessage) -> Unit)? = null,
     // 同一次回复被拆成多条分段时，只有首条显示头像与角色名
     showAiHeader: Boolean = true,
+    showUserHeader: Boolean = true,
 ) {
     when (message.sender) {
         "user" -> {
@@ -60,6 +61,7 @@ fun BubbleStyleChatMessage(
                 bubbleContentPaddingLeft = bubbleUserContentPaddingLeft,
                 bubbleContentPaddingRight = bubbleUserContentPaddingRight,
                 enableDialogs = enableDialogs,
+                showUserHeader = showUserHeader,
             )
         }
         "ai" -> {
