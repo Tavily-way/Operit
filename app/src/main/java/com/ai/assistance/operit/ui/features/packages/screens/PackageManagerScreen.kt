@@ -25,7 +25,8 @@ import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopyCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Store
@@ -569,6 +570,48 @@ fun PackageManagerScreen(
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = stringResource(R.string.pkg_manage_env_vars)
+                        )
+                    }
+
+                    // 复制工具清单：把所有已装工具名拼成 json 复制到剪贴板
+                    SmallFloatingActionButton(
+                        onClick = {
+                            val pkgs = availablePackages.value
+                            val text =
+                                buildString {
+                                    append("{\n")
+                                    val entries = pkgs.entries.toList()
+                                    entries.forEachIndexed { i, (pkgName, pkg) ->
+                                        append("  \"").append(pkgName).append("\": [")
+                                        append(
+                                            pkg.tools.joinToString(", ") { "\"" + it.name + "\"" }
+                                        )
+                                        append("]")
+                                        if (i != entries.lastIndex) append(",")
+                                        append("\n")
+                                    }
+                                    append("}")
+                                }
+                            val cm =
+                                context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                    as android.content.ClipboardManager
+                            cm.setPrimaryClip(
+                                android.content.ClipData.newPlainText("waifu tools", text)
+                            )
+                            android.widget.Toast
+                                .makeText(
+                                    context,
+                                    "工具清单已复制，共 ${pkgs.values.sumOf { it.tools.size }} 个",
+                                    android.widget.Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        },
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = "复制工具清单",
                         )
                     }
 
