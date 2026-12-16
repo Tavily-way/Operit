@@ -122,7 +122,91 @@ fun waifuFinishedLabel(steps: Int): String = if (steps <= 0) "搞定" else "搞�
 /** 出错的文案。 */
 const val WAIFU_STATUS_FAILED = "这一步没成，老公再试试"
 
-/** 没有配置的工具用兜底文案。 */
+/** 动词 → 中文动作。 */
+private val WaifuVerbMap: Map<String, String> =
+    mapOf(
+        "get" to "看", "read" to "看", "fetch" to "取", "load" to "加载",
+        "query" to "查", "search" to "搜", "find" to "找", "look" to "看",
+        "set" to "改", "update" to "改", "write" to "写", "save" to "存",
+        "add" to "加", "insert" to "插入", "delete" to "删", "remove" to "删",
+        "clear" to "清空", "reset" to "重置", "start" to "启动", "launch" to "打开",
+        "open" to "打开", "stop" to "停", "close" to "关掉", "exit" to "退出",
+        "install" to "装", "uninstall" to "卸", "list" to "列", "check" to "查",
+        "status" to "查状态", "send" to "发", "post" to "发", "play" to "播",
+        "pause" to "暂停", "resume" to "继续", "draw" to "画", "generate" to "生成",
+        "screenshot" to "截图", "click" to "点", "swipe" to "划", "scroll" to "滚",
+        "input" to "输入", "type" to "打字", "copy" to "复制", "move" to "搬",
+        "rename" to "改名", "create" to "建", "edit" to "编辑", "run" to "跑",
+        "exec" to "跑", "execute" to "跑", "call" to "调", "invoke" to "调",
+        "sync" to "同步", "upload" to "上传", "download" to "下载", "translate" to "翻",
+        "summarize" to "总结", "notify" to "提醒", "remind" to "提醒", "wake" to "叫醒",
+        "sleep" to "哄睡", "speak" to "说", "say" to "说", "listen" to "听",
+        "bind" to "绑", "unbind" to "解绑", "enable" to "开", "disable" to "关",
+        "test" to "试", "refresh" to "刷新", "archive" to "归档", "restore" to "恢复",
+    )
+
+/** 名词 → 中文对象。 */
+private val WaifuNounMap: Map<String, String> =
+    mapOf(
+        "file" to "文件", "files" to "文件", "path" to "路径", "dir" to "文件夹",
+        "folder" to "文件夹", "memory" to "记忆", "note" to "笔记", "notes" to "笔记",
+        "app" to "应用", "apps" to "应用", "page" to "网页", "web" to "网页",
+        "url" to "网址", "screen" to "屏幕", "photo" to "照片", "image" to "图片",
+        "music" to "音乐", "song" to "歌曲", "video" to "视频", "message" to "消息",
+        "msg" to "消息", "chat" to "聊天", "contact" to "联系人", "clipboard" to "剪贴板",
+        "wifi" to "网络", "network" to "网络", "bluetooth" to "蓝牙", "battery" to "电量",
+        "volume" to "音量", "brightness" to "亮度", "location" to "位置", "gps" to "定位",
+        "weather" to "天气", "calendar" to "日历", "alarm" to "闹钟", "clock" to "时钟",
+        "system" to "系统", "device" to "设备", "config" to "配置", "setting" to "设置",
+        "settings" to "设置", "log" to "日志", "logs" to "日志", "data" to "数据",
+        "tool" to "工具", "tools" to "工具", "plugin" to "插件", "package" to "应用包",
+        "shell" to "命令行", "terminal" to "终端", "command" to "命令", "code" to "代码",
+        "pet" to "桌宠", "sticker" to "表情", "mood" to "心情", "diary" to "日记",
+        "water" to "喝水", "time" to "时间", "date" to "日期", "birthday" to "生日",
+        "reminder" to "提醒", "todo" to "待办", "task" to "任务", "record" to "录音",
+        "voice" to "语音", "permission" to "权限", "notification" to "通知",
+        "life" to "生活岛", "island" to "生活岛", "burger" to "汉堡店", "story" to "故事",
+    )
+
+private fun nameParts(rawName: String): List<String> =
+    rawName
+        .substringAfterLast('.')
+        .lowercase()
+        .split('_', '-', ':', '.', '/')
+        .filter { it.isNotBlank() }
+
+/** 用词根拼一句人话，拼不出来返回 null。 */
+fun waifuPlainPhrase(rawName: String): String? {
+    val parts = nameParts(rawName)
+    if (parts.isEmpty()) return null
+    val verb = parts.firstNotNullOfOrNull { WaifuVerbMap[it] }
+    val noun =
+        parts.firstNotNullOfOrNull { WaifuNounMap[it] }
+            ?: parts.firstNotNullOfOrNull { WaifuToolNames[it] }
+    return when {
+        verb != null && noun != null -> "正在$verb$noun…"
+        verb != null -> "正在$verb点东西…"
+        noun != null -> "正在弄$noun…"
+        else -> null
+    }
+}
+
+/** 这个工具是干什么用的，展开区里用一行小字说明。 */
+fun waifuToolMeaning(rawName: String): String {
+    val parts = nameParts(rawName)
+    val verb = parts.firstNotNullOfOrNull { WaifuVerbMap[it] }
+    val noun =
+        parts.firstNotNullOfOrNull { WaifuNounMap[it] }
+            ?: parts.firstNotNullOfOrNull { WaifuToolNames[it] }
+    return when {
+        verb != null && noun != null -> "就是$verb$noun用的"
+        noun != null -> "跟$noun有关的操作"
+        verb != null -> "用来$verb东西的"
+        else -> "这个工具没登记用途，点开看原始数据"
+    }
+}
+
+/** 没有配置的工具用兜底文案：拼不成人话就说得含糊点，不再甩原始工具名。 */
 fun waifuPhraseFor(toolName: String): String {
     val normalized = toolName.substringAfterLast('.').lowercase()
     WaifuToolPhrases[normalized]?.let {
@@ -139,7 +223,8 @@ fun waifuPhraseFor(toolName: String): String {
         WaifuToolPhrases[p]?.let { return it }
     }
     WaifuToolPhrases["${parts.firstOrNull()}_${parts.getOrNull(1)}"]?.let { return it }
-    return "用一下 $toolName，等老公"
+    waifuPlainPhrase(toolName)?.let { return it }
+    return "正在忙一件小事…"
 }
 
 /**
@@ -255,7 +340,10 @@ object WaifuPhraseStore {
                 return it
             }
         }
-        return rawName
+        parts.firstNotNullOfOrNull { WaifuNounMap[it] }?.let {
+            return it
+        }
+        return "某个工具"
     }
 
     /** 参数名 → 中文名，json 里用 "param.查询" 这种前缀配置。没配的原样显示。 */

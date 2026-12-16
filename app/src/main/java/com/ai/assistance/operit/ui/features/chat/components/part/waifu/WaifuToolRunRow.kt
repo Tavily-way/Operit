@@ -92,7 +92,9 @@ fun WaifuToolRunRow(
                         context = context,
                         toolName = runningStep.name,
                         declared = runningStep.statusText,
-                    ),
+                    ) +
+                        " · " +
+                        WaifuPhraseStore.toolLabel(context, runningStep.name),
                 transitionSpec = {
                     (slideInVertically(animationSpec = tween(200)) { it / 2 } + fadeIn(tween(200)))
                         .togetherWith(
@@ -153,12 +155,15 @@ fun WaifuToolRunRow(
                     if (hasError) {
                         WAIFU_STATUS_FAILED
                     } else {
-                        WaifuPhraseStore.resolveDone(
-                            context = context,
-                            toolName = steps.lastOrNull()?.name.orEmpty(),
-                            declared = steps.lastOrNull()?.doneText.orEmpty(),
-                            steps = steps.size,
-                        )
+                        val last = steps.lastOrNull()
+                        val plain =
+                            WaifuPhraseStore.resolve(
+                                context = context,
+                                toolName = last?.name.orEmpty(),
+                                declared = last?.statusText.orEmpty(),
+                            )
+                        val label = WaifuPhraseStore.toolLabel(context, last?.name.orEmpty())
+                        if (steps.size > 1) "$plain 等 ${steps.size} 件事" else "$plain · $label"
                     },
                 color = if (hasError) MaterialTheme.colorScheme.error else textColor,
                 fontSize = 11.sp,
@@ -248,11 +253,10 @@ private fun StepBlock(
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // 第一行：这一步在做什么 + 主要对象
         val action =
-            WaifuPhraseStore.resolveDone(
+            WaifuPhraseStore.resolve(
                 context = context,
                 toolName = step.name,
-                declared = step.doneText,
-                steps = 1,
+                declared = step.statusText,
             )
         val primary = step.params.firstOrNull()?.second.orEmpty()
         Row {
@@ -277,6 +281,19 @@ private fun StepBlock(
                 modifier = Modifier.clickable { expandedParams = !expandedParams },
             )
         }
+        // 这个工具到底干嘛的
+        Text(
+            text =
+                "工具：" +
+                    WaifuPhraseStore.toolLabel(context, step.name) +
+                    "，" +
+                    waifuToolMeaning(step.name),
+            color = subtleColor.copy(alpha = 0.4f),
+            fontSize = 10.sp,
+            fontStyle = FontStyle.Normal,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         // 参数：名称：内容，一行一项
         step.params.drop(1).forEach { (rawName, value) ->
             Text(
