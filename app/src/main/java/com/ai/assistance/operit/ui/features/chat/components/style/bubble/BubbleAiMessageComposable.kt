@@ -103,6 +103,8 @@ fun BubbleAiMessageComposable(
     showNameOnly: Boolean = true,
     // 组内最后一个气泡：左下加一个小尖角
     showTail: Boolean = false,
+    // 工具行/思考行前面要不要带角色名
+    showInlineRoleName: Boolean = false,
     // 这次工具调用是宝宝提的要求
     fromUserRequest: Boolean = false,
 ) {
@@ -420,7 +422,7 @@ fun BubbleAiMessageComposable(
                         content = message.content,
                         baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                         roleName = message.roleName,
-                        showRoleName = showNameOnly,
+                        showRoleName = showInlineRoleName,
                         fromUserRequest = fromUserRequest,
                     )
                 }

@@ -47,6 +47,7 @@ fun BubbleStyleChatMessage(
     // 同一次回复被拆成多条分段时，只有首条显示头像与角色名
     showAiHeader: Boolean = true,
     showAiName: Boolean = true,
+    showInlineRoleName: Boolean = false,
     showTail: Boolean = false,
     fromUserRequest: Boolean = false,
     showUserHeader: Boolean = true,
@@ -89,6 +90,7 @@ fun BubbleStyleChatMessage(
                 onAvatarLongPressMention = onRoleAvatarLongPress,
                 showHeader = showAiHeader,
                 showNameOnly = showAiName,
+                showInlineRoleName = showInlineRoleName,
                 showTail = showTail,
                 fromUserRequest = fromUserRequest,
             )

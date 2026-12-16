@@ -487,9 +487,23 @@ fun ChatArea(
                         message.content.trimStart().startsWith("<think", ignoreCase = true)
                 val isInlineRow = isToolStep || isThinkOnlyNow
                 val fromUserRequest = prevMessage?.sender == "user"
+                // 一组的第一条常常是思考/工具行（不带头像），头像要落在这一组的第一条正文上
+                var sawInlineBefore = false
+                var k = actualIndex - 1
+                while (k >= 0) {
+                    val prev = chatHistory[k]
+                    if (prev.sender != "ai" || !isSameDisplayGroup(prev, message)) break
+                    val prevInline =
+                        isToolStepMessage(prev.content) ||
+                            prev.content.trimStart().startsWith("<think", ignoreCase = true)
+                    if (!prevInline) break
+                    sawInlineBefore = true
+                    k--
+                }
+                val isFirstTextInGroup = !sawInlineBefore
                 val showAiAvatarHere =
                     if (showAvatarEveryMessage) !isInlineRow
-                    else isGroupStart && !isInlineRow
+                    else isFirstTextInGroup && !isInlineRow
 
                 // 同一轮里不再重复打时间：只有下一条隔了两分钟以上才显示
                 val showTimestampHere =
@@ -585,6 +599,8 @@ fun ChatArea(
                             isGroupStart = isGroupStart,
                             isGroupEnd = isGroupEnd,
                             showAiAvatar = showAiAvatarHere,
+                            showAiName = isFirstTextInGroup,
+                            showInlineRoleName = isGroupStart,
                         )
                     }
                 }
@@ -761,6 +777,8 @@ private fun MessageItem(
     isGroupStart: Boolean = true,
     isGroupEnd: Boolean = true,
     showAiAvatar: Boolean = true,
+    showAiName: Boolean = false,
+    showInlineRoleName: Boolean = false,
     showTail: Boolean = false,
     fromUserRequest: Boolean = false,
 ) {
@@ -880,7 +898,8 @@ private fun MessageItem(
                         index = index,
                         enableDialogs = enableDialogs,
                         showAiHeader = showAiAvatar,
-                        showAiName = isGroupStart,
+                        showAiName = showAiName,
+                        showInlineRoleName = showInlineRoleName,
                         showUserHeader = isGroupStart,
                         showTail = showTail,
                         fromUserRequest = fromUserRequest,
