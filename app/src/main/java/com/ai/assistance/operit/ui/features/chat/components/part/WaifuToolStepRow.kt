@@ -47,7 +47,8 @@ fun WaifuToolStepRow(
     baseTextColor: Color = Color(0xFF8C8C8C),
 ) {
     val info = remember(content) { parseToolStep(content) }
-    var expanded by remember(content) { mutableStateOf(false) }
+    // 工具执行完成后默认展开，看到参数和结果；执行中保持折叠；用户点一下仍可随时收起/展开
+    var expanded by remember(content) { mutableStateOf(!info.isRunning) }
     val arrowRotation by animateFloatAsState(
         targetValue = if (expanded) 0f else 180f,
         label = "toolStepArrow",

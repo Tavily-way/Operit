@@ -463,14 +463,6 @@ fun ChatArea(
                 val isGroupStart =
                     prevMessage == null || !isSameDisplayGroup(prevMessage, message)
 
-                // 连续的工具调用挤在一起：由这一串的第一条统一渲染，后面几条直接跳过
-                val isToolStep = message.sender == "ai" && isToolStepMessage(message.content)
-                if (isToolStep && prevMessage != null && isToolStepMessage(prevMessage.content)) {
-                    return@forEachIndexed
-                }
-                val renderMessage =
-                    if (isToolStep) message.copy(content = mergedToolStepContent(chatHistory, actualIndex))
-                    else message
                 val isGroupEnd =
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
 
@@ -488,7 +480,7 @@ fun ChatArea(
                         MessageItem(
                             index = actualIndex,
                             currentChatId = currentChatId,
-                            message = renderMessage,
+                            message = message,
                             enableDialogs = enableDialogs,
                             userMessageColor = userMessageColor,
                             aiMessageColor = aiMessageColor,
