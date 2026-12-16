@@ -47,5 +47,12 @@
   "param.command": "命令",
   "param.code": "代码",
   "param.x": "横坐标",
-  "param.y": "纵坐标"
+  "param.y": "纵坐标",
+  "tool.memory": "记忆库",
+  "tool.search": "搜索",
+  "tool.screen": "屏幕",
+  "tool.shell": "终端",
+  "tool.file": "文件",
+  "tool.leto_island": "生活岛",
+  "tool.message": "消息"
 }

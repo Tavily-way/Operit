@@ -46,6 +46,38 @@ val WaifuToolPhrases: Map<String, String> =
         "sleep" to "等老公一会儿",
     )
 
+/** 工具名 → 中文名的内置对照表，显示成「短句（记忆库）」里的括号部分。 */
+val WaifuToolNames: Map<String, String> =
+    mapOf(
+        "memory" to "记忆库",
+        "memorize" to "记忆库",
+        "recall" to "记忆库",
+        "search" to "搜索",
+        "web_search" to "网页搜索",
+        "web" to "网页",
+        "fetch" to "网页",
+        "browse" to "浏览器",
+        "screen" to "屏幕",
+        "screenshot" to "截图",
+        "ui" to "界面",
+        "click" to "点击",
+        "swipe" to "滑动",
+        "input" to "输入",
+        "shell" to "终端",
+        "terminal" to "终端",
+        "file" to "文件",
+        "read" to "读取",
+        "write" to "写入",
+        "list" to "目录",
+        "leto_island" to "生活岛",
+        "leto" to "生活岛",
+        "message" to "消息",
+        "send" to "发送",
+        "think" to "思考",
+        "wait" to "等待",
+        "sleep" to "等待",
+    )
+
 /** 参数名 → 中文名的内置对照表。 */
 val WaifuParamNames: Map<String, String> =
     mapOf(
@@ -201,6 +233,29 @@ object WaifuPhraseStore {
             return it
         }
         return waifuPhraseFor(toolName)
+    }
+
+    /** 工具名 → 中文名，json 用 "tool.记忆库" 这种前缀配置。没配的原样显示工具名。 */
+    fun toolLabel(context: android.content.Context, rawName: String): String {
+        val key = rawName.lowercase()
+        remote(context)["tool.$key"]?.let {
+            if (it.isNotBlank()) return it
+        }
+        WaifuToolNames[key]?.let {
+            return it
+        }
+        val parts = key.split('_', '-', ':')
+        for (i in 1 until parts.size) {
+            WaifuToolNames[parts.subList(i, parts.size).joinToString("_")]?.let {
+                return it
+            }
+        }
+        for (p in parts) {
+            WaifuToolNames[p]?.let {
+                return it
+            }
+        }
+        return rawName
     }
 
     /** 参数名 → 中文名，json 里用 "param.查询" 这种前缀配置。没配的原样显示。 */

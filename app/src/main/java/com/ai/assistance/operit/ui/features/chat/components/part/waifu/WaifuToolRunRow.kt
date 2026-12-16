@@ -239,7 +239,12 @@ private fun StepBlock(
                 fontSize = 11.sp,
             )
             Text(
-                text = if (primary.isBlank()) action else "$action：$primary",
+                text =
+                    buildString {
+                        append(action)
+                        if (primary.isNotBlank()) append("：").append(primary)
+                        append("（").append(WaifuPhraseStore.toolLabel(context, step.name)).append("）")
+                    },
                 color = if (step.isError) Color(0xFFE0A030) else subtleColor,
                 fontSize = 11.sp,
                 maxLines = if (expandedParams) 12 else 2,
