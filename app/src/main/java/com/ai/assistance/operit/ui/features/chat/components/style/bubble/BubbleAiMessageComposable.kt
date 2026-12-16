@@ -378,7 +378,10 @@ fun BubbleAiMessageComposable(
                         .alpha(alpha)
                         .offset(y = offsetY.dp)
             ) {
-                WaifuToolStepRow(content = message.content)
+                WaifuToolStepRow(
+                    content = message.content,
+                    baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                )
             }
         } else if (bubbleWideLayoutEnabled) {
         val headerVisible =

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 fun WaifuToolStepRow(
     content: String,
     modifier: Modifier = Modifier,
+    baseTextColor: Color = Color(0xFF8C8C8C),
 ) {
     val info = remember(content) { parseToolStep(content) }
     var expanded by remember(content) { mutableStateOf(false) }
@@ -51,8 +52,8 @@ fun WaifuToolStepRow(
         targetValue = if (expanded) 0f else 180f,
         label = "toolStepArrow",
     )
-    val baseColor = if (info.isError) Color(0xFFE57373) else Color(0xFFD8D8D8)
-    val textColor = baseColor.copy(alpha = if (info.isRunning) 0.45f else 0.62f)
+    val baseColor = if (info.isError) Color(0xFFD9534F) else baseTextColor
+    val textColor = baseColor.copy(alpha = if (info.isRunning) 0.45f else 0.85f)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -151,12 +152,25 @@ private data class ToolStepInfo(
 )
 
 private fun parseToolStep(content: String): ToolStepInfo {
-    val toolName =
-        Regex("""<tool\s+name="([^"]+)"""")
+    val quotedName =
+        Regex("""name\s*=\s*["']([^"']+)["']""")
             .find(content)
             ?.groupValues
             ?.getOrNull(1)
-            ?: "工具"
+    val tagName =
+        Regex("""<\s*([a-zA-Z_][\w:.-]*)""")
+            .find(content)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.takeIf { !it.equals("tool", true) && !it.equals("tool_result", true) }
+    // 兜底：实在解析不出名字时，用内容里的第一行可见文字，方便一眼看出是什么调用
+    val firstLineSnippet =
+        content
+            .lineSequence()
+            .map { it.replace(Regex("<[^>]*>"), "").trim() }
+            .firstOrNull { it.isNotEmpty() }
+            ?.take(20)
+    val toolName = quotedName ?: tagName ?: firstLineSnippet ?: "工具"
     val steps = Regex("""<tool\b""").findAll(content).count().coerceAtLeast(1)
 
     val hasResult = content.contains("<tool_result")
