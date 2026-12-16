@@ -70,6 +70,12 @@ class MessageCoordinationDelegate(
 ) {
     companion object {
         private const val TAG = "MessageCoordinationDelegate"
+
+        /** 模型自己决定整理上下文时写的隐藏标记，聊天和朗读里都看不到。 */
+        const val WAIFU_SUMMARY_MARKER = "<!--SUMMARY-->"
+
+        /** 兜底：上下文用到这个比例时无条件压一次，避免撑爆。 */
+        private const val SUMMARY_SAFETY_RATIO = 0.95
     }
 
     // 总结状态（使用 summarizeHistory 时）
@@ -675,8 +681,39 @@ class MessageCoordinationDelegate(
                 .coerceIn(0L, Int.MAX_VALUE.toLong())
                 .toInt()
 
-        // 自动总结已关闭：上下文不再自动压缩，改为用户在消息长按菜单里手动「插入总结」。
-        // tokenUsageThresholdForSend / maxTokensForSend 仍然计算，留给其他请求参数使用。
+        // 自动总结只在两种情况触发，都在后台静默进行：
+        // 1) 模型自己在回复里写了隐藏标记（它判断该整理了）；
+        // 2) 兜底：上下文用量到 95%，防止撑爆报错。
+        if (turnOptions.persistTurn && !isBackgroundSend && !isContinuation && !skipSummaryCheck) {
+            val currentMessages =
+                runBlocking { chatHistoryDelegate.getCurrentRuntimeChatHistorySnapshot() }
+            val currentTokens = tokenStatsDelegate.currentWindowSizeFlow.value
+            val modelAskedSummary =
+                currentMessages.lastOrNull { it.sender == "ai" }
+                    ?.content
+                    ?.contains(WAIFU_SUMMARY_MARKER) == true
+            val usageRatio =
+                if (maxTokensForSend > 0) {
+                    currentTokens.toDouble() / maxTokensForSend.toDouble()
+                } else {
+                    0.0
+                }
+            val safetyHit = usageRatio >= SUMMARY_SAFETY_RATIO
+            if ((modelAskedSummary || safetyHit) && currentMessages.isNotEmpty()) {
+                val snapshotMessages = currentMessages.toList()
+                val insertPosition = chatHistoryDelegate.findProperSummaryPosition(snapshotMessages)
+                launchAsyncSummaryForSend(
+                    snapshotMessages = snapshotMessages,
+                    beforeTimestamp = snapshotMessages.getOrNull(insertPosition - 1)?.timestamp,
+                    afterTimestamp = snapshotMessages.getOrNull(insertPosition)?.timestamp,
+                    originalChatId = chatId,
+                    roleCardId = roleCardId,
+                    chatModelConfigIdOverride = resolvedChatModelConfigIdOverride,
+                    chatModelIndexOverride = resolvedChatModelIndexOverride,
+                    memorySpaceIdOverride = resolvedMemorySpaceIdOverride,
+                )
+            }
+        }
 
         val proxySenderName = proxySenderNameOverride?.takeIf { it.isNotBlank() }
 

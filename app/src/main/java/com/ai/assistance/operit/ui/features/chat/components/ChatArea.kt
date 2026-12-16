@@ -479,6 +479,13 @@ fun ChatArea(
                 val isGroupEnd =
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
 
+                val displayMessage =
+                    if (message.sender == "ai" && message.content.contains("<!--SUMMARY-->")) {
+                        message.copy(content = message.content.replace("<!--SUMMARY-->", "").trimEnd())
+                    } else {
+                        message
+                    }
+
                 key(message.timestamp, timestampKeyOccurrence) {
                     Box(
                         modifier =
