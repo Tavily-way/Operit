@@ -609,7 +609,7 @@ fun PackageManagerScreen(
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Share,
+                            imageVector = Icons.Default.Check,
                             contentDescription = "复制工具清单",
                         )
                     }
