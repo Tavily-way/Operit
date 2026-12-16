@@ -313,22 +313,27 @@ fun BubbleAiMessageComposable(
                         .offset(y = offsetY.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                if (!aiAvatarUri.isNullOrEmpty()) {
-                    Image(
-                        painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
-                        contentDescription = "AI Avatar",
-                        modifier = thinkAvatarModifier,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    )
+                if (showHeader) {
+                    if (!aiAvatarUri.isNullOrEmpty()) {
+                        Image(
+                            painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
+                            contentDescription = "AI Avatar",
+                            modifier = thinkAvatarModifier,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Assistant,
+                            contentDescription = "AI Avatar",
+                            modifier = thinkAvatarModifier,
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                 } else {
-                    Icon(
-                        imageVector = Icons.Default.Assistant,
-                        contentDescription = "AI Avatar",
-                        modifier = thinkAvatarModifier,
-                        tint = MaterialTheme.colorScheme.secondary,
-                    )
+                    // 同一轮里后续的心声不再重复头像，只缩进到正文起点
+                    Spacer(modifier = Modifier.width(40.dp))
                 }
-                Spacer(modifier = Modifier.width(8.dp))
                 Box(modifier = Modifier.weight(1f, fill = false)) {
                     key(message.timestamp) {
                         val stream = rememberRevisableTextStream(message.contentStream)
@@ -382,9 +387,21 @@ fun BubbleAiMessageComposable(
                         Modifier
                             .fillMaxWidth()
                             .clip(toolBubbleShape)
-                            .background(Color(0xE6262628))
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .background(Color(0xF02C2C31))
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
+                    // 工具名用的是主题 primary 色，深色气泡里必须换成浅色，否则看不见
+                    MaterialTheme(
+                        colorScheme =
+                            MaterialTheme.colorScheme.copy(
+                                primary = Color(0xFF9FC3FF),
+                                secondary = Color(0xFF9FC3FF),
+                                onSurface = Color(0xFFEDEDED),
+                                onSurfaceVariant = Color(0xFFC9C9C9),
+                                surface = Color(0xFF2C2C31),
+                                surfaceVariant = Color(0xFF3A3A41),
+                            )
+                    ) {
                     key(message.timestamp) {
                         val stream = rememberRevisableTextStream(message.contentStream)
                         if (stream != null) {
@@ -411,6 +428,7 @@ fun BubbleAiMessageComposable(
                                 state = rendererState,
                             )
                         }
+                    }
                     }
                 }
             }
