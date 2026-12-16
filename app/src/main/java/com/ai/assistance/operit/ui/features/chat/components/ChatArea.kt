@@ -462,6 +462,15 @@ fun ChatArea(
                 val nextMessage = chatHistory.getOrNull(actualIndex + 1)
                 val isGroupStart =
                     prevMessage == null || !isSameDisplayGroup(prevMessage, message)
+
+                // 连续的工具调用挤在一起：由这一串的第一条统一渲染，后面几条直接跳过
+                val isToolStep = message.sender == "ai" && isToolStepMessage(message.content)
+                if (isToolStep && prevMessage != null && isToolStepMessage(prevMessage.content)) {
+                    return@forEachIndexed
+                }
+                val renderMessage =
+                    if (isToolStep) message.copy(content = mergedToolStepContent(chatHistory, actualIndex))
+                    else message
                 val isGroupEnd =
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
 
@@ -479,7 +488,7 @@ fun ChatArea(
                         MessageItem(
                             index = actualIndex,
                             currentChatId = currentChatId,
-                            message = message,
+                            message = renderMessage,
                             enableDialogs = enableDialogs,
                             userMessageColor = userMessageColor,
                             aiMessageColor = aiMessageColor,
@@ -1677,6 +1686,26 @@ private fun LoadingDotsIndicator(textColor: Color) {
  * 普通单条回复的 sentAt 各不相同。据此把连续分段折叠成一个显示组：
  * 组内只在首条显示头像与角色名，只在组末显示时间与统计信息。
  */
+/** waifu 模式下工具调用分段：内容以 <tool 开头。 */
+private fun isToolStepMessage(content: String): Boolean {
+    val trimmed = content.trimStart()
+    return trimmed.startsWith("<tool", ignoreCase = true) && trimmed.length > 5
+}
+
+/** 把从 index 开始的一串连续工具调用拼成一段内容，交给同一个工具行展示。 */
+private fun mergedToolStepContent(messages: List<ChatMessage>, index: Int): String {
+    val builder = StringBuilder()
+    var i = index
+    while (i < messages.size) {
+        val candidate = messages[i]
+        if (candidate.sender != "ai" || !isToolStepMessage(candidate.content)) break
+        if (builder.isNotEmpty()) builder.append('\n')
+        builder.append(candidate.content)
+        i++
+    }
+    return builder.toString()
+}
+
 private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boolean {
     if (previous.sender != "ai" || current.sender != "ai") return false
     if (previous.roleName != current.roleName) return false

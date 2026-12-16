@@ -314,7 +314,8 @@ fun BubbleAiMessageComposable(
                         .offset(y = offsetY.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                if (showHeader) {
+                // 正文气泡：每条都带自己的头像
+                if (showHeader || !isToolStepMessage) {
                     if (!aiAvatarUri.isNullOrEmpty()) {
                         Image(
                             painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),

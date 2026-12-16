@@ -119,6 +119,17 @@ fun WaifuToolStepRow(
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 2.dp, bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                if (info.toolNames.size > 1) {
+                    info.toolNames.forEachIndexed { i, name ->
+                        Text(
+                            text = "${i + 1}. $name",
+                            color = baseColor.copy(alpha = 0.55f),
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 if (info.params.isNotBlank()) {
                     Text(
                         text = "参数 " + info.params,
@@ -149,6 +160,7 @@ private data class ToolStepInfo(
     val isRunning: Boolean,
     val params: String,
     val result: String,
+    val toolNames: List<String>,
 )
 
 private fun parseToolStep(content: String): ToolStepInfo {
@@ -171,7 +183,13 @@ private fun parseToolStep(content: String): ToolStepInfo {
             .firstOrNull { it.isNotEmpty() }
             ?.take(20)
     val toolName = quotedName ?: tagName ?: firstLineSnippet ?: "工具"
-    val steps = Regex("""<tool\b""").findAll(content).count().coerceAtLeast(1)
+    val toolNames =
+        Regex("""<tool\b[^>]*name\s*=\s*["']([^"']+)["']""")
+            .findAll(content)
+            .map { it.groupValues[1] }
+            .toList()
+    val steps =
+        maxOf(Regex("""<tool\b""").findAll(content).count(), toolNames.size).coerceAtLeast(1)
 
     val hasResult = content.contains("<tool_result")
     val resultBlock =
@@ -221,5 +239,6 @@ private fun parseToolStep(content: String): ToolStepInfo {
         isRunning = isRunning,
         params = params,
         result = resultBlock.take(240),
+        toolNames = toolNames,
     )
 }
