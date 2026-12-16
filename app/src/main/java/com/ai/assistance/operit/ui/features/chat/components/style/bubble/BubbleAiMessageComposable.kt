@@ -37,6 +37,7 @@ import com.ai.assistance.operit.ui.features.chat.components.rememberRevisableTex
 import com.ai.assistance.operit.ui.features.chat.components.part.CustomXmlRenderer
 import com.ai.assistance.operit.ui.features.chat.components.part.ThinkToolsXmlNodeGrouper
 import com.ai.assistance.operit.ui.features.chat.components.part.WaifuToolStepRow
+import com.ai.assistance.operit.ui.features.chat.components.part.waifu.WaifuToolRunRow
 import com.ai.assistance.operit.ui.features.chat.components.LinkPreviewDialog
 import com.ai.assistance.operit.util.markdown.toCharStream
 import com.ai.assistance.operit.data.preferences.UserPreferencesManager
@@ -405,7 +406,7 @@ fun BubbleAiMessageComposable(
                     Spacer(modifier = Modifier.width(40.dp))
                 }
                 Box(modifier = Modifier.weight(1f, fill = false)) {
-                    WaifuToolStepRow(
+                    WaifuToolRunRow(
                         content = message.content,
                         baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                     )
