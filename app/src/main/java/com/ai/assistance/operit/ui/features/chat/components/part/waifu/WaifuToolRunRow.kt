@@ -42,20 +42,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
  * 工具调用的一行式状态：
- * - 运行中：一行「转圈图标 + 当前动作短句」，切换动作时文字上移淡出、下移淡入（200ms），不新增行；
- * - 全部结束：收成「已完成 N 步」，图标变蓝紫渐变勾，点击展开每一步的名称/参数/返回；
- * - 失败：黄色 ⚠ + 「动作执行失败」，停在原地不消失。
+ * - 运行中：一行「呼吸点 + 当前动作短句」；
+ * - 全部结束：收成「搞定，N 步」，点击展开看每一步的人话描述；
+ * - 展开区默认只显示人话：动作短句 + 参数（中文名：内容），原始 XML 藏在「查看原始数据」里；
+ * - 失败：黄色 ⚠ + 一句人话原因。
  *
- * 只做显示，不参与任何工具执行逻辑。
+ * 只做显示，不参与工具执行。
  */
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
@@ -71,10 +72,9 @@ fun WaifuToolRunRow(
     var expanded by remember(content) { mutableStateOf(false) }
 
     val textColor = baseTextColor.copy(alpha = 0.85f)
-    val subtleColor = baseTextColor.copy(alpha = 0.5f)
+    val subtleColor = baseTextColor.copy(alpha = 0.55f)
 
     if (runningStep != null) {
-        // 运行中：一行动态状态，不展开、不堆叠
         Row(
             modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -91,7 +91,8 @@ fun WaifuToolRunRow(
                 transitionSpec = {
                     (slideInVertically(animationSpec = tween(200)) { it / 2 } + fadeIn(tween(200)))
                         .togetherWith(
-                            slideOutVertically(animationSpec = tween(200)) { -it / 2 } + fadeOut(tween(200))
+                            slideOutVertically(animationSpec = tween(200)) { -it / 2 } +
+                                fadeOut(tween(200))
                         )
                 },
                 label = "waifuLiveStatus",
@@ -161,48 +162,127 @@ fun WaifuToolRunRow(
         }
 
         if (expanded) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 4.dp, top = 2.dp, bottom = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                steps.forEachIndexed { index, step ->
-                    Column {
-                        Text(
-                            text = "${index + 1}. ${step.name}" + if (step.isError) "（失败）" else "",
-                            color = if (step.isError) Color(0xFFE0A030) else subtleColor,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (step.params.isNotBlank()) {
-                            Text(
-                                text = "参数 " + step.params,
-                                color = subtleColor.copy(alpha = 0.42f),
-                                fontSize = 10.sp,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (step.result.isNotBlank()) {
-                            Text(
-                                text = "返回 " + step.result,
-                                color = subtleColor.copy(alpha = 0.42f),
-                                fontSize = 10.sp,
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
+            StepList(steps = steps, context = context, subtleColor = subtleColor)
         }
     }
 }
 
-/** 运行中的呼吸点。 */
+@Composable
+private fun StepList(
+    steps: List<WaifuStep>,
+    context: android.content.Context,
+    subtleColor: Color,
+) {
+    var showRawAll by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 2.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        steps.forEachIndexed { index, step ->
+            StepBlock(
+                index = index,
+                total = steps.size,
+                step = step,
+                context = context,
+                subtleColor = subtleColor,
+                showRaw = showRawAll,
+            )
+        }
+        if (!showRawAll) {
+            Text(
+                text = "查看原始数据",
+                color = subtleColor.copy(alpha = 0.45f),
+                fontSize = 10.sp,
+                modifier =
+                    Modifier
+                        .clickable { showRawAll = true }
+                        .padding(top = 2.dp, bottom = 2.dp),
+            )
+        } else {
+            Text(
+                text = "收起原始数据",
+                color = subtleColor.copy(alpha = 0.45f),
+                fontSize = 10.sp,
+                modifier =
+                    Modifier
+                        .clickable { showRawAll = false }
+                        .padding(top = 2.dp, bottom = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepBlock(
+    index: Int,
+    total: Int,
+    step: WaifuStep,
+    context: android.content.Context,
+    subtleColor: Color,
+    showRaw: Boolean,
+) {
+    var expandedParams by remember(step.raw) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // 第一行：这一步在做什么 + 主要对象
+        val action =
+            WaifuPhraseStore.resolveDone(
+                context = context,
+                toolName = step.name,
+                declared = step.doneText,
+                steps = 1,
+            )
+        val primary = step.params.firstOrNull()?.second.orEmpty()
+        Row {
+            Text(
+                text = if (total > 1) "${index + 1}. " else "",
+                color = subtleColor.copy(alpha = 0.5f),
+                fontSize = 11.sp,
+            )
+            Text(
+                text = if (primary.isBlank()) action else "$action：$primary",
+                color = if (step.isError) Color(0xFFE0A030) else subtleColor,
+                fontSize = 11.sp,
+                maxLines = if (expandedParams) 12 else 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable { expandedParams = !expandedParams },
+            )
+        }
+        // 参数：名称：内容，一行一项
+        step.params.drop(1).forEach { (rawName, value) ->
+            Text(
+                text = "${WaifuPhraseStore.paramLabel(context, rawName)}：$value",
+                color = subtleColor.copy(alpha = 0.42f),
+                fontSize = 10.sp,
+                maxLines = if (expandedParams) 12 else 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable { expandedParams = !expandedParams },
+            )
+        }
+        // 结果：成功只说完成，失败说原因
+        if (step.isError) {
+            val reason = step.result.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+            Text(
+                text = if (reason.isBlank()) "这一步没成，老公再试试" else reason,
+                color = Color(0xFFE0A030),
+                fontSize = 10.sp,
+                maxLines = if (expandedParams) 8 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else if (step.result.isNotBlank()) {
+            Text(text = "完成", color = subtleColor.copy(alpha = 0.42f), fontSize = 10.sp)
+        }
+        if (showRaw) {
+            Text(
+                text = step.raw,
+                color = subtleColor.copy(alpha = 0.35f),
+                fontSize = 9.sp,
+                maxLines = 20,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Composable
 private fun PulsingStatusIcon(color: Color) {
     val transition = rememberInfiniteTransition(label = "waifuPulse")
@@ -223,13 +303,10 @@ private fun PulsingStatusIcon(color: Color) {
                 .size(9.dp)
                 .alpha(alpha)
                 .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(listOf(Color(0xFF8E8CFF), Color(0xFF54C6F7)))
-                ),
+                .background(Brush.linearGradient(listOf(Color(0xFF8E8CFF), Color(0xFF54C6F7)))),
     )
 }
 
-/** 完成后的蓝紫渐变勾。 */
 @Composable
 private fun GradientCheckDot() {
     Box(
@@ -251,25 +328,47 @@ private fun GradientCheckDot() {
 
 private data class WaifuStep(
     val name: String,
-    val params: String,
+    val params: List<Pair<String, String>>,
     val result: String,
     val isError: Boolean,
     val isRunning: Boolean,
     val statusText: String = "",
     val doneText: String = "",
+    val raw: String = "",
 )
 
-/** 把一段（可能含多个）工具调用内容拆成步骤列表。 */
+/** 把常见的 HTML 转义还原成正常符号。 */
+internal fun unescapeHtml(input: String): String =
+    input
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+
 private fun parseWaifuSteps(content: String): List<WaifuStep> {
     val chunks = content.split(Regex("""(?=<\s*tool\b)""")).filter { it.isNotBlank() }
     if (chunks.isEmpty()) {
-        return listOf(WaifuStep(name = "工具", params = "", result = "", isError = true, isRunning = false))
+        return listOf(
+            WaifuStep(
+                name = "工具",
+                params = emptyList(),
+                result = "",
+                isError = true,
+                isRunning = false,
+                raw = content,
+            )
+        )
     }
     val steps = mutableListOf<WaifuStep>()
     for (chunk in chunks) {
         if (chunk.trimStart().startsWith("<tool_result")) {
-            // 结果块：挂到上一步
-            val result = chunk.substringAfter('>', "").substringBefore("</tool_result").trim().take(240)
+            val result =
+                unescapeHtml(
+                    chunk.substringAfter('>', "").substringBefore("</tool_result").trim().take(400)
+                )
             val error = chunk.contains("error", ignoreCase = true) || chunk.contains("\"success\":false")
             val last = steps.lastOrNull()
             if (last != null) {
@@ -291,12 +390,11 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
         val params =
             Regex("""<param\s+name="([^"]+)"[^>]*>([\s\S]*?)</param>""")
                 .findAll(chunk)
-                .map { "${it.groupValues[1]}=${it.groupValues[2].trim()}" }
-                .joinToString("，")
-                .take(180)
+                .map { it.groupValues[1] to unescapeHtml(it.groupValues[2].trim()).take(400) }
+                .toList()
         val inlineResult =
             Regex("""<tool_result[^>]*>([\s\S]*?)</tool_result>""")
-                .find(chunk)?.groupValues?.getOrNull(1)?.trim()?.take(240)
+                .find(chunk)?.groupValues?.getOrNull(1)?.trim()?.take(400)
                 .orEmpty()
         val hasResult = chunk.contains("<tool_result")
         val error =
@@ -311,11 +409,12 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
             WaifuStep(
                 name = name,
                 params = params,
-                result = inlineResult,
+                result = unescapeHtml(inlineResult),
                 isError = error,
                 isRunning = !hasResult,
                 statusText = statusText,
                 doneText = doneText,
+                raw = unescapeHtml(chunk.trim()).take(4000),
             )
         )
     }

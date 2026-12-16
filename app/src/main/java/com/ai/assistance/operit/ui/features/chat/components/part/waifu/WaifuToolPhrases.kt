@@ -46,6 +46,41 @@ val WaifuToolPhrases: Map<String, String> =
         "sleep" to "等老公一会儿",
     )
 
+/** 参数名 → 中文名的内置对照表。 */
+val WaifuParamNames: Map<String, String> =
+    mapOf(
+        "query" to "查询",
+        "q" to "查询",
+        "keyword" to "关键词",
+        "limit" to "数量",
+        "count" to "数量",
+        "num" to "数量",
+        "content" to "内容",
+        "text" to "内容",
+        "reason" to "原因",
+        "why" to "原因",
+        "next_wake_time" to "下次唤醒",
+        "wake_time" to "下次唤醒",
+        "time" to "时间",
+        "date" to "日期",
+        "path" to "路径",
+        "file" to "文件",
+        "url" to "网址",
+        "name" to "名称",
+        "id" to "编号",
+        "title" to "标题",
+        "message" to "消息",
+        "to" to "收件人",
+        "page" to "页码",
+        "command" to "命令",
+        "cmd" to "命令",
+        "code" to "代码",
+        "x" to "横坐标",
+        "y" to "纵坐标",
+        "key" to "键",
+        "value" to "值",
+    )
+
 /** 思考中的状态文案。 */
 const val WAIFU_STATUS_THINKING = "老公在听"
 
@@ -166,6 +201,15 @@ object WaifuPhraseStore {
             return it
         }
         return waifuPhraseFor(toolName)
+    }
+
+    /** 参数名 → 中文名，json 里用 "param.查询" 这种前缀配置。没配的原样显示。 */
+    fun paramLabel(context: android.content.Context, rawName: String): String {
+        val extra = remote(context)
+        extra["param." + rawName.lowercase()]?.let {
+            if (it.isNotBlank()) return it
+        }
+        return WaifuParamNames[rawName.lowercase()] ?: rawName
     }
 
     /** 完成后的汇总文案：插件声明 > 远程 json 里的 done_<工具名> > 默认「已完成 N 步」。 */
