@@ -264,7 +264,7 @@ fun waifuPlainPhrase(rawName: String, done: Boolean = false): String? {
         return if (noun != null) text.replace("{n}", noun) else text.replace("{n}", "它")
     }
     if (noun != null) {
-        return if (done) "$noun看过了" else "看看$noun"
+        return if (done) "${noun}看过了" else "看看$noun"
     }
     return null
 }
@@ -277,9 +277,9 @@ fun waifuToolMeaning(rawName: String): String {
         parts.firstNotNullOfOrNull { WaifuNounMap[it] }
             ?: parts.firstNotNullOfOrNull { WaifuToolNames[it] }
     return when {
-        verb != null && noun != null -> "就是$verb$noun用的"
-        noun != null -> "跟$noun有关的操作"
-        verb != null -> "用来$verb东西的"
+        verb != null && noun != null -> "就是${verb}${noun}用的"
+        noun != null -> "跟${noun}有关的操作"
+        verb != null -> "用来${verb}东西的"
         else -> "这个工具没登记用途，点开看原始数据"
     }
 }
