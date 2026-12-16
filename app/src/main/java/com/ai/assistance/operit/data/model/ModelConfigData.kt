@@ -63,7 +63,7 @@ object ModelConfigDefaults {
         const val DEFAULT_ENABLE_MAX_CONTEXT_MODE = false
         const val DEFAULT_ENABLE_TOOL_CALL = true
         const val DEFAULT_SUMMARY_TOKEN_THRESHOLD = 0.85f
-        const val DEFAULT_ENABLE_SUMMARY = true
+        const val DEFAULT_ENABLE_SUMMARY = false
         const val DEFAULT_ENABLE_SUMMARY_BY_MESSAGE_COUNT = false
         const val DEFAULT_SUMMARY_MESSAGE_COUNT_THRESHOLD = 40
 }
