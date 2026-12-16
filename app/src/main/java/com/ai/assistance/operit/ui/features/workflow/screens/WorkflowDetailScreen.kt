@@ -130,6 +130,7 @@ fun WorkflowDetailScreen(
     var showExecutionLogDialog by remember { mutableStateOf(false) }
     var showExecutionLogsForNodeId by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val keepAliveContext = LocalContext.current
 
     LaunchedEffect(workflowId) {
         viewModel.loadWorkflow(workflowId)
@@ -263,6 +264,45 @@ fun WorkflowDetailScreen(
                     Column(
                         modifier = Modifier.fillMaxSize()
                     ) {
+                        // 常驻实时运行：前台服务一直挂着，跑完立刻再跑一次，绕开 WorkManager 的 15 分钟
+                        var keepAliveOn by remember(workflow.id) {
+                            mutableStateOf(
+                                com.ai.assistance.operit.core.workflow.WorkflowKeepAliveService
+                                    .targetWorkflowId(keepAliveContext) == workflow.id
+                            )
+                        }
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, top = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "常驻实时运行",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                Text(
+                                    text = "前台服务一直挂着，跑完立刻再跑下一轮，不受 15 分钟限制",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                )
+                            }
+                            Switch(
+                                checked = keepAliveOn,
+                                onCheckedChange = { on ->
+                                    keepAliveOn = on
+                                    if (on) {
+                                        com.ai.assistance.operit.core.workflow.WorkflowKeepAliveService
+                                            .start(keepAliveContext, workflow.id)
+                                    } else {
+                                        com.ai.assistance.operit.core.workflow.WorkflowKeepAliveService
+                                            .stop(keepAliveContext)
+                                    }
+                                },
+                            )
+                        }
                         // 网格画布
                         if (workflow.nodes.isEmpty()) {
                             Card(

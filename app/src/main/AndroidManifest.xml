@@ -326,6 +326,12 @@
             android:foregroundServiceType="dataSync" />
 
         <service
+            android:name=".core.workflow.WorkflowKeepAliveService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name=".core.tools.system.ScreenCaptureService"
             android:enabled="true"
             android:exported="false"

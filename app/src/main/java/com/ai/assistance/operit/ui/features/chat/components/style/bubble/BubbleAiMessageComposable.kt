@@ -321,7 +321,7 @@ fun BubbleAiMessageComposable(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 10.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
+                        .padding(start = 4.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp),
@@ -343,10 +343,10 @@ fun BubbleAiMessageComposable(
                             tint = MaterialTheme.colorScheme.secondary,
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                 } else {
                     // 同一轮里后续的心声不再重复头像，只缩进到正文起点
-                    Spacer(modifier = Modifier.width(40.dp))
+                    Spacer(modifier = Modifier.width(44.dp))
                 }
                 Box(modifier = Modifier.weight(1f, fill = false)) {
                     key(message.timestamp) {
@@ -386,7 +386,7 @@ fun BubbleAiMessageComposable(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 10.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
+                        .padding(start = 4.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp),
@@ -413,9 +413,9 @@ fun BubbleAiMessageComposable(
                             tint = MaterialTheme.colorScheme.secondary,
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                 } else {
-                    Spacer(modifier = Modifier.width(40.dp))
+                    Spacer(modifier = Modifier.width(44.dp))
                 }
                 Box(modifier = Modifier.weight(1f, fill = false)) {
                     WaifuToolRunRow(
@@ -447,7 +447,7 @@ fun BubbleAiMessageComposable(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
+                    .padding(start = 4.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
         ) {
             if (headerVisible && showNameOnly && (roleNameText.isNotEmpty() || metadataText.isNotEmpty())) {
                 Column(modifier = Modifier.padding(start = if (bubbleShowAvatar) 40.dp else 0.dp)) {
@@ -481,7 +481,7 @@ fun BubbleAiMessageComposable(
             ) {
             if (bubbleShowAvatar) {
                 if (!showHeader) {
-                    Spacer(modifier = Modifier.width(40.dp))
+                    Spacer(modifier = Modifier.width(44.dp))
                 } else {
                 Box(modifier = avatarModifier) {
                     if (!aiAvatarUri.isNullOrEmpty()) {
@@ -500,7 +500,7 @@ fun BubbleAiMessageComposable(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 }
             }
 

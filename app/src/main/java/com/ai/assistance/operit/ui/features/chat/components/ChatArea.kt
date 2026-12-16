@@ -1620,7 +1620,7 @@ private fun MessageFooterBar(
     val statsTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f)
 
     Column(
-        modifier = Modifier.padding(start = 50.dp, top = 2.dp),
+        modifier = Modifier.padding(start = 48.dp, top = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (message.variantCount > 1) {

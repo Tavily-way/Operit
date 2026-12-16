@@ -528,9 +528,9 @@ fun BubbleUserMessageComposable(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .padding(
-                        start = 32.dp,
+                        start = 34.dp,
                         // 不显示头像的续条也留出头像列宽度，保证右侧气泡边缘对齐
-                        end = if (shouldShowAvatar) 0.dp else 40.dp
+                        end = if (shouldShowAvatar) 0.dp else 44.dp
                     ),
                 horizontalAlignment = Alignment.End
             ) {
