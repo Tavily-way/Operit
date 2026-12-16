@@ -321,7 +321,7 @@ fun BubbleAiMessageComposable(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
+                        .padding(start = 10.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp),
@@ -386,7 +386,7 @@ fun BubbleAiMessageComposable(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp)
+                        .padding(start = 10.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp),
@@ -447,7 +447,7 @@ fun BubbleAiMessageComposable(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
         ) {
             if (headerVisible && showNameOnly && (roleNameText.isNotEmpty() || metadataText.isNotEmpty())) {
                 Column(modifier = Modifier.padding(start = if (bubbleShowAvatar) 40.dp else 0.dp)) {
@@ -541,8 +541,8 @@ fun BubbleAiMessageComposable(
                     // 内联消息（心声/工具步骤）不套气泡，内边距压到最小
                     val widePadStart = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingLeft.dp
                     val widePadEnd = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingRight.dp
-                    val widePadTop = if (isInlineOnlyMessage) 2.dp else 4.dp
-                    val widePadBottom = if (isInlineOnlyMessage) 2.dp else 4.dp
+                    val widePadTop = if (isInlineOnlyMessage) 1.dp else 2.dp
+                    val widePadBottom = if (isInlineOnlyMessage) 1.dp else 2.dp
                     val renderContent: @Composable () -> Unit = {
                         key(message.timestamp) {
                             val stream = rememberRevisableTextStream(message.contentStream)

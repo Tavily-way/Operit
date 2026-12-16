@@ -416,7 +416,7 @@ fun BubbleUserMessageComposable(
                 val bubbleModifier =
                     Modifier
                         .widthIn(max = if (isHiddenPlaceholder) minOf(maxBubbleWidth, 320.dp) else maxBubbleWidth)
-                        .defaultMinSize(minHeight = 44.dp)
+                        .defaultMinSize(minHeight = 34.dp)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -430,9 +430,9 @@ fun BubbleUserMessageComposable(
                             contentPadding =
                                 PaddingValues(
                                     start = bubbleContentPaddingLeft.dp,
-                                    top = if (isHiddenPlaceholder) 0.dp else 6.dp,
+                                    top = if (isHiddenPlaceholder) 0.dp else 4.dp,
                                     end = bubbleContentPaddingRight.dp,
-                                    bottom = if (isHiddenPlaceholder) 0.dp else 6.dp,
+                                    bottom = if (isHiddenPlaceholder) 0.dp else 4.dp,
                                 ),
                         ) {
                             if (isHiddenPlaceholder) {
@@ -505,9 +505,9 @@ fun BubbleUserMessageComposable(
                                     modifier =
                                         Modifier.padding(
                                             start = bubbleContentPaddingLeft.dp,
-                                            top = 6.dp,
+                                            top = 4.dp,
                                             end = bubbleContentPaddingRight.dp,
-                                            bottom = 6.dp,
+                                            bottom = 4.dp,
                                         ),
                                     color = effectiveTextColor,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -544,7 +544,7 @@ fun BubbleUserMessageComposable(
                                 text = userName,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isProxySender) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 4.dp, end = 4.dp)
+                                modifier = Modifier.padding(bottom = 3.dp, end = 4.dp)
                             )
                         }
                     }
@@ -571,7 +571,7 @@ fun BubbleUserMessageComposable(
                     val bubbleModifier =
                         Modifier
                             .widthIn(max = if (isHiddenPlaceholder) minOf(maxBubbleWidth, 320.dp) else maxBubbleWidth)
-                            .defaultMinSize(minHeight = 44.dp)
+                            .defaultMinSize(minHeight = 34.dp)
 
                     if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(
@@ -581,9 +581,9 @@ fun BubbleUserMessageComposable(
                             contentPadding =
                                 PaddingValues(
                                     start = bubbleContentPaddingLeft.dp,
-                                    top = if (isHiddenPlaceholder) 0.dp else 6.dp,
+                                    top = if (isHiddenPlaceholder) 0.dp else 4.dp,
                                     end = bubbleContentPaddingRight.dp,
-                                    bottom = if (isHiddenPlaceholder) 0.dp else 6.dp,
+                                    bottom = if (isHiddenPlaceholder) 0.dp else 4.dp,
                                 ),
                         ) {
                             if (isHiddenPlaceholder) {
@@ -656,9 +656,9 @@ fun BubbleUserMessageComposable(
                                     modifier =
                                         Modifier.padding(
                                             start = bubbleContentPaddingLeft.dp,
-                                            top = 6.dp,
+                                            top = 4.dp,
                                             end = bubbleContentPaddingRight.dp,
-                                            bottom = 6.dp,
+                                            bottom = 4.dp,
                                         ),
                                     color = effectiveTextColor,
                                     style = MaterialTheme.typography.bodyMedium

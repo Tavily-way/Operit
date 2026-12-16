@@ -168,6 +168,16 @@ private val WaifuNounMap: Map<String, String> =
         "reminder" to "提醒", "todo" to "待办", "task" to "任务", "record" to "录音",
         "voice" to "语音", "permission" to "权限", "notification" to "通知",
         "life" to "生活岛", "island" to "生活岛", "burger" to "汉堡店", "story" to "故事",
+        "status" to "状态", "state" to "状态", "info" to "信息", "name" to "名称",
+        "text" to "文本", "content" to "内容", "list" to "列表", "count" to "数量",
+        "key" to "密钥", "token" to "令牌", "user" to "用户", "group" to "群聊",
+        "room" to "房间", "server" to "服务器", "api" to "接口", "request" to "请求",
+        "response" to "回应", "type" to "类型", "mode" to "模式", "tag" to "标签",
+        "value" to "值", "item" to "条目", "entry" to "条目", "record" to "记录",
+        "history" to "历史", "session" to "会话", "account" to "账号", "email" to "邮件",
+        "mail" to "邮件", "sms" to "短信", "phone" to "电话", "camera" to "相机",
+        "audio" to "音频", "sound" to "声音", "light" to "灯", "night" to "夜间",
+        "hour" to "小时", "minute" to "分钟", "week" to "星期", "month" to "月份",
     )
 
 private fun nameParts(rawName: String): List<String> =
@@ -255,9 +265,14 @@ fun waifuPlainPhrase(rawName: String, done: Boolean = false): String? {
     val parts = nameParts(rawName)
     if (parts.isEmpty()) return null
     val token = parts.firstOrNull { WaifuVerbTemplates.containsKey(it) }
+    // 名词拼起来更自然：device_status → 设备状态
     val noun =
-        parts.firstNotNullOfOrNull { WaifuNounMap[it] }
-            ?: parts.firstNotNullOfOrNull { WaifuToolNames[it] }
+        parts
+            .mapNotNull { WaifuNounMap[it] ?: WaifuToolNames[it] }
+            .distinct()
+            .take(2)
+            .joinToString("")
+            .ifBlank { parts.firstNotNullOfOrNull { WaifuToolNames[it] } }
     val template = token?.let { WaifuVerbTemplates[it] }
     if (template != null) {
         val text = if (done) template.second else template.first
@@ -452,9 +467,11 @@ object WaifuPhraseStore {
                 return it
             }
         }
-        val shown = targetKey.ifBlank { toolName }.substringAfterLast(':').trim()
-        val fallback = if (shown.isBlank()) "用了工具" else "用了 $shown"
-        return fallback
+        // 兜底：先把工具名按动词+名词拼成中文，拼不出来就连英文都不露
+        waifuPlainPhrase(targetKey.ifBlank { toolName }, done)?.let {
+            if (it.isNotBlank()) return it
+        }
+        return if (done) "弄好了" else "忙点小事"
     }
 
     /** 工具名 → 中文名，json 用 "tool.记忆库" 这种前缀配置。没配的原样显示工具名。 */
@@ -478,9 +495,8 @@ object WaifuPhraseStore {
                 return it
             }
         }
-        // 兜底：不要再硬翻成「应用包 / 某个工具」，直接报工具名本身
-        val short = rawName.substringAfterLast(':').substringAfterLast('.')
-        return short.ifBlank { "工具" }
+        // 兜底：只给中文，给不出就返回空，由调用方用「干点什么」兜住，绝不吐英文名
+        return ""
     }
 
     /** 参数名 → 中文名，json 里用 "param.查询" 这种前缀配置。没配的原样显示。 */

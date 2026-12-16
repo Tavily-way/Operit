@@ -101,7 +101,13 @@ fun WaifuToolRunRow(
                         if (fromUserRequest) {
                             "听老婆的，" + plain + "^^"
                         } else {
-                            "$plain · " + WaifuPhraseStore.toolLabel(context, runningStep.name)
+                            waifuZhLine(
+                                plain,
+                                WaifuPhraseStore.toolLabel(
+                                    context,
+                                    runningStep.target.ifBlank { runningStep.name },
+                                ),
+                            )
                         }
                     },
                 transitionSpec = {
@@ -170,6 +176,7 @@ fun WaifuToolRunRow(
                                 context = context,
                                 toolName = last?.name.orEmpty(),
                                 declared = last?.statusText.orEmpty(),
+                                targetKey = last?.target.orEmpty(),
                             )
                         val label =
                             WaifuPhraseStore.toolLabel(
@@ -180,7 +187,7 @@ fun WaifuToolRunRow(
                         when {
                             steps.size > 1 -> "$plain 等 ${steps.size} 件事"
                             fromUserRequest -> "听老婆的，$brief^^"
-                            else -> "$plain · $label"
+                            else -> waifuZhLine(plain, label)
                         }
                     },
                 color = if (hasError) MaterialTheme.colorScheme.error else textColor,
@@ -292,7 +299,8 @@ private fun StepBlock(
                     buildString {
                         append(action)
                         if (primary.isNotBlank()) append("：").append(primary)
-                        append("（").append(WaifuPhraseStore.toolLabel(context, effectiveName)).append("）")
+                        val zhName = WaifuPhraseStore.toolLabel(context, effectiveName)
+                        if (waifuIsZh(zhName)) append("（").append(zhName).append("）")
                     },
                 color = if (step.isError) MaterialTheme.colorScheme.error else subtleColor,
                 fontSize = 11.sp,
@@ -305,10 +313,11 @@ private fun StepBlock(
         // 这个工具到底干嘛的
         Text(
             text =
-                "工具：" +
-                    WaifuPhraseStore.toolLabel(context, effectiveName) +
-                    "，" +
-                    waifuToolMeaning(effectiveName),
+                run {
+                    val zhName = WaifuPhraseStore.toolLabel(context, effectiveName)
+                    val meaning = waifuToolMeaning(effectiveName)
+                    if (waifuIsZh(zhName)) "工具：$zhName，$meaning" else meaning
+                },
             color = subtleColor.copy(alpha = 0.4f),
             fontSize = 10.sp,
             fontStyle = FontStyle.Normal,
@@ -414,6 +423,14 @@ private fun GradientCheckDot() {
         )
     }
 }
+
+
+/** 只认中文，英文名一律不显示在正文行里。 */
+private fun waifuIsZh(text: String): Boolean = text.any { it.code in 0x4E00..0x9FFF }
+
+/** 短句 +（有中文名时）· 工具名，避免出现「用了 device_status」这种英文。 */
+private fun waifuZhLine(plain: String, label: String): String =
+    if (label.isNotBlank() && waifuIsZh(label) && label != plain) "$plain · $label" else plain
 
 private data class WaifuStep(
     val name: String,
