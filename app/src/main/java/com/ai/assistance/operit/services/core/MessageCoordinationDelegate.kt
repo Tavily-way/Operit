@@ -1761,15 +1761,9 @@ class MessageCoordinationDelegate(
             return
         }
 
-        // 标记：有一次发送触发的异步总结正在进行
-        _isSendTriggeredSummarizing.value = true
-        _sendTriggeredSummarizingChatId.value = originalChatId
-        messageProcessingDelegate.setPendingAsyncSummaryUiForChat(originalChatId, true)
-        messageProcessingDelegate.setSuppressIdleCompletedStateForChat(originalChatId, true)
-        messageProcessingDelegate.setInputProcessingStateForChat(
-            originalChatId,
-            InputProcessingState.Summarizing(context.getString(R.string.chat_compressing_history))
-        )
+        // 后台静默总结：不占用输入状态、不弹提示、不阻塞后续消息
+        _isSendTriggeredSummarizing.value = false
+        _sendTriggeredSummarizingChatId.value = null
 
         val asyncSummaryJob =
             coroutineScope.launch {

@@ -451,6 +451,10 @@ fun ChatArea(
 
             val timestampKeyOccurrences = mutableMapOf<Long, Int>()
             chatHistory.forEachIndexed { actualIndex, message ->
+                // 自动总结在后台发生，不占聊天列表位置
+                if (message.sender == "summary") {
+                    return@forEachIndexed
+                }
                 val isLastAiMessage = actualIndex == messagesCount - 1 && message.sender == "ai"
                 val shouldHide = shouldHideLastAiMessage && isLastAiMessage
                 val timestampKeyOccurrence = timestampKeyOccurrences[message.timestamp] ?: 0

@@ -696,11 +696,22 @@ object AIMessageManager {
         val lastSummaryIndex = messages.indexOfLast { it.sender == "summary" }
         val previousSummary = if (lastSummaryIndex != -1) messages[lastSummaryIndex].content.trim() else null
 
-        val messagesToSummarize = when {
+        val candidateMessages = when {
             lastSummaryIndex == -1 -> messages.filter { it.sender == "user" || it.sender == "ai" }
             else -> messages.subList(lastSummaryIndex + 1, messages.size)
                 .filter { it.sender == "user" || it.sender == "ai" }
         }
+
+        // 最近 10 轮对话保留原文，只压缩更早的内容，避免接话断片
+        val keepRecentTurns = 10
+        val userIndices = candidateMessages.indices.filter { candidateMessages[it].sender == "user" }
+        val keptStartIndex =
+            if (userIndices.size > keepRecentTurns) {
+                userIndices[userIndices.size - keepRecentTurns]
+            } else {
+                candidateMessages.size
+            }
+        val messagesToSummarize = candidateMessages.subList(0, keptStartIndex.coerceIn(0, candidateMessages.size))
 
         if (messagesToSummarize.isEmpty()) {
             AppLogger.d(TAG, "没有新消息需要总结")
