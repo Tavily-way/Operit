@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopyCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Store
@@ -610,7 +609,7 @@ fun PackageManagerScreen(
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.ContentCopy,
+                            imageVector = Icons.Default.Share,
                             contentDescription = "复制工具清单",
                         )
                     }
