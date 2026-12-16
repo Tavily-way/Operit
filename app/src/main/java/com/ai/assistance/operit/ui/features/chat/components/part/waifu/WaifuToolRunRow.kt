@@ -67,6 +67,8 @@ fun WaifuToolRunRow(
     baseTextColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
     roleName: String = "",
     showRoleName: Boolean = false,
+    // 这一串工具是宝宝开口让我做的
+    fromUserRequest: Boolean = false,
 ) {
     val context = LocalContext.current
     val steps = remember(content) { parseWaifuSteps(content) }
@@ -88,13 +90,19 @@ fun WaifuToolRunRow(
             Spacer(modifier = Modifier.width(7.dp))
             AnimatedContent(
                 targetState =
-                    WaifuPhraseStore.resolve(
-                        context = context,
-                        toolName = runningStep.name,
-                        declared = runningStep.statusText,
-                    ) +
-                        " · " +
-                        WaifuPhraseStore.toolLabel(context, runningStep.name),
+                    run {
+                        val plain =
+                            WaifuPhraseStore.resolve(
+                                context = context,
+                                toolName = runningStep.name,
+                                declared = runningStep.statusText,
+                            )
+                        if (fromUserRequest) {
+                            "听老婆的，" + plain + "^^"
+                        } else {
+                            "$plain · " + WaifuPhraseStore.toolLabel(context, runningStep.name)
+                        }
+                    },
                 transitionSpec = {
                     (slideInVertically(animationSpec = tween(200)) { it / 2 } + fadeIn(tween(200)))
                         .togetherWith(
@@ -163,7 +171,12 @@ fun WaifuToolRunRow(
                                 declared = last?.statusText.orEmpty(),
                             )
                         val label = WaifuPhraseStore.toolLabel(context, last?.name.orEmpty())
-                        if (steps.size > 1) "$plain 等 ${steps.size} 件事" else "$plain · $label"
+                        val brief = plain
+                        when {
+                            steps.size > 1 -> "$plain 等 ${steps.size} 件事"
+                            fromUserRequest -> "听老婆的，$brief^^"
+                            else -> "$plain · $label"
+                        }
                     },
                 color = if (hasError) MaterialTheme.colorScheme.error else textColor,
                 fontSize = 11.sp,
@@ -257,6 +270,7 @@ private fun StepBlock(
                 context = context,
                 toolName = step.name,
                 declared = step.statusText,
+                done = !step.isRunning,
             )
         val primary = step.params.firstOrNull()?.second.orEmpty()
         Row {

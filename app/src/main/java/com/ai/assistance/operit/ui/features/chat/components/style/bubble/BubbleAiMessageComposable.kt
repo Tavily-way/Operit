@@ -103,6 +103,8 @@ fun BubbleAiMessageComposable(
     showNameOnly: Boolean = true,
     // 组内最后一个气泡：左下加一个小尖角
     showTail: Boolean = false,
+    // 这次工具调用是宝宝提的要求
+    fromUserRequest: Boolean = false,
 ) {
     // 结构块解析：把 think / tool / tool_result 全部剥掉，看剩下有没有真正的正文。
     // waifu 模式的分段消息常常是「<think>…</think> + <tool>…</tool>」混在一起，
@@ -419,6 +421,7 @@ fun BubbleAiMessageComposable(
                         baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                         roleName = message.roleName,
                         showRoleName = showNameOnly,
+                        fromUserRequest = fromUserRequest,
                     )
                 }
             }

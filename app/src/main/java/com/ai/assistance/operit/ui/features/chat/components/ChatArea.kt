@@ -486,6 +486,7 @@ fun ChatArea(
                     message.sender == "ai" &&
                         message.content.trimStart().startsWith("<think", ignoreCase = true)
                 val isInlineRow = isToolStep || isThinkOnlyNow
+                val fromUserRequest = prevMessage?.sender == "user"
                 val showAiAvatarHere =
                     if (showAvatarEveryMessage) !isInlineRow
                     else isGroupStart && !isInlineRow
@@ -761,6 +762,7 @@ private fun MessageItem(
     isGroupEnd: Boolean = true,
     showAiAvatar: Boolean = true,
     showTail: Boolean = false,
+    fromUserRequest: Boolean = false,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     var showMessageInfoDialog by remember { mutableStateOf(false) }
@@ -881,6 +883,7 @@ private fun MessageItem(
                         showAiName = isGroupStart,
                         showUserHeader = isGroupStart,
                         showTail = showTail,
+                        fromUserRequest = fromUserRequest,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
                         onEditSummary = { summaryMessage ->
                             onSelectMessageToEdit?.invoke(index, summaryMessage, "summary")

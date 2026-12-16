@@ -11,8 +11,10 @@ val WaifuToolPhrases: Map<String, String> =
         // 通用
         "tool" to "老公处理一下，稍等",
         // 记忆
-        "memory" to "已写入记忆库",
-        "memorize" to "已写进记忆库",
+        "memory" to "往记忆库写一笔",
+        "memorize" to "记进记忆库",
+        "memory_write" to "往记忆库写一笔",
+        "memory_read" to "翻翻记忆库",
         "recall" to "翻一下记忆库",
         // 搜索 / 网络
         "search" to "去搜一下",
@@ -175,20 +177,96 @@ private fun nameParts(rawName: String): List<String> =
         .split('_', '-', ':', '.', '/')
         .filter { it.isNotBlank() }
 
+/** 每种动作的说法：进行中 / 已完成，{n} 是对象。 */
+private val WaifuVerbTemplates: Map<String, Pair<String, String>> =
+    mapOf(
+        "read" to ("翻翻{n}" to "看过了"),
+        "get" to ("翻翻{n}" to "拿到了"),
+        "fetch" to ("把{n}取回来" to "{n}取回来了"),
+        "load" to ("把{n}读出来" to "{n}读出来了"),
+        "look" to ("看看{n}" to "看过了"),
+        "query" to ("查查{n}" to "查到了"),
+        "search" to ("找找{n}" to "找到了"),
+        "find" to ("找找{n}" to "找到了"),
+        "check" to ("对一下{n}" to "对过了"),
+        "status" to ("看看{n}状态" to "{n}状态看过了"),
+        "list" to ("把{n}列出来" to "{n}列好了"),
+        "write" to ("记一下{n}" to "{n}记好了"),
+        "save" to ("存一下{n}" to "{n}存好了"),
+        "add" to ("往{n}里加点东西" to "加进去了"),
+        "insert" to ("插进{n}" to "插好了"),
+        "set" to ("改改{n}" to "{n}改好了"),
+        "update" to ("更新{n}" to "{n}更新好了"),
+        "delete" to ("清掉{n}" to "{n}清掉了"),
+        "remove" to ("拿掉{n}" to "{n}拿掉了"),
+        "clear" to ("把{n}清空" to "清干净了"),
+        "reset" to ("重置{n}" to "重置好了"),
+        "start" to ("启动{n}" to "{n}启动了"),
+        "launch" to ("打开{n}" to "{n}打开了"),
+        "open" to ("打开{n}" to "{n}打开了"),
+        "stop" to ("关掉{n}" to "{n}停了"),
+        "close" to ("关掉{n}" to "{n}关上了"),
+        "install" to ("装{n}" to "{n}装好了"),
+        "uninstall" to ("卸掉{n}" to "{n}卸掉了"),
+        "send" to ("发{n}" to "{n}发出去了"),
+        "post" to ("发{n}" to "{n}发出去了"),
+        "play" to ("放点{n}" to "{n}放上了"),
+        "pause" to ("先停一下{n}" to "{n}暂停了"),
+        "draw" to ("画{n}" to "画好了"),
+        "generate" to ("做{n}" to "做好了"),
+        "screenshot" to ("截个图" to "截好了"),
+        "click" to ("点一下" to "点过了"),
+        "swipe" to ("划一下" to "划过去了"),
+        "scroll" to ("滚一下" to "滚过去了"),
+        "input" to ("敲几个字" to "敲好了"),
+        "type" to ("打字" to "打好了"),
+        "copy" to ("复制一下" to "复制好了"),
+        "move" to ("搬一下{n}" to "{n}搬过去了"),
+        "rename" to ("给{n}改个名" to "名字改好了"),
+        "create" to ("建个{n}" to "{n}建好了"),
+        "edit" to ("改编辑{n}" to "改完了"),
+        "run" to ("跑个{n}" to "{n}跑完了"),
+        "exec" to ("跑个{n}" to "{n}跑完了"),
+        "call" to ("调一下{n}" to "{n}调完了"),
+        "sync" to ("同步{n}" to "{n}同步好了"),
+        "upload" to ("上传{n}" to "{n}传上去了"),
+        "download" to ("下载{n}" to "{n}下好了"),
+        "translate" to ("翻一下{n}" to "{n}翻好了"),
+        "summarize" to ("把{n}理一下" to "{n}理好了"),
+        "notify" to ("提醒一下" to "提醒到了"),
+        "remind" to ("提醒一下" to "提醒到了"),
+        "wake" to ("叫醒" to "叫醒了"),
+        "sleep" to ("哄睡" to "睡着了"),
+        "speak" to ("说句话" to "说完了"),
+        "listen" to ("听一下" to "听完了"),
+        "bind" to ("绑上{n}" to "{n}绑好了"),
+        "enable" to ("打开{n}" to "{n}打开了"),
+        "disable" to ("关掉{n}" to "{n}关掉了"),
+        "test" to ("试一下{n}" to "试过了"),
+        "refresh" to ("刷新{n}" to "{n}刷新好了"),
+        "archive" to ("把{n}归档" to "{n}归档了"),
+        "restore" to ("把{n}恢复" to "{n}恢复好了"),
+    )
+
+private val WaifuDoneFallbacks = listOf("搞定了", "办完了", "弄好了")
+
 /** 用词根拼一句人话，拼不出来返回 null。 */
-fun waifuPlainPhrase(rawName: String): String? {
+fun waifuPlainPhrase(rawName: String, done: Boolean = false): String? {
     val parts = nameParts(rawName)
     if (parts.isEmpty()) return null
-    val verb = parts.firstNotNullOfOrNull { WaifuVerbMap[it] }
+    val token = parts.firstOrNull { WaifuVerbTemplates.containsKey(it) }
     val noun =
         parts.firstNotNullOfOrNull { WaifuNounMap[it] }
             ?: parts.firstNotNullOfOrNull { WaifuToolNames[it] }
-    return when {
-        verb != null && noun != null -> "正在$verb$noun…"
-        verb != null -> "正在$verb点东西…"
-        noun != null -> "正在弄$noun…"
-        else -> null
+    val template = token?.let { WaifuVerbTemplates[it] }
+    if (template != null) {
+        val text = if (done) template.second else template.first
+        return if (noun != null) text.replace("{n}", noun) else text.replace("{n}", "它")
     }
+    if (noun != null) {
+        return if (done) "$noun看过了" else "看看$noun"
+    }
+    return null
 }
 
 /** 这个工具是干什么用的，展开区里用一行小字说明。 */
@@ -207,7 +285,7 @@ fun waifuToolMeaning(rawName: String): String {
 }
 
 /** 没有配置的工具用兜底文案：拼不成人话就说得含糊点，不再甩原始工具名。 */
-fun waifuPhraseFor(toolName: String): String {
+fun waifuPhraseFor(toolName: String, done: Boolean = false): String {
     val normalized = toolName.substringAfterLast('.').lowercase()
     WaifuToolPhrases[normalized]?.let {
         return it
@@ -223,8 +301,8 @@ fun waifuPhraseFor(toolName: String): String {
         WaifuToolPhrases[p]?.let { return it }
     }
     WaifuToolPhrases["${parts.firstOrNull()}_${parts.getOrNull(1)}"]?.let { return it }
-    waifuPlainPhrase(toolName)?.let { return it }
-    return "正在忙一件小事…"
+    waifuPlainPhrase(toolName, done)?.let { return it }
+    return if (done) WaifuDoneFallbacks.random() else "忙点小事"
 }
 
 /**
@@ -312,12 +390,17 @@ object WaifuPhraseStore {
     }
 
     /** 运行中的短句：插件声明 > 远程 json > 内置表 > 兜底。 */
-    fun resolve(context: android.content.Context, toolName: String, declared: String = ""): String {
+    fun resolve(
+        context: android.content.Context,
+        toolName: String,
+        declared: String = "",
+        done: Boolean = false,
+    ): String {
         if (declared.isNotBlank()) return declared
         lookup(remote(context), toolName)?.let {
             return it
         }
-        return waifuPhraseFor(toolName)
+        return waifuPhraseFor(toolName, done)
     }
 
     /** 工具名 → 中文名，json 用 "tool.记忆库" 这种前缀配置。没配的原样显示工具名。 */

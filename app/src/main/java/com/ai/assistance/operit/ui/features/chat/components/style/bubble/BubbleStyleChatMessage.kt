@@ -48,6 +48,7 @@ fun BubbleStyleChatMessage(
     showAiHeader: Boolean = true,
     showAiName: Boolean = true,
     showTail: Boolean = false,
+    fromUserRequest: Boolean = false,
     showUserHeader: Boolean = true,
 ) {
     when (message.sender) {
@@ -89,6 +90,7 @@ fun BubbleStyleChatMessage(
                 showHeader = showAiHeader,
                 showNameOnly = showAiName,
                 showTail = showTail,
+                fromUserRequest = fromUserRequest,
             )
         }
         "summary" -> {
