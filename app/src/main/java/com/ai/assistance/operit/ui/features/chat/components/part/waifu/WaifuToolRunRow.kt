@@ -421,7 +421,7 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
                     name.lowercase() !in internalKeys && value.isNotBlank() && !value.startsWith("{")
                 }
                 .map { (name, value) ->
-                    name to value.replace(Regex("\s+"), " ").trim().take(80)
+                    name to value.replace(Regex("""\s+"""), " ").trim().take(80)
                 }
                 .toList()
         val inlineResult =
