@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -237,6 +238,7 @@ private fun StepBlock(
                 text = if (total > 1) "${index + 1}. " else "",
                 color = subtleColor.copy(alpha = 0.5f),
                 fontSize = 11.sp,
+                fontStyle = FontStyle.Normal,
             )
             Text(
                 text =
@@ -247,6 +249,7 @@ private fun StepBlock(
                     },
                 color = if (step.isError) Color(0xFFE0A030) else subtleColor,
                 fontSize = 11.sp,
+                fontStyle = FontStyle.Normal,
                 maxLines = if (expandedParams) 12 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable { expandedParams = !expandedParams },
@@ -258,6 +261,7 @@ private fun StepBlock(
                 text = "${WaifuPhraseStore.paramLabel(context, rawName)}：$value",
                 color = subtleColor.copy(alpha = 0.42f),
                 fontSize = 10.sp,
+                fontStyle = FontStyle.Normal,
                 maxLines = if (expandedParams) 12 else 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clickable { expandedParams = !expandedParams },
@@ -270,11 +274,17 @@ private fun StepBlock(
                 text = if (reason.isBlank()) "这一步没成，老公再试试" else reason,
                 color = Color(0xFFE0A030),
                 fontSize = 10.sp,
+                fontStyle = FontStyle.Normal,
                 maxLines = if (expandedParams) 8 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
         } else if (step.result.isNotBlank()) {
-            Text(text = "完成", color = subtleColor.copy(alpha = 0.42f), fontSize = 10.sp)
+            Text(
+                text = "完成",
+                color = subtleColor.copy(alpha = 0.42f),
+                fontSize = 10.sp,
+                fontStyle = FontStyle.Normal,
+            )
         }
         if (showRaw) {
             Text(
@@ -392,10 +402,27 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
                 ?: chunk.lineSequence().map { it.replace(Regex("<[^>]*>"), "").trim() }
                     .firstOrNull { it.isNotEmpty() }?.take(20)
                 ?: "工具"
+        val internalKeys =
+            setOf(
+                "tool_name",
+                "tool",
+                "package_name",
+                "package",
+                "action",
+                "receiver",
+                "sender",
+                "type",
+            )
         val params =
             Regex("""<param\s+name="([^"]+)"[^>]*>([\s\S]*?)</param>""")
                 .findAll(chunk)
-                .map { it.groupValues[1] to unescapeHtml(it.groupValues[2].trim()).take(400) }
+                .map { it.groupValues[1] to unescapeHtml(it.groupValues[2].trim()).take(300) }
+                .filter { (name, value) ->
+                    name.lowercase() !in internalKeys && value.isNotBlank() && !value.startsWith("{")
+                }
+                .map { (name, value) ->
+                    name to value.replace(Regex("\s+"), " ").trim().take(80)
+                }
                 .toList()
         val inlineResult =
             Regex("""<tool_result[^>]*>([\s\S]*?)</tool_result>""")
