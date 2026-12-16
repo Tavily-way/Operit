@@ -362,45 +362,23 @@ fun BubbleAiMessageComposable(
                 }
             }
         } else if (isToolStepMessage || hasToolBlock) {
-            // 只要这条消息里带工具调用块，就用工具气泡样式，避免不同来源的消息漏掉
-            // 工具调用按“正常 AI 消息”布局：左侧头像固定出现，右侧深色半透明气泡
-            val toolAvatarModifier =
-                Modifier
-                    .size(32.dp)
-                    .clip(avatarShape)
+            // 工具调用：独立的深色半透明气泡，不跟头像做水平对齐（也不占用头像列）
             val toolBubbleShape =
-                RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
+                RoundedCornerShape(18.dp)
             val toolTextColor = Color(0xFFEDEDED)
-            Row(
+            Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 3.dp)
+                        .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
-                        .offset(y = offsetY.dp),
-                verticalAlignment = Alignment.Top,
+                        .offset(y = offsetY.dp)
             ) {
-                if (!aiAvatarUri.isNullOrEmpty()) {
-                    Image(
-                        painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
-                        contentDescription = "AI Avatar",
-                        modifier = toolAvatarModifier,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Assistant,
-                        contentDescription = "AI Avatar",
-                        modifier = toolAvatarModifier,
-                        tint = MaterialTheme.colorScheme.secondary,
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
                 Box(
                     modifier =
                         Modifier
-                            .weight(1f, fill = false)
+                            .fillMaxWidth()
                             .clip(toolBubbleShape)
                             .background(Color(0xE6262628))
                             .padding(horizontal = 12.dp, vertical = 8.dp)
