@@ -56,6 +56,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.ai.assistance.operit.ui.features.chat.components.pet.PetController
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -480,11 +481,22 @@ fun ChatArea(
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
 
                 val displayMessage =
-                    if (message.sender == "ai" && message.content.contains("<!--SUMMARY-->")) {
-                        message.copy(content = message.content.replace("<!--SUMMARY-->", "").trimEnd())
+                    if (message.sender == "ai") {
+                        val cleaned =
+                            PetController.stripMarkers(
+                                message.content.replace("<!--SUMMARY-->", "").trimEnd()
+                            )
+                        if (cleaned != message.content) message.copy(content = cleaned) else message
                     } else {
                         message
                     }
+
+                // 模型写 <pet:happy/> 这类标记时，让桌宠动一下/说一句（每条消息只处理一次）
+                if (message.sender == "ai" && message.content.contains("<pet:", ignoreCase = true)) {
+                    LaunchedEffect(message.timestamp, message.content.length) {
+                        PetController.consumeMarkers(message.content)
+                    }
+                }
 
                 key(message.timestamp, timestampKeyOccurrence) {
                     Box(

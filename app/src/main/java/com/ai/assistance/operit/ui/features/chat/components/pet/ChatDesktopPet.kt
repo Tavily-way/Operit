@@ -10,6 +10,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -86,6 +96,80 @@ fun ChatDesktopPet(
         }
     }
 
+    // 桌宠动作与说话
+    val petSpeech by PetController.speech.collectAsState()
+    val petAction by PetController.action.collectAsState()
+    var speechVisible by remember { mutableStateOf(false) }
+    var facingTilt by remember { mutableFloatStateOf(0f) }
+    var petScale by remember { mutableFloatStateOf(1f) }
+
+    LaunchedEffect(petSpeech?.id) {
+        val current = petSpeech ?: return@LaunchedEffect
+        speechVisible = true
+        delay(current.durationMs)
+        speechVisible = false
+    }
+
+    LaunchedEffect(petAction.first) {
+        when (petAction.second) {
+            "happy" -> {
+                repeat(2) {
+                    facingTilt = 8f
+                    petScale = 1.12f
+                    delay(140)
+                    facingTilt = -8f
+                    petScale = 1f
+                    delay(140)
+                }
+                facingTilt = 0f
+            }
+            "nod" -> {
+                repeat(2) {
+                    facingTilt = 6f
+                    delay(120)
+                    facingTilt = -4f
+                    delay(120)
+                }
+                facingTilt = 0f
+            }
+            "think" -> {
+                facingTilt = -10f
+                delay(900)
+                facingTilt = 0f
+            }
+            "shy" -> {
+                facingTilt = 12f
+                delay(700)
+                facingTilt = 0f
+            }
+            "wave" -> {
+                repeat(4) {
+                    facingTilt = 10f
+                    delay(110)
+                    facingTilt = -10f
+                    delay(110)
+                }
+                facingTilt = 0f
+            }
+            "sleep" -> {
+                petScale = 0.92f
+                delay(1_200)
+                petScale = 1f
+            }
+            "alert" -> {
+                petScale = 1.18f
+                delay(220)
+                petScale = 1f
+            }
+            "sad" -> {
+                petScale = 0.95f
+                delay(900)
+                petScale = 1f
+            }
+            else -> Unit
+        }
+    }
+
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri ?: return@rememberLauncherForActivityResult
@@ -137,11 +221,38 @@ fun ChatDesktopPet(
     val bob = sin(walkPhase) * 1.6f
 
     Box(modifier = modifier.fillMaxSize().onSizeChanged { areaSize = it }) {
-        Box(
+        Column(
             modifier =
                 Modifier
                     .offset {
                         IntOffset(safeX.roundToInt(), (safeY + hopY + bob).roundToInt())
+                    },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+        if (speechVisible && petSpeech != null) {
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                tonalElevation = 2.dp,
+                modifier = Modifier.padding(bottom = 4.dp).widthIn(max = 190.dp),
+            ) {
+                Text(
+                    text = petSpeech?.text.orEmpty(),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                    fontSize = 11.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                )
+            }
+        }
+        Box(
+            modifier =
+                Modifier
+                    .graphicsLayer {
+                        rotationZ = facingTilt
+                        scaleX = petScale
+                        scaleY = petScale
                     }
                     .size(PET_SIZE_DP.dp)
                     .shadow(6.dp, CircleShape)
@@ -152,6 +263,11 @@ fun ChatDesktopPet(
                             onDragStart = { dragging = true },
                             onDragEnd = {
                                 dragging = false
+                                // 松手后吸附到输入框上方那条线上
+                                val barY = (areaSize.height - petSizePx).coerceAtLeast(0f)
+                                if (posY > barY - 90f) {
+                                    posY = barY
+                                }
                                 prefs.edit().putFloat(KEY_X, posX).apply()
                             },
                             onDragCancel = { dragging = false },
@@ -191,6 +307,7 @@ fun ChatDesktopPet(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
+        }
         }
     }
 }

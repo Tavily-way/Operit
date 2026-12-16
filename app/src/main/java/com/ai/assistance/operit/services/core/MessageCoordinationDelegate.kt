@@ -1808,6 +1808,13 @@ class MessageCoordinationDelegate(
                     chatModelIndexOverride = chatModelIndexOverride,
                     memorySpaceIdOverride = memorySpaceIdOverride
                 )
+
+                // 压缩完成只让桌宠点一下头，不弹任何消息
+                runCatching {
+                    com.ai.assistance.operit.ui.features.chat.components.pet.PetController.play(
+                        "nod"
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
