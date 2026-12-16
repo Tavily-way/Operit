@@ -55,6 +55,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val PET_SIZE_DP = 46
+private const val SPRITE_SIZE_DP = 62f
 private const val PET_WALK_STEP_PX = 1.3f
 private const val PREF_NAME = "echo_desktop_pet"
 private const val KEY_IMAGE = "pet_image_uri"
@@ -309,10 +310,15 @@ fun ChatDesktopPet(
                         scaleX = petScale
                         scaleY = petScale
                     }
-                    .size(PET_SIZE_DP.dp)
-                    .shadow(6.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f))
+                    .size(if (petImageUri.isNullOrEmpty()) SPRITE_SIZE_DP.dp else PET_SIZE_DP.dp)
+                    .then(
+                        if (petImageUri.isNullOrEmpty()) Modifier
+                        else
+                            Modifier
+                                .shadow(6.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f))
+                    )
                     .pointerInput(Unit) {
                         detectDragGestures(
                             onDragStart = { dragging = true },
@@ -351,14 +357,14 @@ fun ChatDesktopPet(
                 AsyncImage(
                     model = imageUri,
                     contentDescription = "桌宠",
-                    modifier = Modifier.size(PET_SIZE_DP.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
             } else {
                 AsyncImage(
                     model = "file:///android_asset/pet/${spriteName}_$frameIndex.png",
                     contentDescription = "桌宠",
-                    modifier = Modifier.size(PET_SIZE_DP.dp),
+                    modifier = Modifier.fillMaxSize().padding(1.dp),
                     contentScale = ContentScale.Fit,
                 )
             }
