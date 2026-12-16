@@ -369,19 +369,47 @@ fun BubbleAiMessageComposable(
             }
         } else if (isToolStepMessage || (hasToolBlock && isOnlyStructuredBlocks)) {
             // 工具调用：一行式小字，无卡片背景/边框/阴影，和气泡左缘对齐，点击展开细节
-            Box(
+            Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 48.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
+                        .padding(start = 8.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
-                        .offset(y = offsetY.dp)
+                        .offset(y = offsetY.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                WaifuToolStepRow(
-                    content = message.content,
-                    baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
-                )
+                if (showHeader && bubbleShowAvatar) {
+                    // 这一轮的第一条就是工具调用时，头像照样要在左边
+                    val toolAvatarModifier =
+                        Modifier
+                            .size(32.dp)
+                            .clip(avatarShape)
+                    if (!aiAvatarUri.isNullOrEmpty()) {
+                        Image(
+                            painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
+                            contentDescription = "AI Avatar",
+                            modifier = toolAvatarModifier,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Assistant,
+                            contentDescription = "AI Avatar",
+                            modifier = toolAvatarModifier,
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                } else {
+                    Spacer(modifier = Modifier.width(40.dp))
+                }
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    WaifuToolStepRow(
+                        content = message.content,
+                        baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                    )
+                }
             }
         } else if (bubbleWideLayoutEnabled) {
         val headerVisible =

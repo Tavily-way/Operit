@@ -1679,6 +1679,13 @@ private fun LoadingDotsIndicator(textColor: Color) {
  */
 private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boolean {
     if (previous.sender != "ai" || current.sender != "ai") return false
-    if (previous.sentAt <= 0L || previous.sentAt != current.sentAt) return false
-    return previous.roleName == current.roleName
+    if (previous.roleName != current.roleName) return false
+    // 同一次请求发出的分段共享 sentAt
+    if (previous.sentAt > 0L && previous.sentAt == current.sentAt) return true
+    // 兜底：同一次回复被拆出来的多条（思考/工具/正文）发出时间只差几秒，
+    // 按 90 秒窗口归为同一显示组，避免每条都重复头像和时间戳；
+    // 不同轮次之间间隔通常在分钟级，不会被误合并。
+    if (previous.sentAt <= 0L || current.sentAt <= 0L) return false
+    val gap = current.sentAt - previous.sentAt
+    return gap in 0L..90_000L
 }
