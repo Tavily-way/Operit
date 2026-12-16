@@ -73,6 +73,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
+private const val USE_WIDE_USER_LAYOUT = false
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BubbleUserMessageComposable(
@@ -88,6 +90,8 @@ fun BubbleUserMessageComposable(
     enableDialogs: Boolean = true,
     // 同一次输入被拆成多条时，只有首条显示头像
     showUserHeader: Boolean = true,
+    // 组内最后一个气泡：右下加一个小尖角
+    showTail: Boolean = false,
 ) {
     val context = LocalContext.current
     val isHiddenPlaceholder =
@@ -106,6 +110,10 @@ fun BubbleUserMessageComposable(
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val themeSnapshot = LocalThemePreferenceSnapshot.current
     val bubbleShowAvatar = themeSnapshot.bubbleShowAvatar
+    val glassBlur = themeSnapshot.bubbleGlassBlur
+    val glassBorder = themeSnapshot.bubbleGlassBorder
+    val glassOverlay = themeSnapshot.bubbleGlassOverlay
+    val glassElevation = themeSnapshot.bubbleGlassElevation
     val bubbleWideLayoutEnabled = themeSnapshot.bubbleWideLayoutEnabled
     val customUserAvatarUri = themeSnapshot.customUserAvatarUri
     val globalUserAvatarUri by displayPreferencesManager.globalUserAvatarUri.collectAsState(initial = null)
@@ -345,7 +353,7 @@ fun BubbleUserMessageComposable(
         }
 
         // Message bubble
-        if (bubbleWideLayoutEnabled) {
+        if (bubbleWideLayoutEnabled && USE_WIDE_USER_LAYOUT) {
             val headerVisible = shouldShowAvatar || (shouldShowResolvedName && !resolvedDisplayName.isNullOrEmpty())
 
             if (headerVisible) {
@@ -422,9 +430,9 @@ fun BubbleUserMessageComposable(
                             contentPadding =
                                 PaddingValues(
                                     start = bubbleContentPaddingLeft.dp,
-                                    top = if (isHiddenPlaceholder) 0.dp else 12.dp,
+                                    top = if (isHiddenPlaceholder) 0.dp else 6.dp,
                                     end = bubbleContentPaddingRight.dp,
-                                    bottom = if (isHiddenPlaceholder) 0.dp else 12.dp,
+                                    bottom = if (isHiddenPlaceholder) 0.dp else 6.dp,
                                 ),
                         ) {
                             if (isHiddenPlaceholder) {
@@ -448,18 +456,18 @@ fun BubbleUserMessageComposable(
                                         enabled = waterGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
-                                        overlayAlphaBoost = 0.08f,
+                                        overlayAlphaBoost = (glassOverlay * 0.8f),
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.28.dp,
-                                        blurRadius = 28.dp,
-                                        overlayAlphaBoost = 0.10f,
+                                        blurRadius = glassBlur.dp,
+                                        overlayAlphaBoost = glassOverlay,
                                         enableLens = false,
                                     ),
                             shape = bubbleShape,
@@ -497,9 +505,9 @@ fun BubbleUserMessageComposable(
                                     modifier =
                                         Modifier.padding(
                                             start = bubbleContentPaddingLeft.dp,
-                                            top = 12.dp,
+                                            top = 6.dp,
                                             end = bubbleContentPaddingRight.dp,
-                                            bottom = 12.dp,
+                                            bottom = 6.dp,
                                         ),
                                     color = effectiveTextColor,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -547,7 +555,16 @@ fun BubbleUserMessageComposable(
                     val maxBubbleWidth = maxWidth * 0.85f
                     val bubbleShape =
                         if (bubbleRoundedCornersEnabled) {
-                            RoundedCornerShape(20.dp, 4.dp, 20.dp, 20.dp)
+                            if (showTail) {
+                                RoundedCornerShape(
+                                    topStart = 22.dp,
+                                    topEnd = 22.dp,
+                                    bottomEnd = 6.dp,
+                                    bottomStart = 22.dp,
+                                )
+                            } else {
+                                RoundedCornerShape(22.dp)
+                            }
                         } else {
                             RoundedCornerShape(0.dp)
                         }
@@ -564,9 +581,9 @@ fun BubbleUserMessageComposable(
                             contentPadding =
                                 PaddingValues(
                                     start = bubbleContentPaddingLeft.dp,
-                                    top = if (isHiddenPlaceholder) 0.dp else 12.dp,
+                                    top = if (isHiddenPlaceholder) 0.dp else 6.dp,
                                     end = bubbleContentPaddingRight.dp,
-                                    bottom = if (isHiddenPlaceholder) 0.dp else 12.dp,
+                                    bottom = if (isHiddenPlaceholder) 0.dp else 6.dp,
                                 ),
                         ) {
                             if (isHiddenPlaceholder) {
@@ -590,18 +607,18 @@ fun BubbleUserMessageComposable(
                                         enabled = waterGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
-                                        overlayAlphaBoost = 0.08f,
+                                        overlayAlphaBoost = (glassOverlay * 0.8f),
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.28.dp,
-                                        blurRadius = 28.dp,
-                                        overlayAlphaBoost = 0.10f,
+                                        blurRadius = glassBlur.dp,
+                                        overlayAlphaBoost = glassOverlay,
                                         enableLens = false,
                                     ),
                             shape = bubbleShape,
@@ -639,9 +656,9 @@ fun BubbleUserMessageComposable(
                                     modifier =
                                         Modifier.padding(
                                             start = bubbleContentPaddingLeft.dp,
-                                            top = 12.dp,
+                                            top = 6.dp,
                                             end = bubbleContentPaddingRight.dp,
-                                            bottom = 12.dp,
+                                            bottom = 6.dp,
                                         ),
                                     color = effectiveTextColor,
                                     style = MaterialTheme.typography.bodyMedium

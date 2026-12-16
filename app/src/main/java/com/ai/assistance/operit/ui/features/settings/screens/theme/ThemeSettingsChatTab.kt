@@ -474,6 +474,11 @@ internal fun ThemeSettingsChatTab(
     val chatStyleInput = values.requiredString("chat_style")
     val inputStyleInput = values.requiredString("input_style")
     val bubbleShowAvatarInput = values.requiredBoolean("bubble_show_avatar")
+    val bubbleAvatarEveryMessageInput = values.requiredBoolean("bubble_avatar_every_message")
+    val bubbleGlassBlurInput = values.float("bubble_glass_blur") ?: 28f
+    val bubbleGlassBorderInput = values.float("bubble_glass_border") ?: 0.28f
+    val bubbleGlassOverlayInput = values.float("bubble_glass_overlay") ?: 0.10f
+    val bubbleGlassElevationInput = values.float("bubble_glass_elevation") ?: 10f
     val bubbleWideLayoutEnabledInput = values.requiredBoolean("bubble_wide_layout_enabled")
     val cursorUserBubbleFollowThemeInput = values.requiredBoolean("cursor_user_bubble_follow_theme")
     val cursorUserBubbleLiquidGlassInput = values.requiredBoolean("cursor_user_bubble_liquid_glass")
@@ -570,6 +575,11 @@ internal fun ThemeSettingsChatTab(
         chatStyleInput = chatStyleInput,
         inputStyleInput = inputStyleInput,
         bubbleShowAvatarInput = bubbleShowAvatarInput,
+        bubbleAvatarEveryMessageInput = bubbleAvatarEveryMessageInput,
+        bubbleGlassBlurInput = bubbleGlassBlurInput,
+        bubbleGlassBorderInput = bubbleGlassBorderInput,
+        bubbleGlassOverlayInput = bubbleGlassOverlayInput,
+        bubbleGlassElevationInput = bubbleGlassElevationInput,
         bubbleWideLayoutEnabledInput = bubbleWideLayoutEnabledInput,
         cursorUserBubbleFollowThemeInput = cursorUserBubbleFollowThemeInput,
         cursorUserBubbleLiquidGlassInput = cursorUserBubbleLiquidGlassInput,

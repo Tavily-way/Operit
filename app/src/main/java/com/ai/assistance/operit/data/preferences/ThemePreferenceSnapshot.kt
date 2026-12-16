@@ -91,6 +91,11 @@ data class ThemePreferenceValues(
                     "chat_header_overlay_mode" to false,
                     "use_background_blur" to false,
                     "bubble_show_avatar" to true,
+                    "bubble_avatar_every_message" to false,
+                    "bubble_glass_blur" to 28f,
+                    "bubble_glass_border" to 0.28f,
+                    "bubble_glass_overlay" to 0.10f,
+                    "bubble_glass_elevation" to 10f,
                     "bubble_wide_layout_enabled" to false,
                     "cursor_user_bubble_follow_theme" to true,
                     "cursor_user_bubble_liquid_glass" to false,
@@ -204,6 +209,12 @@ data class ThemePreferenceSnapshot(
     val chatStyle: String get() = values.requiredString("chat_style")
     val inputStyle: String get() = values.requiredString("input_style")
     val bubbleShowAvatar: Boolean get() = values.requiredBoolean("bubble_show_avatar")
+    val bubbleAvatarEveryMessage: Boolean
+        get() = values.requiredBoolean("bubble_avatar_every_message")
+    val bubbleGlassBlur: Float get() = values.float("bubble_glass_blur") ?: 28f
+    val bubbleGlassBorder: Float get() = values.float("bubble_glass_border") ?: 0.28f
+    val bubbleGlassOverlay: Float get() = values.float("bubble_glass_overlay") ?: 0.10f
+    val bubbleGlassElevation: Float get() = values.float("bubble_glass_elevation") ?: 10f
     val bubbleWideLayoutEnabled: Boolean get() = values.requiredBoolean("bubble_wide_layout_enabled")
     val cursorUserBubbleFollowTheme: Boolean
         get() = values.requiredBoolean("cursor_user_bubble_follow_theme")

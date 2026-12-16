@@ -274,6 +274,7 @@ fun ChatArea(
     val showMessageTimingStats = themeSnapshot.showMessageTimingStats
     val showMessageTokenSpeed = themeSnapshot.showMessageTokenSpeed
     val showMessageTimestamp = themeSnapshot.showMessageTimestamp
+    val showAvatarEveryMessage = themeSnapshot.bubbleAvatarEveryMessage
     var viewportHeightPx by remember { mutableStateOf(0) }
     val messageAnchors = remember(currentChatId) { mutableStateMapOf<Long, ChatScrollMessageAnchor>() }
     var pendingJumpToMessageTimestamp by remember(currentChatId) { mutableStateOf<Long?>(null) }
@@ -480,6 +481,15 @@ fun ChatArea(
                 val isGroupEnd =
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
 
+                // 正文每条都带头像；思考摘要和工具调用这两类内联行不带头像
+                val isThinkOnlyNow =
+                    message.sender == "ai" &&
+                        message.content.trimStart().startsWith("<think", ignoreCase = true)
+                val isInlineRow = isToolStep || isThinkOnlyNow
+                val showAiAvatarHere =
+                    if (showAvatarEveryMessage) !isInlineRow
+                    else isGroupStart && !isInlineRow
+
                 // 同一轮里不再重复打时间：只有下一条隔了两分钟以上才显示
                 val showTimestampHere =
                     isGroupEnd &&
@@ -573,11 +583,12 @@ fun ChatArea(
                             bubbleAiContentPaddingRight = bubbleAiContentPaddingRight,
                             isGroupStart = isGroupStart,
                             isGroupEnd = isGroupEnd,
+                            showAiAvatar = showAiAvatarHere,
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(if (isGroupEnd) 8.dp else 2.dp))
+                Spacer(modifier = Modifier.height(if (isGroupEnd) 14.dp else 4.dp))
             }
 
             if (hasNewerDisplayHistory) {
@@ -748,6 +759,8 @@ private fun MessageItem(
     bubbleAiContentPaddingRight: Float = 12f,
     isGroupStart: Boolean = true,
     isGroupEnd: Boolean = true,
+    showAiAvatar: Boolean = true,
+    showTail: Boolean = false,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     var showMessageInfoDialog by remember { mutableStateOf(false) }
@@ -864,8 +877,10 @@ private fun MessageItem(
                         onDeleteMessage = onDeleteMessage,
                         index = index,
                         enableDialogs = enableDialogs,
-                        showAiHeader = isGroupStart,
+                        showAiHeader = showAiAvatar,
+                        showAiName = isGroupStart,
                         showUserHeader = isGroupStart,
+                        showTail = showTail,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
                         onEditSummary = { summaryMessage ->
                             onSelectMessageToEdit?.invoke(index, summaryMessage, "summary")
@@ -1518,7 +1533,13 @@ private fun formatCompactTokenSpeed(tokenSpeed: Double): String {
 
 private fun formatCompactTimestamp(completedAt: Long): String {
     if (completedAt <= 0L) return ""
-    return SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(completedAt))
+    val now = java.util.Calendar.getInstance()
+    val then = java.util.Calendar.getInstance().apply { timeInMillis = completedAt }
+    val sameDay =
+        now.get(java.util.Calendar.YEAR) == then.get(java.util.Calendar.YEAR) &&
+            now.get(java.util.Calendar.DAY_OF_YEAR) == then.get(java.util.Calendar.DAY_OF_YEAR)
+    val pattern = if (sameDay) "HH:mm" else "M月d日 HH:mm"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(completedAt))
 }
 
 @Composable
@@ -1577,7 +1598,7 @@ private fun MessageFooterBar(
     val statsTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.68f)
 
     Column(
-        modifier = Modifier.padding(start = 16.dp, top = 4.dp),
+        modifier = Modifier.padding(start = 50.dp, top = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (message.variantCount > 1) {

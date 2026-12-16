@@ -117,7 +117,7 @@ val WaifuParamNames: Map<String, String> =
 const val WAIFU_STATUS_THINKING = "老公在听"
 
 /** 全部工具跑完后的汇总文案前缀。 */
-fun waifuFinishedLabel(steps: Int): String = "搞定，$steps 步"
+fun waifuFinishedLabel(steps: Int): String = if (steps <= 0) "搞定" else "搞定，$steps 步"
 
 /** 出错的文案。 */
 const val WAIFU_STATUS_FAILED = "这一步没成，老公再试试"

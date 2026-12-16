@@ -157,6 +157,11 @@ internal fun ThemeSettingsChatStyleSection(
     chatStyleInput: String,
     inputStyleInput: String,
     bubbleShowAvatarInput: Boolean,
+    bubbleAvatarEveryMessageInput: Boolean = false,
+    bubbleGlassBlurInput: Float = 28f,
+    bubbleGlassBorderInput: Float = 0.28f,
+    bubbleGlassOverlayInput: Float = 0.10f,
+    bubbleGlassElevationInput: Float = 10f,
     bubbleWideLayoutEnabledInput: Boolean,
     cursorUserBubbleFollowThemeInput: Boolean,
     cursorUserBubbleLiquidGlassInput: Boolean,
@@ -549,6 +554,67 @@ internal fun ThemeSettingsChatStyleSection(
                         onCheckedChange = { editorSession.setBoolean("bubble_show_avatar", it) },
                     )
                 }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text =
+                                stringResource(
+                                    id = R.string.chat_style_bubble_avatar_every_message
+                                ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text =
+                                stringResource(
+                                    id = R.string.chat_style_bubble_avatar_every_message_desc
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = bubbleAvatarEveryMessageInput,
+                        onCheckedChange = {
+                            editorSession.setBoolean("bubble_avatar_every_message", it)
+                        },
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                Text(
+                    text = "气泡玻璃参数",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                BubbleStyleDpSliderRow(
+                    label = "模糊半径",
+                    value = bubbleGlassBlurInput,
+                    range = 0f..60f,
+                    onValueChange = { editorSession.setFloat("bubble_glass_blur", it) },
+                )
+                BubbleStyleSliderRow(
+                    label = "边框亮度",
+                    value = bubbleGlassBorderInput,
+                    range = 0f..1f,
+                    onValueChange = { editorSession.setFloat("bubble_glass_border", it) },
+                )
+                BubbleStyleSliderRow(
+                    label = "高光强度",
+                    value = bubbleGlassOverlayInput,
+                    range = 0f..0.4f,
+                    onValueChange = { editorSession.setFloat("bubble_glass_overlay", it) },
+                )
+                BubbleStyleDpSliderRow(
+                    label = "投影高度",
+                    value = bubbleGlassElevationInput,
+                    range = 0f..24f,
+                    onValueChange = { editorSession.setFloat("bubble_glass_elevation", it) },
+                )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 

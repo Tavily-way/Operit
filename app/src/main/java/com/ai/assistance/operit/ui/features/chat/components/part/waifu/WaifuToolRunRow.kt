@@ -65,9 +65,13 @@ fun WaifuToolRunRow(
     content: String,
     modifier: Modifier = Modifier,
     baseTextColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+    roleName: String = "",
+    showRoleName: Boolean = false,
 ) {
     val context = LocalContext.current
     val steps = remember(content) { parseWaifuSteps(content) }
+    // 解析不出任何步骤时（例如只有裸的 <tool> 标签）整行不显示，避免出现「搞定，0 步」
+    if (steps.isEmpty()) return
     val runningStep = steps.lastOrNull { it.isRunning }
     val hasError = steps.any { it.isError }
     var expanded by remember(content) { mutableStateOf(false) }
@@ -124,12 +128,21 @@ fun WaifuToolRunRow(
                     .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (showRoleName && roleName.isNotBlank()) {
+                Text(
+                    text = roleName,
+                    color = subtleColor.copy(alpha = 0.75f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
             if (hasError) {
                 Icon(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
                     modifier = Modifier.size(13.dp),
-                    tint = Color(0xFFE0A030),
+                    tint = MaterialTheme.colorScheme.error,
                 )
             } else {
                 GradientCheckDot()
@@ -147,12 +160,21 @@ fun WaifuToolRunRow(
                             steps = steps.size,
                         )
                     },
-                color = if (hasError) Color(0xFFE0A030) else textColor,
+                color = if (hasError) MaterialTheme.colorScheme.error else textColor,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
+            if (steps.size > 1) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "${steps.size} 步",
+                    color = subtleColor.copy(alpha = 0.55f),
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                )
+            }
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Default.KeyboardArrowUp,
@@ -247,7 +269,7 @@ private fun StepBlock(
                         if (primary.isNotBlank()) append("：").append(primary)
                         append("（").append(WaifuPhraseStore.toolLabel(context, step.name)).append("）")
                     },
-                color = if (step.isError) Color(0xFFE0A030) else subtleColor,
+                color = if (step.isError) MaterialTheme.colorScheme.error else subtleColor,
                 fontSize = 11.sp,
                 fontStyle = FontStyle.Normal,
                 maxLines = if (expandedParams) 12 else 2,
@@ -272,7 +294,7 @@ private fun StepBlock(
             val reason = step.result.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
             Text(
                 text = if (reason.isBlank()) "这一步没成，老公再试试" else reason,
-                color = Color(0xFFE0A030),
+                color = MaterialTheme.colorScheme.error,
                 fontSize = 10.sp,
                 fontStyle = FontStyle.Normal,
                 maxLines = if (expandedParams) 8 else 2,
@@ -318,7 +340,14 @@ private fun PulsingStatusIcon(color: Color) {
                 .size(9.dp)
                 .alpha(alpha)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF8E8CFF), Color(0xFF54C6F7)))),
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.secondary,
+                        )
+                    )
+                ),
     )
 }
 
@@ -329,14 +358,21 @@ private fun GradientCheckDot() {
             Modifier
                 .size(13.dp)
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF8E8CFF), Color(0xFF54C6F7)))),
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary,
+                            MaterialTheme.colorScheme.secondary,
+                        )
+                    )
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Default.Check,
             contentDescription = null,
             modifier = Modifier.size(9.dp),
-            tint = Color.White,
+            tint = MaterialTheme.colorScheme.onPrimary,
         )
     }
 }

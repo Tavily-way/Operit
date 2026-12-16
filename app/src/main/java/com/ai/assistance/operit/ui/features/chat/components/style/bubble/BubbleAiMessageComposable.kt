@@ -99,6 +99,10 @@ fun BubbleAiMessageComposable(
     onAvatarLongPressMention: ((String) -> Unit)? = null,
     // 同一轮回复的连续分段只在首条显示头像与角色名
     showHeader: Boolean = true,
+    // 头像每条正文都有，但角色名/模型信息只在组首显示
+    showNameOnly: Boolean = true,
+    // 组内最后一个气泡：左下加一个小尖角
+    showTail: Boolean = false,
 ) {
     // 结构块解析：把 think / tool / tool_result 全部剥掉，看剩下有没有真正的正文。
     // waifu 模式的分段消息常常是「<think>…</think> + <tool>…</tool>」混在一起，
@@ -134,6 +138,10 @@ fun BubbleAiMessageComposable(
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val themeSnapshot = LocalThemePreferenceSnapshot.current
     val bubbleShowAvatar = themeSnapshot.bubbleShowAvatar
+    val glassBlur = themeSnapshot.bubbleGlassBlur
+    val glassBorder = themeSnapshot.bubbleGlassBorder
+    val glassOverlay = themeSnapshot.bubbleGlassOverlay
+    val glassElevation = themeSnapshot.bubbleGlassElevation
     val bubbleWideLayoutEnabled = themeSnapshot.bubbleWideLayoutEnabled
     val showThinkingProcess = themeSnapshot.showThinkingProcess
     val showStatusTags = themeSnapshot.showStatusTags
@@ -380,8 +388,8 @@ fun BubbleAiMessageComposable(
                         .offset(y = offsetY.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                if (showHeader && bubbleShowAvatar) {
-                    // 这一轮的第一条就是工具调用时，头像照样要在左边
+                if (false) {
+                    // 工具行/思考行不带头像
                     val toolAvatarModifier =
                         Modifier
                             .size(32.dp)
@@ -409,6 +417,8 @@ fun BubbleAiMessageComposable(
                     WaifuToolRunRow(
                         content = message.content,
                         baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                        roleName = message.roleName,
+                        showRoleName = showNameOnly,
                     )
                 }
             }
@@ -429,69 +439,67 @@ fun BubbleAiMessageComposable(
             )
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = if (bubbleShowAvatar) 0.dp else 8.dp,
-                    top = 4.dp,
-                    end = 0.dp,
-                    bottom = 4.dp,
-                )
-                .then(sizeTrackingModifier)
-                .alpha(alpha)
-                .offset(y = offsetY.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
         ) {
-            if (headerVisible) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (bubbleShowAvatar) {
-                        if (!aiAvatarUri.isNullOrEmpty()) {
-                            Image(
-                                painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
-                                contentDescription = "AI Avatar",
-                                modifier = avatarModifier,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Assistant,
-                                contentDescription = "AI Avatar",
-                                modifier = avatarModifier,
-                                tint = MaterialTheme.colorScheme.secondary,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
+            if (headerVisible && showNameOnly && (roleNameText.isNotEmpty() || metadataText.isNotEmpty())) {
+                Column(modifier = Modifier.padding(start = if (bubbleShowAvatar) 40.dp else 0.dp)) {
+                    if (roleNameText.isNotEmpty()) {
+                        Text(
+                            text = roleNameText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-
-                    Column(
-                        modifier = Modifier.weight(1f, fill = false),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (roleNameText.isNotEmpty()) {
-                            Text(
-                                text = roleNameText,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-
-                        if (metadataText.isNotEmpty()) {
-                            Text(
-                                text = metadataText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    if (metadataText.isNotEmpty()) {
+                        Text(
+                            text = metadataText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(3.dp))
             }
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(sizeTrackingModifier)
+                        .alpha(alpha)
+                        .offset(y = offsetY.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+            if (bubbleShowAvatar) {
+                if (!showHeader) {
+                    Spacer(modifier = Modifier.width(40.dp))
+                } else {
+                Box(modifier = avatarModifier) {
+                    if (!aiAvatarUri.isNullOrEmpty()) {
+                        Image(
+                            painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
+                            contentDescription = "AI Avatar",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Assistant,
+                            contentDescription = "AI Avatar",
+                            modifier = Modifier.fillMaxSize(),
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
 
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val maxBubbleWidth = maxWidth
@@ -508,8 +516,16 @@ fun BubbleAiMessageComposable(
                 } else {
                     val bubbleShape =
                         if (bubbleRoundedCornersEnabled) {
-                            // 四角统一取大圆角，整体更接近椭圆/胶囊形
-                            RoundedCornerShape(24.dp)
+                            if (showTail) {
+                                RoundedCornerShape(
+                                    topStart = 22.dp,
+                                    topEnd = 22.dp,
+                                    bottomEnd = 22.dp,
+                                    bottomStart = 6.dp,
+                                )
+                            } else {
+                                RoundedCornerShape(22.dp)
+                            }
                         } else {
                             RoundedCornerShape(0.dp)
                         }
@@ -520,8 +536,8 @@ fun BubbleAiMessageComposable(
                     // 内联消息（心声/工具步骤）不套气泡，内边距压到最小
                     val widePadStart = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingLeft.dp
                     val widePadEnd = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingRight.dp
-                    val widePadTop = if (isInlineOnlyMessage) 2.dp else 7.dp
-                    val widePadBottom = if (isInlineOnlyMessage) 2.dp else 7.dp
+                    val widePadTop = if (isInlineOnlyMessage) 2.dp else 4.dp
+                    val widePadBottom = if (isInlineOnlyMessage) 2.dp else 4.dp
                     val renderContent: @Composable () -> Unit = {
                         key(message.timestamp) {
                             val stream = rememberRevisableTextStream(message.contentStream)
@@ -588,18 +604,18 @@ fun BubbleAiMessageComposable(
                                         enabled = waterGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = backgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
-                                        overlayAlphaBoost = 0.08f,
+                                        overlayAlphaBoost = (glassOverlay * 0.8f),
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = backgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.28.dp,
-                                        blurRadius = 28.dp,
-                                        overlayAlphaBoost = 0.10f,
+                                        blurRadius = glassBlur.dp,
+                                        overlayAlphaBoost = glassOverlay,
                                         enableLens = false,
                                     ),
                             shape = bubbleShape,
@@ -620,6 +636,8 @@ fun BubbleAiMessageComposable(
                         }
                     }
                 }
+            }
+            }
             }
         }
     } else {
@@ -726,8 +744,16 @@ fun BubbleAiMessageComposable(
                     // Message bubble
                     val bubbleShape =
                         if (bubbleRoundedCornersEnabled) {
-                            // 四角统一取大圆角，整体更接近椭圆/胶囊形
-                            RoundedCornerShape(24.dp)
+                            if (showTail) {
+                                RoundedCornerShape(
+                                    topStart = 22.dp,
+                                    topEnd = 22.dp,
+                                    bottomEnd = 22.dp,
+                                    bottomStart = 6.dp,
+                                )
+                            } else {
+                                RoundedCornerShape(22.dp)
+                            }
                         } else {
                             RoundedCornerShape(0.dp)
                         }
@@ -818,18 +844,18 @@ fun BubbleAiMessageComposable(
                                         enabled = waterGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = backgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
-                                        overlayAlphaBoost = 0.08f,
+                                        overlayAlphaBoost = (glassOverlay * 0.8f),
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled,
                                         shape = bubbleShape,
                                         containerColor = backgroundColor,
-                                        shadowElevation = 10.dp,
+                                        shadowElevation = glassElevation.dp,
                                         borderWidth = 0.28.dp,
-                                        blurRadius = 28.dp,
-                                        overlayAlphaBoost = 0.10f,
+                                        blurRadius = glassBlur.dp,
+                                        overlayAlphaBoost = glassOverlay,
                                         enableLens = false,
                                     ),
                             shape = bubbleShape,
