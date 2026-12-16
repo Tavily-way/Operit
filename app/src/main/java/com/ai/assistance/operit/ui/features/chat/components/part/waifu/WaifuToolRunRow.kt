@@ -82,7 +82,12 @@ fun WaifuToolRunRow(
             PulsingStatusIcon(color = textColor)
             Spacer(modifier = Modifier.width(7.dp))
             AnimatedContent(
-                targetState = WaifuPhraseStore.resolve(context, runningStep.name),
+                targetState =
+                    WaifuPhraseStore.resolve(
+                        context = context,
+                        toolName = runningStep.name,
+                        declared = runningStep.statusText,
+                    ),
                 transitionSpec = {
                     (slideInVertically(animationSpec = tween(200)) { it / 2 } + fadeIn(tween(200)))
                         .togetherWith(
@@ -129,7 +134,17 @@ fun WaifuToolRunRow(
             }
             Spacer(modifier = Modifier.width(7.dp))
             Text(
-                text = if (hasError) WAIFU_STATUS_FAILED else waifuFinishedLabel(steps.size),
+                text =
+                    if (hasError) {
+                        WAIFU_STATUS_FAILED
+                    } else {
+                        WaifuPhraseStore.resolveDone(
+                            context = context,
+                            toolName = steps.lastOrNull()?.name.orEmpty(),
+                            declared = steps.lastOrNull()?.doneText.orEmpty(),
+                            steps = steps.size,
+                        )
+                    },
                 color = if (hasError) Color(0xFFE0A030) else textColor,
                 fontSize = 11.sp,
                 maxLines = 1,
@@ -240,6 +255,8 @@ private data class WaifuStep(
     val result: String,
     val isError: Boolean,
     val isRunning: Boolean,
+    val statusText: String = "",
+    val doneText: String = "",
 )
 
 /** 把一段（可能含多个）工具调用内容拆成步骤列表。 */
@@ -286,6 +303,10 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
             chunk.contains("\"success\":false") ||
                 chunk.contains("<tool_result_error") ||
                 Regex("""<tool_result[^>]*\bstatus="error"""").containsMatchIn(chunk)
+        val statusText =
+            Regex("""status_text\s*=\s*["']([^"']*)["']""").find(chunk)?.groupValues?.getOrNull(1).orEmpty()
+        val doneText =
+            Regex("""done_text\s*=\s*["']([^"']*)["']""").find(chunk)?.groupValues?.getOrNull(1).orEmpty()
         steps.add(
             WaifuStep(
                 name = name,
@@ -293,6 +314,8 @@ private fun parseWaifuSteps(content: String): List<WaifuStep> {
                 result = inlineResult,
                 isError = error,
                 isRunning = !hasResult,
+                statusText = statusText,
+                doneText = doneText,
             )
         )
     }

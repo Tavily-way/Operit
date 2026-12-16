@@ -76,51 +76,109 @@ fun waifuPhraseFor(toolName: String): String {
 }
 
 /**
- * 外部可改的短句表：应用私有目录下的 waifu_tool_phrases.json
- * （路径：/data/data/<包名>/files/waifu_tool_phrases.json）
- *
- * 文件格式：{"search":"正在搜索…","memory":"正在写入记忆…"}
- * 每次读取会比对修改时间，改完文件下一次状态切换就生效，不用重新打包。
+ * 短句来源优先级（高 → 低）：
+ * 1. 工具/插件自己在调用标签里声明的 status_text / done_text；
+ * 2. 仓库根目录 waifu_tool_phrases.json（远程热更新，改完重新打开应用就生效，不用重新打包）；
+ * 3. 上面的内置表 WaifuToolPhrases；
+ * 4. 兜底「正在使用 工具名…」。
  */
 object WaifuPhraseStore {
-    private var cached: Map<String, String> = emptyMap()
-    private var cachedStamp: Long = -1L
+    private const val PREFS = "waifu_tool_phrases"
+    private const val KEY_JSON = "remote_json"
+    private const val KEY_TIME = "remote_time"
+    private const val REMOTE_URL =
+        "https://raw.githubusercontent.com/Tavily-way/Operit/main/waifu_tool_phrases.json"
+    private const val REFRESH_MS = 10 * 60 * 1000L
 
-    private fun overlay(context: android.content.Context): Map<String, String> {
-        val file = java.io.File(context.filesDir, "waifu_tool_phrases.json")
-        if (!file.exists()) {
-            cached = emptyMap()
-            cachedStamp = -1L
-            return cached
-        }
-        val stamp = file.lastModified()
-        if (stamp == cachedStamp) return cached
-        val parsed =
-            runCatching {
-                val json = org.json.JSONObject(file.readText())
+    @Volatile private var remoteMap: Map<String, String>? = null
+    @Volatile private var fetching = false
+
+    private fun parseJson(text: String): Map<String, String> =
+        runCatching {
+                val json = org.json.JSONObject(text)
                 buildMap {
                     json.keys().forEach { key ->
-                        put(key.lowercase(), json.optString(key))
+                        val value = json.optString(key)
+                        if (value.isNotBlank()) put(key.lowercase(), value)
                     }
                 }
-            }.getOrDefault(emptyMap())
-        cached = parsed
-        cachedStamp = stamp
+            }
+            .getOrDefault(emptyMap())
+
+    private fun remote(context: android.content.Context): Map<String, String> {
+        remoteMap?.let {
+            return it
+        }
+        val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+        val cached = parseJson(prefs.getString(KEY_JSON, null).orEmpty())
+        remoteMap = cached
+        val age = System.currentTimeMillis() - prefs.getLong(KEY_TIME, 0L)
+        if (age > REFRESH_MS && !fetching) {
+            fetching = true
+            Thread {
+                    runCatching {
+                        val conn =
+                            (java.net.URL(REMOTE_URL).openConnection() as
+                                java.net.HttpURLConnection)
+                        conn.connectTimeout = 5000
+                        conn.readTimeout = 5000
+                        val text = conn.inputStream.bufferedReader().use { it.readText() }
+                        val map = parseJson(text)
+                        if (map.isNotEmpty()) {
+                            remoteMap = map
+                            prefs
+                                .edit()
+                                .putString(KEY_JSON, text)
+                                .putLong(KEY_TIME, System.currentTimeMillis())
+                                .apply()
+                        }
+                    }
+                    fetching = false
+                }
+                .start()
+        }
         return cached
     }
 
-    fun resolve(context: android.content.Context, toolName: String): String {
-        val extra = overlay(context)
+    private fun lookup(map: Map<String, String>, toolName: String): String? {
         val normalized = toolName.substringAfterLast('.').lowercase()
-        extra[normalized]?.let {
+        map[normalized]?.let {
             if (it.isNotBlank()) return it
         }
         val parts = normalized.split('_', '-', ':')
-        for (p in parts) {
-            extra[p]?.let {
+        for (i in 1 until parts.size) {
+            map[parts.subList(i, parts.size).joinToString("_")]?.let {
                 if (it.isNotBlank()) return it
             }
         }
+        for (p in parts) {
+            map[p]?.let {
+                if (it.isNotBlank()) return it
+            }
+        }
+        return null
+    }
+
+    /** 运行中的短句：插件声明 > 远程 json > 内置表 > 兜底。 */
+    fun resolve(context: android.content.Context, toolName: String, declared: String = ""): String {
+        if (declared.isNotBlank()) return declared
+        lookup(remote(context), toolName)?.let {
+            return it
+        }
         return waifuPhraseFor(toolName)
+    }
+
+    /** 完成后的汇总文案：插件声明 > 远程 json 里的 done_<工具名> > 默认「已完成 N 步」。 */
+    fun resolveDone(
+        context: android.content.Context,
+        toolName: String,
+        declared: String,
+        steps: Int,
+    ): String {
+        if (declared.isNotBlank()) return declared
+        lookup(remote(context), "done_" + toolName)?.let {
+            return it
+        }
+        return waifuFinishedLabel(steps)
     }
 }
