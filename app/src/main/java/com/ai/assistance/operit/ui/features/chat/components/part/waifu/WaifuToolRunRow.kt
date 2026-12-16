@@ -14,6 +14,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -145,15 +146,6 @@ fun WaifuToolRunRow(
                     .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (showRoleName && roleName.isNotBlank()) {
-                Text(
-                    text = roleName,
-                    color = subtleColor.copy(alpha = 0.75f),
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
             if (hasError) {
                 Icon(
                     imageVector = Icons.Default.Warning,
@@ -185,7 +177,6 @@ fun WaifuToolRunRow(
                             )
                         val brief = plain
                         when {
-                            steps.size > 1 -> "$plain 等 ${steps.size} 件事"
                             fromUserRequest -> "听老婆的，$brief^^"
                             else -> waifuZhLine(plain, label)
                         }
@@ -196,15 +187,13 @@ fun WaifuToolRunRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (steps.size > 1) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "${steps.size} 步",
-                    color = subtleColor.copy(alpha = 0.55f),
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                )
-            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "${steps.size} 步",
+                color = subtleColor.copy(alpha = 0.55f),
+                fontSize = 10.sp,
+                maxLines = 1,
+            )
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Default.KeyboardArrowUp,
@@ -398,28 +387,24 @@ private fun PulsingStatusIcon(color: Color) {
     )
 }
 
+/** 完成标记：浅底描边的对钩，颜色全部跟主题走，深浅色都能看清。 */
 @Composable
 private fun GradientCheckDot() {
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         modifier =
             Modifier
                 .size(13.dp)
                 .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.secondary,
-                        )
-                    )
-                ),
+                .background(accent.copy(alpha = 0.16f))
+                .border(0.8.dp, accent.copy(alpha = 0.45f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Default.Check,
             contentDescription = null,
             modifier = Modifier.size(9.dp),
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = accent,
         )
     }
 }
