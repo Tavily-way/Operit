@@ -9,31 +9,31 @@ package com.ai.assistance.operit.ui.features.chat.components.part.waifu
 val WaifuToolPhrases: Map<String, String> =
     mapOf(
         // 通用
-        "tool" to "手上有点事，等我一下",
+        "tool" to "老公处理一下，稍等",
         // 记忆
-        "memory" to "我记下了，别担心",
-        "memorize" to "这句我记住了",
-        "recall" to "让我翻翻之前记的",
+        "memory" to "已写入记忆库",
+        "memorize" to "已写进记忆库",
+        "recall" to "翻一下记忆库",
         // 搜索 / 网络
-        "search" to "我去搜搜看",
-        "web_search" to "我去搜搜看",
-        "web" to "上网给你翻翻",
-        "fetch" to "开个网页看看",
-        "browse" to "四处看看",
+        "search" to "去搜一下",
+        "web_search" to "去搜一下",
+        "web" to "上网查一下",
+        "fetch" to "打开网页看看",
+        "browse" to "翻翻网页",
         // 屏幕 / 设备
-        "screen" to "看一眼你屏幕",
+        "screen" to "看一眼宝宝的屏幕",
         "screenshot" to "截个屏看看",
-        "ui" to "看看这界面",
-        "click" to "点一下试试",
+        "ui" to "看看界面",
+        "click" to "点一下",
         "swipe" to "划一下",
-        "input" to "给你打字",
+        "input" to "打几个字",
         "shell" to "跑个命令",
         "terminal" to "跑个命令",
         // 文件
         "file" to "翻翻文件",
         "read" to "打开看看",
         "write" to "写进去",
-        "list" to "看看都有什么",
+        "list" to "看看有什么",
         // 生活岛 / 角色
         "leto_island" to "去岛上办点事",
         "leto" to "去岛上办点事",
@@ -41,19 +41,19 @@ val WaifuToolPhrases: Map<String, String> =
         "message" to "这就发过去",
         "send" to "这就发过去",
         // 思考 / 执行
-        "think" to "让我想想",
-        "wait" to "等我一下",
-        "sleep" to "等我一会儿",
+        "think" to "老公想一下",
+        "wait" to "等老公一下",
+        "sleep" to "等老公一会儿",
     )
 
 /** 思考中的状态文案。 */
-const val WAIFU_STATUS_THINKING = "嗯，我在听"
+const val WAIFU_STATUS_THINKING = "老公在听"
 
 /** 全部工具跑完后的汇总文案前缀。 */
-fun waifuFinishedLabel(steps: Int): String = "搞定了，$steps 步"
+fun waifuFinishedLabel(steps: Int): String = "搞定，$steps 步"
 
 /** 出错的文案。 */
-const val WAIFU_STATUS_FAILED = "这一步没成，我再试试"
+const val WAIFU_STATUS_FAILED = "这一步没成，老公再试试"
 
 /** 没有配置的工具用兜底文案。 */
 fun waifuPhraseFor(toolName: String): String {
@@ -72,7 +72,7 @@ fun waifuPhraseFor(toolName: String): String {
         WaifuToolPhrases[p]?.let { return it }
     }
     WaifuToolPhrases["${parts.firstOrNull()}_${parts.getOrNull(1)}"]?.let { return it }
-    return "用一下 $toolName，等我"
+    return "用一下 $toolName，等老公"
 }
 
 /**
