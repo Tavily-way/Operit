@@ -100,6 +100,9 @@ fun ChatDesktopPet(
     val petSpeech by PetController.speech.collectAsState()
     val petAction by PetController.action.collectAsState()
     var speechVisible by remember { mutableStateOf(false) }
+    val summaryTick by PetController.summaryTick.collectAsState()
+    var showSummaryDot by remember { mutableStateOf(false) }
+    var frameIndex by remember { mutableIntStateOf(0) }
     var facingTilt by remember { mutableFloatStateOf(0f) }
     var petScale by remember { mutableFloatStateOf(1f) }
 
@@ -108,6 +111,47 @@ fun ChatDesktopPet(
         speechVisible = true
         delay(current.durationMs)
         speechVisible = false
+    }
+
+    val frameCounts =
+        remember {
+            mapOf(
+                "idle" to 6,
+                "happy" to 4,
+                "shy" to 6,
+                "think" to 6,
+                "nod" to 6,
+                "sleep" to 9,
+                "alert" to 8,
+                "sad" to 4,
+                "error" to 4,
+                "listen" to 4,
+                "search" to 8,
+                "type" to 8,
+            )
+        }
+    val spriteName =
+        when (val act = petAction.second) {
+            "wave" -> "happy"
+            "idle" -> "idle"
+            in frameCounts -> act
+            else -> "idle"
+        }
+    val frameTotal = frameCounts[spriteName] ?: 1
+
+    LaunchedEffect(spriteName) {
+        frameIndex = 0
+        while (true) {
+            delay(130)
+            frameIndex = (frameIndex + 1) % frameTotal
+        }
+    }
+
+    LaunchedEffect(summaryTick) {
+        if (summaryTick <= 0L) return@LaunchedEffect
+        showSummaryDot = true
+        delay(3_500)
+        showSummaryDot = false
     }
 
     LaunchedEffect(petAction.first) {
@@ -221,6 +265,17 @@ fun ChatDesktopPet(
     val bob = sin(walkPhase) * 1.6f
 
     Box(modifier = modifier.fillMaxSize().onSizeChanged { areaSize = it }) {
+        if (showSummaryDot) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 2.dp, end = 10.dp)
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.75f))
+            )
+        }
         Column(
             modifier =
                 Modifier
@@ -300,11 +355,11 @@ fun ChatDesktopPet(
                     contentScale = ContentScale.Crop,
                 )
             } else {
-                Icon(
-                    imageVector = Icons.Default.Pets,
+                AsyncImage(
+                    model = "file:///android_asset/pet/${spriteName}_$frameIndex.png",
                     contentDescription = "桌宠",
-                    modifier = Modifier.size(26.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(PET_SIZE_DP.dp),
+                    contentScale = ContentScale.Fit,
                 )
             }
         }

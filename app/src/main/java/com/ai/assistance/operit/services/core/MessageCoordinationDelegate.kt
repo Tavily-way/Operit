@@ -1814,6 +1814,8 @@ class MessageCoordinationDelegate(
                     com.ai.assistance.operit.ui.features.chat.components.pet.PetController.play(
                         "nod"
                     )
+                    com.ai.assistance.operit.ui.features.chat.components.pet.PetController
+                        .notifySummaryDone()
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -21,6 +21,14 @@ object PetController {
     private val _action = MutableStateFlow<Pair<Long, String>>(0L to "idle")
     val action: StateFlow<Pair<Long, String>> = _action.asStateFlow()
 
+    private val _summaryTick = MutableStateFlow(0L)
+    val summaryTick: StateFlow<Long> = _summaryTick.asStateFlow()
+
+    /** 后台压缩完成（角落只亮一个小点）。 */
+    fun notifySummaryDone() {
+        _summaryTick.value = System.currentTimeMillis()
+    }
+
     /** 让它说一句（气泡形式，自动消失）。 */
     fun speak(text: String, durationMs: Long = 4_200L) {
         val trimmed = text.trim()
