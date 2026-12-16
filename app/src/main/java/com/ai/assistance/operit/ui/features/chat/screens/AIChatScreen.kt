@@ -1075,27 +1075,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         }
                     }
 
-                    // 桌宠覆盖层：铺满聊天区，宠物可以在里面随便走、随便拖
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxSize()
-                                .zIndex(20f)
-                                .padding(
-                                    bottom =
-                                        with(androidx.compose.ui.platform.LocalDensity.current) {
-                                            bottomBarHeightPx.toDp()
-                                        } + 6.dp
-                                )
-                    ) {
-                        ChatDesktopPet(
-                            onPetTapped = {
-                                // 摸一下桌宠，就把这个动作作为一句话发出去，角色能读到并回应
-                                actualViewModel.sendTextMessage("（我伸手摸了摸你的头）")
-                            }
-                        )
-                    }
+                    // 桌宠已移除（太挡事），保留代码方便以后想开再加回来
 
                     Box(
                         modifier =
