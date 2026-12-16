@@ -36,6 +36,7 @@ import com.ai.assistance.operit.ui.features.chat.components.ChatMessageHeightMem
 import com.ai.assistance.operit.ui.features.chat.components.rememberRevisableTextStream
 import com.ai.assistance.operit.ui.features.chat.components.part.CustomXmlRenderer
 import com.ai.assistance.operit.ui.features.chat.components.part.ThinkToolsXmlNodeGrouper
+import com.ai.assistance.operit.ui.features.chat.components.part.WaifuToolStepRow
 import com.ai.assistance.operit.ui.features.chat.components.LinkPreviewDialog
 import com.ai.assistance.operit.util.markdown.toCharStream
 import com.ai.assistance.operit.data.preferences.UserPreferencesManager
@@ -366,71 +367,18 @@ fun BubbleAiMessageComposable(
                     }
                 }
             }
-        } else if (isToolStepMessage || hasToolBlock) {
-            // 工具调用：独立的深色半透明气泡，不跟头像做水平对齐（也不占用头像列）
-            val toolBubbleShape =
-                RoundedCornerShape(18.dp)
-            val toolTextColor = Color(0xFFEDEDED)
+        } else if (isToolStepMessage || (hasToolBlock && isOnlyStructuredBlocks)) {
+            // 工具调用：一行式小字，无卡片背景/边框/阴影，和气泡左缘对齐，点击展开细节
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        // 与所属 AI 消息的正文内容起点对齐（头像列 32 + 间距 8 + 起始 8），
-                        // 工具调用属于消息内部的执行过程，不再有自己的头像
-                        .padding(start = 48.dp, end = 12.dp, top = 3.dp, bottom = 3.dp)
+                        .padding(start = 48.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
                         .then(sizeTrackingModifier)
                         .alpha(alpha)
                         .offset(y = offsetY.dp)
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(toolBubbleShape)
-                            .background(Color(0xF02C2C31))
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
-                ) {
-                    // 工具名用的是主题 primary 色，深色气泡里必须换成浅色，否则看不见
-                    MaterialTheme(
-                        colorScheme =
-                            MaterialTheme.colorScheme.copy(
-                                primary = Color(0xFF9FC3FF),
-                                secondary = Color(0xFF9FC3FF),
-                                onSurface = Color(0xFFEDEDED),
-                                onSurfaceVariant = Color(0xFFC9C9C9),
-                                surface = Color(0xFF2C2C31),
-                                surfaceVariant = Color(0xFF3A3A41),
-                            )
-                    ) {
-                    key(message.timestamp) {
-                        val stream = rememberRevisableTextStream(message.contentStream)
-                        if (stream != null) {
-                            val charStream = remember(stream) { stream.toCharStream() }
-                            StreamMarkdownRenderer(
-                                markdownStream = charStream,
-                                textColor = toolTextColor,
-                                backgroundColor = Color.Transparent,
-                                onLinkClick = rememberedOnLinkClick,
-                                xmlRenderer = xmlRenderer,
-                                nodeGrouper = nodeGrouper,
-                                enableDialogs = enableDialogs,
-                                state = rendererState,
-                            )
-                        } else {
-                            StreamMarkdownRenderer(
-                                content = message.content,
-                                textColor = toolTextColor,
-                                backgroundColor = Color.Transparent,
-                                onLinkClick = rememberedOnLinkClick,
-                                xmlRenderer = xmlRenderer,
-                                nodeGrouper = nodeGrouper,
-                                enableDialogs = enableDialogs,
-                                state = rendererState,
-                            )
-                        }
-                    }
-                    }
-                }
+                WaifuToolStepRow(content = message.content)
             }
         } else if (bubbleWideLayoutEnabled) {
         val headerVisible =
