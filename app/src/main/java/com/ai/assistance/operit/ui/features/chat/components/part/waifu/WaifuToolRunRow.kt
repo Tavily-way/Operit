@@ -157,6 +157,16 @@ fun WaifuToolRunRow(
                 GradientCheckDot()
             }
             Spacer(modifier = Modifier.width(7.dp))
+            // 角色名：在勾之后、动作之前，小灰字，别把「谁做的」丢掉
+            if (showRoleName && roleName.isNotBlank()) {
+                Text(
+                    text = roleName,
+                    color = subtleColor.copy(alpha = 0.8f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
             Text(
                 text =
                     if (hasError) {

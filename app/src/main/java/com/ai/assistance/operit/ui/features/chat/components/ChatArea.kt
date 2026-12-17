@@ -488,7 +488,9 @@ fun ChatArea(
                 val isInlineRow = isToolStep || isThinkOnlyNow
                 val fromUserRequest = prevMessage?.sender == "user"
                 // 一组的第一条常常是思考/工具行（不带头像），头像要落在这一组的第一条正文上
-                var sawInlineBefore = false
+                // 头像要落在这一组的「第一条正文」上：往前扫同组消息，
+                // 只要前面出现过正文就说明已经有头像了；前面全是思考/工具行则这里就是第一条正文
+                var hasTextBefore = false
                 var k = actualIndex - 1
                 while (k >= 0) {
                     val prev = chatHistory[k]
@@ -496,11 +498,13 @@ fun ChatArea(
                     val prevInline =
                         isToolStepMessage(prev.content) ||
                             prev.content.trimStart().startsWith("<think", ignoreCase = true)
-                    if (!prevInline) break
-                    sawInlineBefore = true
+                    if (!prevInline) {
+                        hasTextBefore = true
+                        break
+                    }
                     k--
                 }
-                val isFirstTextInGroup = !sawInlineBefore
+                val isFirstTextInGroup = !hasTextBefore
                 val showAiAvatarHere =
                     if (showAvatarEveryMessage) !isInlineRow
                     else isFirstTextInGroup && !isInlineRow
