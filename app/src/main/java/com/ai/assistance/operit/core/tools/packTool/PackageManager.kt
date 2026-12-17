@@ -676,8 +676,12 @@ private constructor(private val context: Context, private val aiToolHandler: AIT
             future.get()
         } catch (e: Exception) {
             val threadName = Thread.currentThread().name
-            logToolPkgError("ensureInitialized failed on background thread, thread=$threadName, reason=${e.message ?: e.javaClass.simpleName}", e)
-            throw IllegalStateException("PackageManager initialization failed", e)
+            logToolPkgError(
+                "ensureInitialized failed on background thread, thread=$threadName, reason=${e.message ?: e.javaClass.simpleName}",
+                e
+            )
+            // 工具包初始化失败不应该把整个 App 打死：记日志后按「没有启用包」降级
+            initializationFuture = null
         }
     }
 

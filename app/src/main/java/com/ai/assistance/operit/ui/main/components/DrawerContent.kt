@@ -170,7 +170,11 @@ fun DrawerContent(
                 produceState(initialValue = 0, selectedRouteId) {
                         value =
                                 withContext(Dispatchers.IO) {
-                                        packageManager.getEnabledPackageNames().size
+                                        // 包管理器初始化失败时只让角标归零，绝不把整个界面拖崩
+                                        runCatching {
+                                                        packageManager.getEnabledPackageNames().size
+                                                }
+                                                .getOrDefault(0)
                                 }
                 }
         val workflowCount by
