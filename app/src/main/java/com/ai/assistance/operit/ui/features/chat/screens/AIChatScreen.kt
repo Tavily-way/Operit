@@ -1077,24 +1077,13 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
 
                     // 桌宠已移除（太挡事），保留代码方便以后想开再加回来
 
-                    // 通话：全屏通话页 / 右上角入口胶囊
-                    val callVisible by
-                        com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
-                    if (callVisible) {
-                        com.ai.assistance.operit.ui.features.call.CallScreen(
-                            peerName = activeCharacterCard?.name ?: "他",
-                            messages = chatHistory,
-                            // 通话里的打字走同一条聊天链路，只有界面不一样
-                            onSendText = { text -> actualViewModel.sendTextMessage(text) }
-                        )
-                    } else {
-                        com.ai.assistance.operit.ui.features.call.CallEntryPill(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(top = 10.dp, start = 12.dp)
-                        )
-                    }
+                    // 通话入口胶囊（通话页本身挂在最外层 Box，才盖得住顶栏和输入栏）
+                    com.ai.assistance.operit.ui.features.call.CallEntryPill(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .padding(top = 10.dp, start = 12.dp)
+                    )
 
                     // 实时屏幕共享预览窗（可拖动/展开/隐藏/暂停/结束）
                     com.ai.assistance.operit.ui.features.chat.share.ScreenShareOverlay(
@@ -1469,6 +1458,18 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                 ),
             maxHeight = 280.dp
         )
+
+        // 通话：整屏覆盖，连顶栏和输入栏一起盖掉
+        val callVisible by
+            com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
+        if (callVisible) {
+            com.ai.assistance.operit.ui.features.call.CallScreen(
+                peerName = activeCharacterCard?.name ?: "他",
+                messages = chatHistory,
+                // 通话里的打字走同一条聊天链路，只有界面不一样
+                onSendText = { text -> actualViewModel.sendTextMessage(text) }
+            )
+        }
     }
 
     // Show popup message dialog when needed

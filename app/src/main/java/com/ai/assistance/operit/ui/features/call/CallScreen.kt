@@ -1,18 +1,24 @@
 package com.ai.assistance.operit.ui.features.call
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,15 +27,25 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,17 +56,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.ai.assistance.operit.core.call.CallStateManager
 import com.ai.assistance.operit.core.call.CallUiState
 import com.ai.assistance.operit.data.model.ChatMessage
 import kotlinx.coroutines.delay
 
+private val CallBg = Color(0xFF1C1C1E)
+private val CallText = Color(0xFFEDEEF1)
+private val CallDim = Color(0xFF8A8D95)
+private val CallBubbleIn = Color(0xFF2D2D2F)
+private val CallBubbleOut = Color(0xFFF5F5F7)
+private val CallDanger = Color(0xFFE5484D)
+
 /**
- * 通话页：全屏深色、顶部计时与名字、中间左右字幕、底部六键。
- * 这一版是「文字通话」——打字发出去，回复以字幕气泡回来，走的是同一条聊天链路。
+ * 通话页：整屏覆盖（连顶栏和输入栏一起盖住），顶部计时与名字，中间左右字幕，底部六键。
+ * 这一版是文字通话——打字发出去，回复以字幕气泡回来，走的是同一条聊天链路。
  */
 @Composable
 fun CallScreen(
@@ -58,6 +87,7 @@ fun CallScreen(
     messages: List<ChatMessage>,
     onSendText: (String) -> Unit,
 ) {
+    val context = LocalContext.current
     val callState by CallStateManager.state.collectAsState()
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     var input by remember { mutableStateOf("") }
@@ -69,13 +99,27 @@ fun CallScreen(
     var lastSent by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
+    // 通话页是深色的，状态栏图标得反过来
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        val window = context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val light = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = false
+        onDispose {
+            if (controller != null && light != null) controller.isAppearanceLightStatusBars = light
+        }
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
             delay(1000L)
         }
     }
-    LaunchedEffect(messages.size) {
+
+    // 打字和回复都进来，滚到最后
+    LaunchedEffect(messages.size, messages.lastOrNull()?.content?.length) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
     }
 
@@ -85,130 +129,152 @@ fun CallScreen(
             "%02d:%02d".format(total / 60, total % 60)
         } else "00:00"
 
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(Color(0xFF141416))
-                .imePadding(),
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // 顶部
+    val lines = remember(messages) { messages.mapNotNull { it.toCallLine() }.takeLast(80) }
+
+    Box(modifier = Modifier.fillMaxSize().background(CallBg)) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+            // 顶部：收起 + 共享屏幕
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 12.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier =
-                        Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .clickable { CallUiState.close() },
+                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable { CallUiState.close() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "收起",
-                        tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(18.dp),
+                        contentDescription = "收起通话",
+                        tint = CallText.copy(alpha = 0.8f),
+                        modifier = Modifier.size(19.dp),
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Box(
-                    modifier =
-                        Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .clickable { showInfo = true },
+                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable { showInfo = true },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("ⓘ", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = "通话信息",
+                        tint = CallText.copy(alpha = 0.5f),
+                        modifier = Modifier.size(17.dp),
+                    )
                 }
             }
 
+            // 计时 / 名字 / 状态
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Text(text = duration, color = CallText.copy(alpha = 0.55f), fontSize = 28.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = peerName, color = CallText, fontSize = 40.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(modifier = Modifier.height(7.dp))
                 Text(
-                    text = duration,
-                    color = Color.White.copy(alpha = 0.55f),
-                    fontSize = 15.sp,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(text = peerName, color = Color.White, fontSize = 26.sp)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = if (muted) "文字通话 · 已静音" else "文字通话 · 未接入语音",
-                    color = Color.White.copy(alpha = 0.45f),
-                    fontSize = 12.sp,
+                    text =
+                        when {
+                            muted -> "文字通话 · 已静音"
+                            else -> "文字通话 · 语音没接上"
+                        },
+                    color = CallDim.copy(alpha = 0.9f),
+                    fontSize = 13.sp,
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
             // 字幕
-            if (subtitlesOn) {
+            if (subtitlesOn && lines.isEmpty()) {
+                // 刚接通还没说话，别给一片黑
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(9.dp)
+                                    .clip(CircleShape)
+                                    .background(CallText.copy(alpha = 0.28f)),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("还没说话", color = CallDim.copy(alpha = 0.7f), fontSize = 13.sp)
+                    }
+                }
+            } else if (subtitlesOn) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
-                    items(messages.takeLast(60)) { msg ->
-                        val mine = msg.sender == "user"
+                    items(lines) { line ->
+                        val mine = line.mine
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement =
-                                if (mine) Arrangement.End else Arrangement.Start,
+                            horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                         ) {
-                            val text = cleanForCall(msg.content)
-                            if (text.isNotBlank()) {
-                                Text(
-                                    text = text,
-                                    color = if (mine) Color(0xFF101114) else Color.White,
-                                    fontSize = 14.sp,
-                                    modifier =
-                                        Modifier
-                                            .widthIn(max = 280.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .background(
-                                                if (mine) Color(0xFFF2F3F5)
-                                                else Color.White.copy(alpha = 0.13f)
+                            Text(
+                                text = line.text,
+                                color = if (mine) Color(0xFF111216) else CallText,
+                                fontSize = 15.sp,
+                                lineHeight = 23.sp,
+                                modifier =
+                                    Modifier
+                                        .widthIn(max = 300.dp)
+                                        .clip(
+                                            RoundedCornerShape(
+                                                topStart = 22.dp,
+                                                topEnd = 22.dp,
+                                                bottomStart = if (mine) 22.dp else 8.dp,
+                                                bottomEnd = if (mine) 8.dp else 22.dp,
                                             )
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                )
-                            }
+                                        )
+                                        .background(if (mine) CallBubbleOut else CallBubbleIn)
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                            )
                         }
                     }
+                    item { Spacer(modifier = Modifier.height(4.dp)) }
                 }
             } else {
                 Spacer(modifier = Modifier.weight(1f))
             }
 
-            // 输入框
+            // 打字框
             if (keyboardOpen) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier =
                             Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(Color.White.copy(alpha = 0.10f))
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color.White.copy(alpha = 0.07f))
+                                .border(0.6.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp))
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         if (input.isEmpty()) {
-                            Text("打字说话…", color = Color.White.copy(alpha = 0.35f), fontSize = 14.sp)
+                            Text("打字说话…", color = CallDim.copy(alpha = 0.75f), fontSize = 14.sp)
                         }
                         BasicTextField(
                             value = input,
                             onValueChange = { input = it },
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                color = Color.White,
-                                fontSize = 14.sp,
-                            ),
+                            textStyle = TextStyle(color = CallText, fontSize = 14.sp),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions =
+                                KeyboardActions(
+                                    onSend = {
+                                        val text = input.trim()
+                                        if (text.isNotEmpty()) {
+                                            lastSent = text
+                                            input = ""
+                                            onSendText(text)
+                                        }
+                                    }
+                                ),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -216,9 +282,9 @@ fun CallScreen(
                     Box(
                         modifier =
                             Modifier
-                                .size(34.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color.White)
+                                .background(if (input.isBlank()) Color.White.copy(alpha = 0.10f) else CallBubbleOut)
                                 .clickable {
                                     val text = input.trim()
                                     if (text.isNotEmpty()) {
@@ -230,58 +296,58 @@ fun CallScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.PlayArrow,
+                            imageVector = Icons.Default.Send,
                             contentDescription = "发送",
-                            tint = Color(0xFF101114),
-                            modifier = Modifier.size(16.dp),
+                            tint = if (input.isBlank()) CallDim else Color(0xFF111216),
+                            modifier = Modifier.size(17.dp),
                         )
                     }
                 }
             }
 
-            // 六键
+            // 六键：两排三列
             Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp, top = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     CallKey(
+                        icon = if (speakerOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
                         label = "免提",
-                        symbol = "🔊",
                         active = speakerOn,
                         onClick = { speakerOn = !speakerOn },
                     )
                     CallKey(
+                        icon = Icons.Default.ClosedCaption,
                         label = "字幕",
-                        symbol = "💬",
                         active = subtitlesOn,
                         onClick = { subtitlesOn = !subtitlesOn },
                     )
                     CallKey(
+                        icon = if (muted) Icons.Default.MicOff else Icons.Default.Mic,
                         label = "静音",
-                        symbol = "🎙",
                         active = muted,
                         onClick = { muted = !muted },
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     CallKey(
+                        icon = Icons.Default.Replay,
                         label = "重答",
-                        symbol = "↻",
                         onClick = {
                             if (lastSent.isNotBlank()) onSendText(lastSent)
                         },
                     )
                     CallKey(
+                        icon = Icons.Default.CallEnd,
                         label = "结束",
-                        symbol = "📞",
                         danger = true,
                         onClick = {
                             CallStateManager.end()
@@ -289,75 +355,129 @@ fun CallScreen(
                         },
                     )
                     CallKey(
+                        icon = Icons.Default.Keyboard,
                         label = "键盘",
-                        symbol = "⌨",
                         active = keyboardOpen,
                         onClick = { keyboardOpen = !keyboardOpen },
                     )
                 }
             }
         }
+    }
 
-        if (showInfo) {
-            AlertDialog(
-                onDismissRequest = { showInfo = false },
-                title = { Text("通话信息") },
-                text = {
-                    Text(
-                        "对方：$peerName\n时长：$duration\n模式：文字通话（未接入语音）\n字幕：${if (subtitlesOn) "开" else "关"}"
-                    )
-                },
-                confirmButton = { TextButton(onClick = { showInfo = false }) { Text("知道了") } },
-            )
-        }
+    if (showInfo) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showInfo = false },
+            title = { Text("通话信息") },
+            text = {
+                Text(
+                    "对方：$peerName\n时长：$duration\n模式：文字通话（语音还没接）\n字幕：${if (subtitlesOn) "开" else "关"}"
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showInfo = false }) { Text("知道了") }
+            },
+        )
     }
 }
 
 @Composable
 private fun CallKey(
+    icon: ImageVector,
     label: String,
-    symbol: String,
     active: Boolean = false,
     danger: Boolean = false,
     onClick: () -> Unit,
 ) {
     val bg =
         when {
-            danger -> Color(0xFFE5484D)
-            active -> Color.White
-            else -> Color.White.copy(alpha = 0.10f)
+            danger -> CallDanger
+            active -> CallBubbleOut
+            else -> Color.White.copy(alpha = 0.07f)
         }
-    val fg = if (active) Color(0xFF101114) else Color.White
+    val fg = if (active) Color(0xFF111216) else if (danger) Color.White else CallText.copy(alpha = 0.9f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier =
-                Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(bg)
-                    .clickable { onClick() },
+            modifier = Modifier.size(84.dp).clip(CircleShape).background(bg).clickable { onClick() },
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = symbol, fontSize = 20.sp, color = fg, textAlign = TextAlign.Center)
+            Icon(imageVector = icon, contentDescription = label, tint = fg, modifier = Modifier.size(28.dp))
         }
-        Spacer(modifier = Modifier.height(5.dp))
-        Text(text = label, color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp)
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(text = label, color = CallText.copy(alpha = 0.78f), fontSize = 12.sp)
     }
 }
 
-/** 通话字幕里去掉思考块、工具标记和多余空白。 */
+private data class CallLine(val text: String, val mine: Boolean, val key: Long)
+
+/** 把聊天消息整理成一行通话字幕；工具结果、空内容直接不要。 */
+private fun ChatMessage.toCallLine(): CallLine? {
+    val mine = sender == "user"
+    val text = cleanForCall(content)
+    if (text.isBlank()) return null
+    if (!mine && looksLikeToolNoise(text)) return null
+    return CallLine(text = if (text.length > 600) text.take(600) + "…" else text, mine = mine, key = timestamp)
+}
+
+private fun looksLikeToolNoise(text: String): Boolean {
+    val t = text.trim()
+    if (t.startsWith("{") && (t.contains("\"success\"") || t.contains("\"data\"") || t.contains("\"message\"")))
+        return true
+    if (t.contains("<tool") || t.contains("tool_call")) return true
+    return false
+}
+
+/** 通话里只留"他说的话"和"我说的话"，工具调用、步骤、标签一律不要。 */
 private fun cleanForCall(raw: String): String {
     var s = raw
-    s = s.replace(Regex("""(?is)<think[\s\S]*?</think>"""), "")
-    s = s.replace(Regex("""(?is)<tool[\s\S]*?</tool>"""), "")
-    s = s.replace(Regex("""(?is)<!--[\s\S]*?-->"""), "")
-    s = s.replace(Regex("""<[^>]{1,80}>"""), "")
+    listOf(
+            "(?is)<think[\\s\\S]*?</think>",
+            "(?is)```think[\\s\\S]*?```",
+            "(?is)<tool[\\s\\S]*?</tool>",
+            "(?is)<tool_result[\\s\\S]*?</tool_result>",
+            "(?is)<link[\\s\\S]*?</link>",
+            "(?is)<!--[\\s\\S]*?-->",
+        )
+        .forEach { s = s.replace(Regex(it), "") }
+    s = s.replace(Regex("(?is)<link[^>]*>"), "")
+    s = s.replace(Regex("(?is)<tool[^>]*>"), "")
+    s = s.replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'")
+    s = s.replace("&lt;", "<").replace("&gt;", ">")
+    s = s.replace(Regex("(?is)<[^>]{1,120}>"), "")
+    s =
+        s.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .filterNot { it.isCallMeta() }
+            .joinToString("\n")
     return s.trim()
 }
 
-/**
- * 聊天页右上角的通话入口小胶囊。
- */
+/** 明显是过程信息而不是一句人话的行，通话里不显示。 */
+private fun String.isCallMeta(): Boolean {
+    val t = trim()
+    if (t.isEmpty()) return true
+    if (t.contains("✦")) return true
+    if (t.startsWith("✓") || t.startsWith("[") && t.endsWith("]")) return true
+    if (t.contains("思考摘要") || t.contains("思考过程")) return true
+    if (Regex("""^[\w.\-]+:[\w.\-]+$""").matches(t)) return true // ai_life:ai_life_set_next_wake
+    if ((t.startsWith("{") || t.startsWith("[")) && t.contains("\"")) return true // JSON 参数/结果
+    if (t.contains("\"success\":")) return true
+    if (Regex("""通话中\s*·""").containsMatchIn(t)) return true
+    if (Regex("""^第\s*\d+\s*步""").matches(t)) return true
+    return false
+}
+
+private fun Context.findActivity(): Activity? {
+    var c: Context? = this
+    while (c is ContextWrapper) {
+        if (c is Activity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
+/** 聊天页左上角的通话入口小胶囊。 */
 @Composable
 fun CallEntryPill(modifier: Modifier = Modifier) {
     Box(
@@ -372,13 +492,14 @@ fun CallEntryPill(modifier: Modifier = Modifier) {
                 .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("📞", fontSize = 12.sp)
-            Spacer(modifier = Modifier.width(5.dp))
-            Text(
-                text = "通话",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Icon(
+                imageVector = Icons.Default.Mic,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(12.dp),
             )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text("通话", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
