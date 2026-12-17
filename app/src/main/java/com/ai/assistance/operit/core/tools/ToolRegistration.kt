@@ -2674,10 +2674,18 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             error = mgr.describeLatest()
                         )
                     } else {
+                        // 走项目既有的图片链接机制，让这一帧真正进模型的视觉上下文
+                        val imageId = com.ai.assistance.operit.util.ImagePoolManager.addImage(path)
+                        val payload =
+                            if (imageId != "error") {
+                                "<link type=\"image\" id=\"$imageId\"></link>\n" + mgr.describeLatest()
+                            } else {
+                                "画面拿到了但没能加载成图片：$path"
+                            }
                         ToolResult(
                             toolName = tool.name,
                             success = true,
-                            result = StringResultData(path),
+                            result = StringResultData(payload),
                             error = null
                         )
                     }
