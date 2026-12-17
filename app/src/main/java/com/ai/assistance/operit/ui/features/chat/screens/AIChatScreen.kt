@@ -1084,10 +1084,8 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                         com.ai.assistance.operit.ui.features.call.CallScreen(
                             peerName = activeCharacterCard?.name ?: "他",
                             messages = chatHistory,
-                            onSendText = { text ->
-                                actualViewModel.updateUserMessage(TextFieldValue(text))
-                                sendMessage()
-                            }
+                            // 通话里的打字走同一条聊天链路，只有界面不一样
+                            onSendText = { text -> actualViewModel.sendTextMessage(text) }
                         )
                     } else {
                         com.ai.assistance.operit.ui.features.call.CallEntryPill(
