@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -132,24 +133,13 @@ fun CallScreen(
     val lines = remember(messages) { messages.mapNotNull { it.toCallLine() }.takeLast(80) }
 
     Box(modifier = Modifier.fillMaxSize().background(CallBg)) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-            // 顶部：收起 + 共享屏幕
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+            // 顶部只留一个 ⓘ，参考图里没有返回键
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 12.dp, top = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(end = 16.dp, top = 6.dp),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable { CallUiState.close() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "收起通话",
-                        tint = CallText.copy(alpha = 0.8f),
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
                 Box(
                     modifier = Modifier.size(38.dp).clip(CircleShape).clickable { showInfo = true },
                     contentAlignment = Alignment.Center,
@@ -165,7 +155,7 @@ fun CallScreen(
 
             // 计时 / 名字 / 状态
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 34.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(text = duration, color = CallText.copy(alpha = 0.55f), fontSize = 28.sp)
@@ -307,12 +297,12 @@ fun CallScreen(
 
             // 六键：两排三列
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 22.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     CallKey(
@@ -335,7 +325,7 @@ fun CallScreen(
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     CallKey(
@@ -398,13 +388,13 @@ private fun CallKey(
     val fg = if (active) Color(0xFF111216) else if (danger) Color.White else CallText.copy(alpha = 0.9f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier = Modifier.size(84.dp).clip(CircleShape).background(bg).clickable { onClick() },
+            modifier = Modifier.size(64.dp).clip(CircleShape).background(bg).clickable { onClick() },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = icon, contentDescription = label, tint = fg, modifier = Modifier.size(28.dp))
+            Icon(imageVector = icon, contentDescription = label, tint = fg, modifier = Modifier.size(24.dp))
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(text = label, color = CallText.copy(alpha = 0.78f), fontSize = 12.sp)
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(text = label, color = CallText.copy(alpha = 0.72f), fontSize = 11.sp)
     }
 }
 
@@ -439,6 +429,9 @@ private fun cleanForCall(raw: String): String {
             "(?is)<!--[\\s\\S]*?-->",
         )
         .forEach { s = s.replace(Regex(it), "") }
+    s = s.replace(Regex("(?is)<attachment[^>]*>"), "")
+    s = s.replace(Regex("(?is)!!\\([^)]*\\)\\([^)]*\\)"), "")
+    s = s.replace(Regex("(?is)\\(file://[^)]*\\)"), "")
     s = s.replace(Regex("(?is)<link[^>]*>"), "")
     s = s.replace(Regex("(?is)<tool[^>]*>"), "")
     s = s.replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'")

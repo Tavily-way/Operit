@@ -38,6 +38,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ScreenShare
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Notifications
@@ -225,6 +227,26 @@ fun AttachmentSelectorPanel(
                                         icon = Icons.Default.AutoAwesome,
                                         label = context.getString(R.string.attachment_package),
                                         onClick = { showPackageDialog = true }
+                                ),
+                                AttachmentPanelItem(
+                                        icon = Icons.Default.Call,
+                                        label = "AI 通话",
+                                        onClick = {
+                                            com.ai.assistance.operit.core.call.CallStateManager.begin(
+                                                com.ai.assistance.operit.core.call.CallStateManager.Kind.TEXT
+                                            )
+                                            com.ai.assistance.operit.core.call.CallUiState.open()
+                                            onDismiss()
+                                        }
+                                ),
+                                AttachmentPanelItem(
+                                        icon = Icons.Default.ScreenShare,
+                                        label = "屏幕共享",
+                                        onClick = {
+                                            com.ai.assistance.operit.core.screenshare.ScreenShareManager
+                                                .requestStart(context)
+                                            onDismiss()
+                                        }
                                 )
                         )
 
@@ -431,6 +453,26 @@ fun AttachmentSelectorPopupPanel(
                             icon = Icons.Default.AutoAwesome,
                             label = context.getString(R.string.attachment_package),
                             onClick = { showPackageDialog = true }
+                    ),
+                    AttachmentPanelItem(
+                            icon = Icons.Default.Call,
+                            label = "AI 通话",
+                            onClick = {
+                                com.ai.assistance.operit.core.call.CallStateManager.begin(
+                                    com.ai.assistance.operit.core.call.CallStateManager.Kind.TEXT
+                                )
+                                com.ai.assistance.operit.core.call.CallUiState.open()
+                                onDismiss()
+                            }
+                    ),
+                    AttachmentPanelItem(
+                            icon = Icons.Default.ScreenShare,
+                            label = "屏幕共享",
+                            onClick = {
+                                com.ai.assistance.operit.core.screenshare.ScreenShareManager
+                                    .requestStart(context)
+                                onDismiss()
+                            }
                     )
             )
 

@@ -1463,12 +1463,24 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
         val callVisible by
             com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
         if (callVisible) {
-            com.ai.assistance.operit.ui.features.call.CallScreen(
-                peerName = activeCharacterCard?.name ?: "他",
-                messages = chatHistory,
-                // 通话里的打字走同一条聊天链路，只有界面不一样
-                onSendText = { text -> actualViewModel.sendTextMessage(text) }
-            )
+            // 用全屏 Dialog 盖住状态栏、顶栏和输入栏，才是真的全屏
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { },
+                properties =
+                    androidx.compose.ui.window.DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                        dismissOnBackPress = true,
+                        dismissOnClickOutside = false,
+                    ),
+            ) {
+                com.ai.assistance.operit.ui.features.call.CallScreen(
+                    peerName = activeCharacterCard?.name ?: "他",
+                    messages = chatHistory,
+                    // 通话里的打字走同一条聊天链路，只有界面不一样
+                    onSendText = { text -> actualViewModel.sendTextMessage(text) }
+                )
+            }
         }
     }
 

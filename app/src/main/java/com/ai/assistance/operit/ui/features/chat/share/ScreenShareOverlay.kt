@@ -106,14 +106,8 @@ fun ScreenShareOverlay(modifier: Modifier = Modifier, peerName: String = "他") 
     val limitY = (config.screenHeightDp * density(context) * 0.5f)
     val limitX = (config.screenWidthDp * density(context) * 0.5f)
 
-    if (!sharing) {
-        GlassPill(modifier = modifier, onClick = { ScreenShareManager.requestStart(context) }) {
-            Box(modifier = Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(LiveRed))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("共享屏幕", fontSize = 11.sp, color = InkDim)
-        }
-        return
-    }
+    // 入口已经挪进「＋」菜单，这里不再放共享按钮
+    if (!sharing) return
 
     if (hidden) {
         GlassPill(modifier = modifier, onClick = { hidden = false }) {
