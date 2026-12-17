@@ -416,7 +416,7 @@ fun BubbleUserMessageComposable(
                 val bubbleModifier =
                     Modifier
                         .widthIn(max = if (isHiddenPlaceholder) minOf(maxBubbleWidth, 320.dp) else maxBubbleWidth)
-                        .defaultMinSize(minHeight = 34.dp)
+                        .defaultMinSize(minHeight = 32.dp)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -571,7 +571,7 @@ fun BubbleUserMessageComposable(
                     val bubbleModifier =
                         Modifier
                             .widthIn(max = if (isHiddenPlaceholder) minOf(maxBubbleWidth, 320.dp) else maxBubbleWidth)
-                            .defaultMinSize(minHeight = 34.dp)
+                            .defaultMinSize(minHeight = 32.dp)
 
                     if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(

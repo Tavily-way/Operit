@@ -449,27 +449,6 @@ fun BubbleAiMessageComposable(
                     .fillMaxWidth()
                     .padding(start = 4.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
         ) {
-            if (headerVisible && showNameOnly && (roleNameText.isNotEmpty() || metadataText.isNotEmpty())) {
-                Column(modifier = Modifier.padding(start = if (bubbleShowAvatar) 40.dp else 0.dp)) {
-                    if (roleNameText.isNotEmpty()) {
-                        Text(
-                            text = roleNameText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (metadataText.isNotEmpty()) {
-                        Text(
-                            text = metadataText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(3.dp))
-            }
             Row(
                 modifier =
                     Modifier
@@ -505,6 +484,27 @@ fun BubbleAiMessageComposable(
             }
 
             Column(modifier = Modifier.weight(1f)) {
+            // 昵称放在头像右侧的第一行，头像顶部与这一行对齐，视觉上才是一组的开头
+            if (headerVisible && showNameOnly && (roleNameText.isNotEmpty() || metadataText.isNotEmpty())) {
+                if (roleNameText.isNotEmpty()) {
+                    Text(
+                        text = roleNameText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(bottom = 2.dp),
+                    )
+                }
+                if (metadataText.isNotEmpty()) {
+                    Text(
+                        text = metadataText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.padding(bottom = 2.dp),
+                    )
+                }
+            }
 
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val maxBubbleWidth = maxWidth
@@ -537,7 +537,7 @@ fun BubbleAiMessageComposable(
                     val bubbleModifier =
                         Modifier
                             .widthIn(max = maxBubbleWidth)
-                            .defaultMinSize(minHeight = 34.dp)
+                            .defaultMinSize(minHeight = 32.dp)
                     // 内联消息（心声/工具步骤）不套气泡，内边距压到最小
                     val widePadStart = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingLeft.dp
                     val widePadEnd = if (isInlineOnlyMessage) 0.dp else bubbleContentPaddingRight.dp

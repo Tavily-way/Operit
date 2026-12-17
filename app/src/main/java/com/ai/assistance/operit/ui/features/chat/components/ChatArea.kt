@@ -609,7 +609,7 @@ fun ChatArea(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(if (isGroupEnd) 14.dp else 4.dp))
+                Spacer(modifier = Modifier.height(if (isGroupEnd) 14.dp else 3.dp))
             }
 
             if (hasNewerDisplayHistory) {
