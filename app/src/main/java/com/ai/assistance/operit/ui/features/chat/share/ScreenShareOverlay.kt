@@ -70,7 +70,7 @@ private const val ACTION_STOP = "com.ai.assistance.operit.action.SCREEN_SHARE_ST
  * 拖动范围被限制在内容区，不会盖住输入框。
  */
 @Composable
-fun ScreenShareOverlay(modifier: Modifier = Modifier) {
+fun ScreenShareOverlay(modifier: Modifier = Modifier, peerName: String = "他") {
     val context = LocalContext.current
     val config = LocalConfiguration.current
     val sharing by ScreenShareManager.isSharing.collectAsState()
@@ -87,6 +87,8 @@ fun ScreenShareOverlay(modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     var offset by remember { mutableStateOf(Offset(0f, 0f)) }
     var assistConfirm by remember { mutableStateOf(false) }
+    var speakerOn by remember { mutableStateOf(false) }
+    var muted by remember { mutableStateOf(false) }
 
     // 可拖动范围：往上能到顶，往下最多到输入框上方，左右不出屏
     val limitY = (config.screenHeightDp * density(context) * 0.52f)
@@ -156,6 +158,35 @@ fun ScreenShareOverlay(modifier: Modifier = Modifier) {
                 ),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(6.dp)) {
+            // 顶部一行：头像 + 名字
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp, start = 1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(18.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = peerName.take(1),
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = peerName,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    modifier = Modifier.weight(1f),
+                )
+                LiveDot(paused = paused)
+            }
+
             Box(
                 modifier =
                     Modifier
@@ -210,21 +241,43 @@ fun ScreenShareOverlay(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // 免提 / 麦克风：真语音接进来之前只做状态记录
+                GlassTextButton(icon = if (speakerOn) "🔊" else "🔈", onClick = { speakerOn = !speakerOn })
+                GlassTextButton(icon = if (muted) "🔇" else "🎙", onClick = { muted = !muted })
                 GlassTextButton(
-                    icon = if (paused) "▶" else "❚❚",
+                    icon = "⌨",
                     onClick = {
-                        ScreenCaptureService.sendAction(context, if (paused) ACTION_RESUME else ACTION_PAUSE)
+                        com.ai.assistance.operit.core.call.CallStateManager.begin(
+                            com.ai.assistance.operit.core.call.CallStateManager.Kind.TEXT,
+                            peerName
+                        )
+                        com.ai.assistance.operit.core.call.CallUiState.open()
                     },
                 )
-                GlassTextButton(icon = if (expanded) "▾" else "▴", onClick = { expanded = !expanded })
-                GlassTextButton(icon = "－", onClick = { hidden = true })
-                GlassIconButton(icon = Icons.Default.Close) {
-                    ScreenCaptureService.sendAction(context, ACTION_STOP)
-                }
+                GlassTextButton(icon = if (expanded) "▾" else "…", onClick = { expanded = !expanded })
+                GlassTextButton(
+                    icon = "📞",
+                    danger = true,
+                    onClick = { ScreenCaptureService.sendAction(context, ACTION_STOP) },
+                )
             }
 
             if (expanded) {
                 Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Chip(
+                        text = if (paused) "恢复" else "暂停",
+                        selected = paused,
+                        onClick = {
+                            ScreenCaptureService.sendAction(
+                                context,
+                                if (paused) ACTION_RESUME else ACTION_PAUSE
+                            )
+                        },
+                    )
+                    Chip(text = "隐藏预览", selected = false, onClick = { hidden = true })
+                }
+                Spacer(modifier = Modifier.height(5.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = if (mode == ScreenShareManager.Mode.ASSIST) "辅助操作模式" else "观察模式",
@@ -403,17 +456,24 @@ private fun GlassIconButton(icon: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-private fun GlassTextButton(icon: String, onClick: () -> Unit) {
+private fun GlassTextButton(icon: String, onClick: () -> Unit, danger: Boolean = false) {
     Box(
         modifier =
             Modifier
                 .size(24.dp)
                 .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                .background(
+                    if (danger) Color(0xFFE5484D)
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                )
                 .clickable { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = icon, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = icon,
+            fontSize = 10.sp,
+            color = if (danger) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

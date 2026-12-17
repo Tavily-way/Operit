@@ -1077,12 +1077,34 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
 
                     // 桌宠已移除（太挡事），保留代码方便以后想开再加回来
 
+                    // 通话：全屏通话页 / 右上角入口胶囊
+                    val callVisible by
+                        com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
+                    if (callVisible) {
+                        com.ai.assistance.operit.ui.features.call.CallScreen(
+                            peerName = activeCharacterCard?.name ?: "他",
+                            messages = chatHistory,
+                            onSendText = { text ->
+                                actualViewModel.updateUserMessage(TextFieldValue(text))
+                                sendMessage()
+                            }
+                        )
+                    } else {
+                        com.ai.assistance.operit.ui.features.call.CallEntryPill(
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(top = 10.dp, start = 12.dp)
+                        )
+                    }
+
                     // 实时屏幕共享预览窗（可拖动/展开/隐藏/暂停/结束）
                     com.ai.assistance.operit.ui.features.chat.share.ScreenShareOverlay(
                         modifier =
                             Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(top = 10.dp, end = 12.dp)
+                                .padding(top = 10.dp, end = 12.dp),
+                        peerName = activeCharacterCard?.name ?: "他",
                     )
 
                     Box(
