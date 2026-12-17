@@ -42,6 +42,18 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
         delayMs: Long = 50,
         action: suspend (AITool) -> ToolResult
     ): ToolResult {
+        val share = com.ai.assistance.operit.core.screenshare.ScreenShareManager
+        if (share.isSharing.value && !share.canOperate()) {
+            // 观察模式只允许看，不允许动手；要动手必须由用户单独授权到辅助操作模式
+            return ToolResult(
+                toolName = tool.name,
+                success = false,
+                result = StringResultData(""),
+                error =
+                    "现在是观察模式，我只能看画面，不能替你点击或输入。" +
+                        "要让我动手，请在屏幕共享面板里切到「辅助」并授权；只想让我看看就别切。"
+            )
+        }
         val floatingService = FloatingChatService.getInstance()
         return try {
             floatingService?.setFloatingWindowVisible(false)
@@ -2688,7 +2700,7 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             else -> "共享中"
                         }
                     val modeText =
-                        if (mgr.mode.value == mgr.Mode.ASSIST) "辅助操作模式" else "观察模式"
+                        if (mgr.mode.value == com.ai.assistance.operit.core.screenshare.ScreenShareManager.Mode.ASSIST) "辅助操作模式" else "观察模式"
                     ToolResult(
                         toolName = tool.name,
                         success = true,
@@ -2713,7 +2725,22 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                     append(s(R.string.toolreg_run_ui_subagent_hint))
                 }
             },
-            executor = { tool -> runBlocking(Dispatchers.IO) { uiTools.runUiSubAgent(tool) } }
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) {
+                    val share = com.ai.assistance.operit.core.screenshare.ScreenShareManager
+                    if (share.isSharing.value && !share.canOperate()) {
+                        ToolResult(
+                            toolName = tool.name,
+                            success = false,
+                            result = StringResultData(""),
+                            error =
+                                "观察模式下不能启动 UI 自动化。要动手请让用户在共享面板切到「辅助」并授权。"
+                        )
+                    } else {
+                        uiTools.runUiSubAgent(tool)
+                    }
+                }
+            }
     )
 
     // 在输入框中设置文本
