@@ -102,6 +102,10 @@ class ScreenCaptureService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         isMediaProjectionForegroundReady = false
+        // 服务被系统回收或用户结束：共享状态必须回正，不能留下「以为还在共享」
+        if (ScreenShareManager.isSharing.value) {
+            ScreenShareManager.onHostDestroyed()
+        }
         AppLogger.d(TAG, "ScreenCaptureService destroyed")
     }
 

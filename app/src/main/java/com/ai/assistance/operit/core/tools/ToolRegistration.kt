@@ -2648,18 +2648,18 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     handler.registerTool(
             name = "look_at_screen",
             descriptionGenerator = { _ ->
-                "看用户手机此刻的真实屏幕（需要用户先开启屏幕共享）。返回最新一帧的图片路径与尺寸；用户没共享时必须如实说看不到。"
+                "看用户手机此刻的真实屏幕（需要用户先开启屏幕共享）。返回最新一帧的图片路径；用户没共享、暂停了或还没出画面时必须如实说看不到，不要编造。"
             },
             executor = { tool ->
                 runBlocking(Dispatchers.IO) {
-                    val sharing = com.ai.assistance.operit.core.screenshare.ScreenShareManager.isSharing.value
-                    val path = com.ai.assistance.operit.core.screenshare.ScreenShareManager.latestPath()
-                    if (!sharing || path.isNullOrBlank()) {
+                    val mgr = com.ai.assistance.operit.core.screenshare.ScreenShareManager
+                    val path = mgr.latestPath()
+                    if (!mgr.isSharing.value || mgr.isPaused.value || path.isNullOrBlank()) {
                         ToolResult(
                             toolName = tool.name,
                             success = false,
                             result = StringResultData(""),
-                            error = "用户当前没有开启屏幕共享，看不到屏幕"
+                            error = mgr.describeLatest()
                         )
                     } else {
                         ToolResult(
@@ -2669,6 +2669,32 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
                             error = null
                         )
                     }
+                }
+            }
+    )
+
+    handler.registerTool(
+            name = "screen_share_status",
+            descriptionGenerator = { _ ->
+                "查屏幕共享状态：是否在共享、是否暂停、当前画面尺寸、帧龄、画面是否静止、以及当前是观察模式还是辅助操作模式。"
+            },
+            executor = { tool ->
+                runBlocking {
+                    val mgr = com.ai.assistance.operit.core.screenshare.ScreenShareManager
+                    val extra =
+                        when {
+                            !mgr.isSharing.value -> "未开启"
+                            mgr.isPaused.value -> "已暂停"
+                            else -> "共享中"
+                        }
+                    val modeText =
+                        if (mgr.mode.value == mgr.Mode.ASSIST) "辅助操作模式" else "观察模式"
+                    ToolResult(
+                        toolName = tool.name,
+                        success = true,
+                        result = StringResultData("${mgr.describeLatest()} 状态：$extra，$modeText"),
+                        error = null
+                    )
                 }
             }
     )
