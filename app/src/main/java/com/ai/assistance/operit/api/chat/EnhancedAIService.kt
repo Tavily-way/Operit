@@ -938,7 +938,14 @@ class EnhancedAIService private constructor(private val context: Context) {
     suspend fun sendMessage(
         options: SendMessageOptions
     ): Stream<String> {
-        val message = options.message
+        // 通话 / 屏幕共享进行中时，每轮自动带上一行状态（共享时附最新一帧），
+        // 让角色不用调工具就知道「现在是在打电话、屏幕上是啥」。
+        val message =
+            if (!options.isSubTask) {
+                com.ai.assistance.operit.core.call.StatusContextInjector.augment(options.message)
+            } else {
+                options.message
+            }
         val chatId = options.chatId
         val chatHistory = options.chatHistory
         val workspacePath = options.workspacePath
