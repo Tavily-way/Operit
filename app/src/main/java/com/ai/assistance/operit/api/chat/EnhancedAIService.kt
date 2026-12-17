@@ -942,7 +942,13 @@ class EnhancedAIService private constructor(private val context: Context) {
         // 让角色不用调工具就知道「现在是在打电话、屏幕上是啥」。
         val message =
             if (!options.isSubTask) {
-                com.ai.assistance.operit.core.call.StatusContextInjector.augment(options.message)
+                com.ai.assistance.operit.core.call.StatusContextInjector.augment(options.message) { path ->
+                    // 交给设置里独立的「图像识别」模型看，聊天模型可以继续用纯文本的
+                    analyzeImageWithIntent(
+                        path,
+                        "这是用户此刻的手机屏幕截图。用 2～3 句中文说清：现在是什么应用/什么界面、页面上有什么关键按钮和内容、有没有值得提醒的地方。只描述看到的，不要猜。"
+                    )
+                }
             } else {
                 options.message
             }

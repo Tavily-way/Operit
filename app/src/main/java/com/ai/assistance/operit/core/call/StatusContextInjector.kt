@@ -1,21 +1,25 @@
 package com.ai.assistance.operit.core.call
 
 import com.ai.assistance.operit.core.screenshare.ScreenShareManager
+import com.ai.assistance.operit.util.AppLogger
 import com.ai.assistance.operit.util.ImagePoolManager
 
 /**
- * 每一轮对话前，把「现在在通话/在共享屏幕」这件事告诉模型，共享时顺手带上最新一帧。
+ * 每一轮对话前，把「现在在通话/在共享屏幕」告诉模型；共享时顺手把画面翻译成人话。
  *
- * 规则：
- * - 没通话也没共享，一个字都不加，不影响普通聊天。
- * - 共享暂停时不带图，只说已暂停，避免模型拿旧画面瞎猜。
- * - 画面没变化（帧序号没涨）也不重复带图，省 token。
+ * 关键点：画面交给设置里独立的「图像识别」模型去看（FunctionType.IMAGE_RECOGNITION），
+ * 聊天模型可以继续用纯文本便宜模型，两者互不影响。
+ * 识图失败才退回直接附图，保证「至少还能看」。
  */
 object StatusContextInjector {
 
+    private const val TAG = "StatusContextInjector"
     private var lastFrameSequence = -1
 
-    fun augment(message: String): String {
+    suspend fun augment(
+        message: String,
+        analyzer: (suspend (String) -> String)? = null,
+    ): String {
         val parts = mutableListOf<String>()
 
         CallStateManager.statusLine()?.let {
@@ -38,18 +42,30 @@ object StatusContextInjector {
                 else -> {
                     parts += "屏幕共享中，$modeText（${share.describeLatest()}）"
                     if (info.sequence != lastFrameSequence) {
-                        val imageId = ImagePoolManager.addImage(info.path)
-                        if (imageId != "error") {
-                            parts += "\n<link type=\"image\" id=\"$imageId\"></link>"
-                            lastFrameSequence = info.sequence
+                        val described =
+                            if (analyzer != null) {
+                                runCatching { analyzer(info.path) }
+                                    .onFailure { AppLogger.w(TAG, "screen describe failed: ${it.message}") }
+                                    .getOrDefault("")
+                            } else {
+                                ""
+                            }
+                        if (described.isNotBlank() && !described.startsWith("Image recognition failed")) {
+                            parts += "画面内容：$described"
+                        } else if (analyzer == null) {
+                            // 没有识图通道时退回直接附图，让多模态聊天模型自己看
+                            val imageId = ImagePoolManager.addImage(info.path)
+                            if (imageId != "error") {
+                                parts += "\n<link type=\"image\" id=\"$imageId\"></link>"
+                            }
                         }
+                        lastFrameSequence = info.sequence
                     } else {
-                        parts += "画面与上一轮相同，不重复附图"
+                        parts += "画面与上一轮相同，不重复看"
                     }
                 }
             }
         } else {
-            // 共享结束就重置，下次开启重新带一张
             lastFrameSequence = -1
         }
 
