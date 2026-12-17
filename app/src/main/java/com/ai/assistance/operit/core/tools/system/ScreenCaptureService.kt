@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.ai.assistance.operit.R
+import com.ai.assistance.operit.core.screenshare.ScreenShareManager
 import com.ai.assistance.operit.util.AppLogger
 
 /**
@@ -24,6 +25,9 @@ class ScreenCaptureService : Service() {
         private const val CHANNEL_ID = "ScreenCaptureChannel"
         private const val NOTIFICATION_ID = 2001
         private const val ACTION_START = "com.ai.assistance.operit.action.SCREEN_CAPTURE_FGS_START"
+        private const val ACTION_PAUSE = "com.ai.assistance.operit.action.SCREEN_SHARE_PAUSE"
+        private const val ACTION_RESUME = "com.ai.assistance.operit.action.SCREEN_SHARE_RESUME"
+        private const val ACTION_STOP = "com.ai.assistance.operit.action.SCREEN_SHARE_STOP"
 
         @Volatile
         var isMediaProjectionForegroundReady: Boolean = false
@@ -50,6 +54,12 @@ class ScreenCaptureService : Service() {
             val intent = Intent(context, ScreenCaptureService::class.java)
             context.stopService(intent)
         }
+
+        /** 通知栏 / 面板上的暂停、恢复、结束。 */
+        fun sendAction(context: Context, action: String) {
+            val intent = Intent(context, ScreenCaptureService::class.java).apply { this.action = action }
+            runCatching { context.startService(intent) }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -62,9 +72,27 @@ class ScreenCaptureService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         AppLogger.d(TAG, "ScreenCaptureService started")
-        if (intent?.action == ACTION_START) {
-            startForegroundService()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_START -> {
+                startForegroundService()
+                refreshNotification()
+                return START_NOT_STICKY
+            }
+            ACTION_PAUSE -> {
+                ScreenShareManager.pause()
+                refreshNotification()
+                return START_NOT_STICKY
+            }
+            ACTION_RESUME -> {
+                ScreenShareManager.resume(this)
+                refreshNotification()
+                return START_NOT_STICKY
+            }
+            ACTION_STOP -> {
+                ScreenShareManager.stop(this)
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
 
         stopSelf()
@@ -99,12 +127,59 @@ class ScreenCaptureService : Service() {
     }
 
     private fun createNotification(): Notification {
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Screen Capture Active")
-            .setContentText("Operit is capturing screen content")
-            .setSmallIcon(R.drawable.ic_launcher_simple_foreground)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+        val paused = ScreenShareManager.isPaused.value
+        val assist = ScreenShareManager.mode.value == ScreenShareManager.Mode.ASSIST
+        val title = if (paused) "屏幕共享已暂停" else "屏幕共享中"
+        val text =
+            when {
+                paused -> "暂停期间不采集新画面"
+                assist -> "辅助操作模式 · Agent 可以在你授权范围内操作"
+                else -> "观察模式 · Agent 只看画面，不会操作"
+            }
+        val builder =
+            NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setSmallIcon(R.drawable.ic_stat_echo)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true)
+                .setShowWhen(false)
+                .addAction(
+                    0,
+                    if (paused) "恢复共享" else "暂停共享",
+                    actionIntent(if (paused) ACTION_RESUME else ACTION_PAUSE, 1),
+                )
+                .addAction(0, "结束共享", actionIntent(ACTION_STOP, 2))
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+            val pending =
+                android.app.PendingIntent.getActivity(
+                    this,
+                    0,
+                    launch,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                        android.app.PendingIntent.FLAG_IMMUTABLE,
+                )
+            builder.setContentIntent(pending)
+        }
+        return builder.build()
+    }
+
+    private fun actionIntent(action: String, code: Int): android.app.PendingIntent {
+        val intent = Intent(this, ScreenCaptureService::class.java).apply { this.action = action }
+        return android.app.PendingIntent.getService(
+            this,
+            code,
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    /** 暂停/恢复/模式变化时刷新通知文案，避免用户以为还在采。 */
+    private fun refreshNotification() {
+        runCatching {
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.notify(NOTIFICATION_ID, createNotification())
+        }
     }
 
     private fun createNotificationChannel() {

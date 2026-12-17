@@ -2646,6 +2646,34 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
     )
 
     handler.registerTool(
+            name = "look_at_screen",
+            descriptionGenerator = { _ ->
+                "看用户手机此刻的真实屏幕（需要用户先开启屏幕共享）。返回最新一帧的图片路径与尺寸；用户没共享时必须如实说看不到。"
+            },
+            executor = { tool ->
+                runBlocking(Dispatchers.IO) {
+                    val sharing = com.ai.assistance.operit.core.screenshare.ScreenShareManager.isSharing.value
+                    val path = com.ai.assistance.operit.core.screenshare.ScreenShareManager.latestPath()
+                    if (!sharing || path.isNullOrBlank()) {
+                        ToolResult(
+                            toolName = tool.name,
+                            success = false,
+                            result = StringResultData(""),
+                            error = "用户当前没有开启屏幕共享，看不到屏幕"
+                        )
+                    } else {
+                        ToolResult(
+                            toolName = tool.name,
+                            success = true,
+                            result = StringResultData(path),
+                            error = null
+                        )
+                    }
+                }
+            }
+    )
+
+    handler.registerTool(
             name = "run_ui_subagent",
             descriptionGenerator = { tool ->
                 val intent = tool.parameters.find { it.name == "intent" }?.value ?: ""

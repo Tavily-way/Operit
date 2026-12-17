@@ -1077,6 +1077,14 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
 
                     // 桌宠已移除（太挡事），保留代码方便以后想开再加回来
 
+                    // 实时屏幕共享预览窗（可拖动/展开/隐藏/暂停/结束）
+                    com.ai.assistance.operit.ui.features.chat.share.ScreenShareOverlay(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 10.dp, end = 12.dp)
+                    )
+
                     Box(
                         modifier =
                             Modifier
