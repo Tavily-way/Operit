@@ -94,6 +94,8 @@ import com.ai.assistance.operit.core.call.CallUiState
 import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.data.model.ChatMessage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
@@ -170,17 +172,12 @@ fun CallScreen(
     // 语音服务没配好时说一声，别让人以为坏了
     var ttsIssue by remember { mutableStateOf<String?>(null) }
 
+    // 播报队列：一条一条排着播，互相不打断
+    val speakQueue = remember { Channel<String>(Channel.UNLIMITED) }
+
     LaunchedEffect(Unit) {
-        snapshotFlow { messages }.collect { list ->
-            if (!speaker) return@collect
-            val fresh = list.filter { it.sender == "ai" && it.timestamp > spokenUntil }
-            if (fresh.isEmpty()) return@collect
-            spokenUntil = maxOf(spokenUntil, fresh.maxOf { it.timestamp })
-            val texts =
-                fresh.mapNotNull { it.toCallLine() }
-                    .map { it.text }
-                    .filter { it.isNotBlank() }
-            if (texts.isEmpty()) return@collect
+        speakQueue.consumeEach { line ->
+            if (!speaker) return@consumeEach
             try {
                 val vs =
                     voiceRef.value
@@ -191,23 +188,29 @@ fun CallScreen(
                     val ok = vs.initialize()
                     if (!ok) {
                         ttsIssue = "语音服务没接上"
-                        return@collect
+                        return@consumeEach
                     }
                 }
                 var failed = false
-                texts.forEach { t ->
-                    t.split(Regex("(?<=[。！？!?；;\n])"))
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .forEach { sentence ->
-                            if (!vs.speak(sentence, interrupt = false)) failed = true
-                        }
-                }
+                line.split(Regex("(?<=[。！？!?；;\n])"))
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .forEach { sentence ->
+                        if (!vs.speak(sentence, interrupt = false)) failed = true
+                    }
                 ttsIssue = if (failed) "语音服务没接上" else null
             } catch (_: Throwable) {
-                // 语音服务没配好就当文字通话，不打断
+                ttsIssue = "语音服务没接上"
             }
         }
+    }
+
+    // 他只说新来的话：每来一条新回复就排进队列
+    LaunchedEffect(messages.lastOrNull()?.timestamp) {
+        val fresh = messages.filter { it.sender == "ai" && it.timestamp > spokenUntil }
+        if (fresh.isEmpty()) return@LaunchedEffect
+        spokenUntil = maxOf(spokenUntil, fresh.maxOf { it.timestamp })
+        fresh.mapNotNull { it.toCallLine() }.forEach { speakQueue.trySend(it.text) }
     }
 
     // 关掉出声就立刻停
@@ -233,7 +236,7 @@ fun CallScreen(
         }
         lastFillerAt = nowMs
         val filler = listOf("嗯……", "哦。", "我在听。", "嗯哼。").random()
-        runCatching { voiceRef.value?.speak(filler, interrupt = false) }
+        speakQueue.trySend(filler)
     }
 
     // 挂断时把声音也掐掉
