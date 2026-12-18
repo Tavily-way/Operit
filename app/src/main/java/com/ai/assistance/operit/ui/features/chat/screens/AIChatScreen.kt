@@ -1425,7 +1425,19 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
         // 通话：整屏覆盖，连顶栏和输入栏一起盖掉
         val callVisible by
             com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
-        if (callVisible) {
+        val callMinimized by
+            com.ai.assistance.operit.core.call.CallUiState.minimized.collectAsState()
+        if (callVisible && callMinimized) {
+            // 收成浮卡：贴在输入栏上方，点开回到全屏，通话不中断
+            com.ai.assistance.operit.ui.features.call.CallMiniBar(
+                peerName = activeCharacterCard?.name ?: "他",
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 14.dp, bottom = 118.dp)
+            )
+        }
+        if (callVisible && !callMinimized) {
             // 用全屏 Dialog 盖住状态栏、顶栏和输入栏，才是真的全屏
             androidx.compose.ui.window.Dialog(
                 onDismissRequest = { },
@@ -1441,7 +1453,10 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                     peerName = activeCharacterCard?.name ?: "他",
                     messages = chatHistory,
                     // 通话里的打字走同一条聊天链路，只有界面不一样
-                    onSendText = { text -> actualViewModel.sendTextMessage(text) }
+                    onSendText = { text -> actualViewModel.sendTextMessage(text) },
+                    onMinimize = {
+                        com.ai.assistance.operit.core.call.CallUiState.minimize()
+                    }
                 )
             }
         }

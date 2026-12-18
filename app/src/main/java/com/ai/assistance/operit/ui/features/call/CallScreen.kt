@@ -3,6 +3,7 @@ package com.ai.assistance.operit.ui.features.call
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Replay
@@ -66,6 +68,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.compose.ui.layout.ContentScale
+import android.net.Uri
+import coil.compose.rememberAsyncImagePainter
+import com.ai.assistance.operit.data.model.ActivePrompt
+import com.ai.assistance.operit.data.preferences.ActivePromptManager
+import com.ai.assistance.operit.data.preferences.CharacterCardManager
+import com.ai.assistance.operit.data.preferences.UserPreferencesManager
+import kotlinx.coroutines.flow.flowOf
 import com.ai.assistance.operit.core.call.CallStateManager
 import com.ai.assistance.operit.core.call.CallUiState
 import com.ai.assistance.operit.data.model.ChatMessage
@@ -87,6 +97,7 @@ fun CallScreen(
     peerName: String,
     messages: List<ChatMessage>,
     onSendText: (String) -> Unit,
+    onMinimize: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val callState by CallStateManager.state.collectAsState()
@@ -134,12 +145,23 @@ fun CallScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(CallBg)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            // 顶部只留一个 ⓘ，参考图里没有返回键
+            // 左上收成浮卡，右上通话信息
             Row(
-                modifier = Modifier.fillMaxWidth().padding(end = 16.dp, top = 6.dp),
-                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier.size(38.dp).clip(CircleShape).clickable { onMinimize() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "收起成浮卡",
+                        tint = CallText.copy(alpha = 0.55f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
                 Box(
                     modifier = Modifier.size(38.dp).clip(CircleShape).clickable { showInfo = true },
                     contentAlignment = Alignment.Center,
@@ -512,5 +534,106 @@ fun CallEntryPill(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(5.dp))
             Text("通话", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * 收起后的通话浮卡：一条贴在聊天页上的小药丸，实时计时，点开回全屏，右边能直接挂断。
+ * 通话本身不中断，只是界面变小。
+ */
+@Composable
+fun CallMiniBar(peerName: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val callState by CallStateManager.state.collectAsState()
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1000L)
+        }
+    }
+
+    val duration =
+        if (callState.startedAt > 0L) {
+            val total = ((now - callState.startedAt) / 1000L).coerceAtLeast(0L)
+            "%02d:%02d".format(total / 60, total % 60)
+        } else "00:00"
+
+    // 头像跟着当前角色卡走
+    val activePromptManager = remember { ActivePromptManager.getInstance(context) }
+    val activePrompt by
+        activePromptManager.activePromptFlow.collectAsState(
+            initial = ActivePrompt.CharacterCard(CharacterCardManager.DEFAULT_CHARACTER_CARD_ID)
+        )
+    val cardId = (activePrompt as? ActivePrompt.CharacterCard)?.id
+    val prefs = remember { UserPreferencesManager.getInstance(context) }
+    val avatarFlow =
+        remember(cardId) {
+            if (cardId.isNullOrBlank()) flowOf(null)
+            else prefs.getAiAvatarForCharacterCardFlow(cardId)
+        }
+    val avatarUri by avatarFlow.collectAsState(initial = null)
+
+    Row(
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xFF232326).copy(alpha = 0.96f))
+                .clickable { CallUiState.expand() }
+                .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!avatarUri.isNullOrBlank()) {
+                Image(
+                    painter = rememberAsyncImagePainter(model = Uri.parse(avatarUri)),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Icon(Icons.Default.Mic, contentDescription = null, tint = CallDim, modifier = Modifier.size(16.dp))
+            }
+        }
+        Spacer(modifier = Modifier.width(9.dp))
+        Column {
+            Text(
+                text = peerName,
+                color = CallText,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "$duration · 通话中",
+                color = CallDim,
+                fontSize = 10.sp,
+                maxLines = 1,
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(
+            modifier =
+                Modifier.size(34.dp)
+                    .clip(CircleShape)
+                    .background(CallDanger)
+                    .clickable {
+                        CallStateManager.end()
+                        CallUiState.close()
+                    },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.CallEnd,
+                contentDescription = "挂断",
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(4.dp))
     }
 }
