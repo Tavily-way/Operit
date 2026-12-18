@@ -317,38 +317,36 @@ fun CharacterSelectorPanel(
                                     }
                                 )
                             }
-                            item {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 4.dp),
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                                )
-                            }
-                            item {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            onOpenCharacterSettings()
-                                            onDismiss()
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.Settings,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = stringResource(R.string.character_card_management),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                        }
+
+                        // 管理入口固定在面板底部，不跟着列表滚
+                        HorizontalDivider(
+                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    onOpenCharacterSettings()
+                                    onDismiss()
                                 }
-                            }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.character_card_management),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 }
@@ -368,15 +366,15 @@ fun CharacterItem(
     val avatarUri by userPreferencesManager.getAiAvatarForCharacterCardFlow(card.id).collectAsState(initial = null)
 
     val backgroundColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
     }
     
     val borderColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
     } else {
-        Color.Transparent
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     }
 
     Surface(
@@ -386,7 +384,7 @@ fun CharacterItem(
         shape = RoundedCornerShape(12.dp),
         color = backgroundColor,
         border = androidx.compose.foundation.BorderStroke(
-            width = if (isSelected) 1.dp else 0.dp,
+            width = 1.dp,
             color = borderColor
         )
     ) {
@@ -402,8 +400,8 @@ fun CharacterItem(
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(
-                        if (avatarUri != null) Color.Transparent 
-                        else MaterialTheme.colorScheme.secondaryContainer
+                        if (avatarUri != null) Color.Transparent
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -419,7 +417,7 @@ fun CharacterItem(
                         Icons.Rounded.Person,
                         contentDescription = "Character Avatar",
                         modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
                 
@@ -524,7 +522,7 @@ fun CharacterGroupItem(
                     .clip(CircleShape)
                     .background(
                         if (displayAvatarUri != null) Color.Transparent
-                        else MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -540,7 +538,7 @@ fun CharacterGroupItem(
                         Icons.Rounded.Groups,
                         contentDescription = "Group Avatar",
                         modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                 }
             }

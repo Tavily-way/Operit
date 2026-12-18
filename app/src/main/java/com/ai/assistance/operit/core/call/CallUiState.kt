@@ -24,7 +24,8 @@ object CallUiState {
 
     /** 从浮卡回到全屏。 */
     fun expand() {
-        if (visible.value) minimized.value = false
+        visible.value = true
+        minimized.value = false
     }
 
     fun close() {

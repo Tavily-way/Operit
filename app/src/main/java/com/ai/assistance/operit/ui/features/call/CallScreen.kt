@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
@@ -690,36 +693,11 @@ fun CallMiniBar(peerName: String, modifier: Modifier = Modifier, onEnded: (Strin
     val widthPx = with(density) { cfg.screenWidthDp.dp.toPx() }
     val heightPx = with(density) { cfg.screenHeightDp.dp.toPx() }
     var offset by remember { mutableStateOf(IntOffset.Zero) }
-    var dragged by remember { mutableStateOf(false) }
-
-    // 刚拖完的那一下不算点开，稍后自动复位
-    LaunchedEffect(dragged) {
-        if (dragged) {
-            delay(180L)
-            dragged = false
-        }
-    }
 
     Row(
         modifier =
             modifier
                 .offset { offset }
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { dragged = false },
-                        onDrag = { change, drag ->
-                            change.consume()
-                            dragged = true
-                            val nx =
-                                (offset.x + drag.x)
-                                    .coerceIn(-widthPx * 0.42f, widthPx * 0.42f)
-                            val ny =
-                                (offset.y + drag.y)
-                                    .coerceIn(-heightPx * 0.45f, heightPx * 0.45f)
-                            offset = IntOffset(nx.roundToInt(), ny.roundToInt())
-                        },
-                    )
-                }
                 .shadow(
                     elevation = 10.dp,
                     shape = barShape,
@@ -747,8 +725,32 @@ fun CallMiniBar(peerName: String, modifier: Modifier = Modifier, onEnded: (Strin
                         )
                     else Modifier
                 )
-                .clickable(enabled = true) {
-                    if (!dragged) CallUiState.expand()
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var traveled = 0f
+                        var isDrag = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                break
+                            }
+                            val dx = change.positionChange().x
+                            val dy = change.positionChange().y
+                            traveled += kotlin.math.abs(dx) + kotlin.math.abs(dy)
+                            if (!isDrag && traveled > viewConfiguration.touchSlop) isDrag = true
+                            if (isDrag) {
+                                change.consume()
+                                val nx =
+                                    (offset.x + dx).coerceIn(-widthPx * 0.42f, widthPx * 0.42f)
+                                val ny =
+                                    (offset.y + dy).coerceIn(-heightPx * 0.45f, heightPx * 0.45f)
+                                offset = IntOffset(nx.roundToInt(), ny.roundToInt())
+                            }
+                        }
+                        if (!isDrag) CallUiState.expand()
+                    }
                 }
                 .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
