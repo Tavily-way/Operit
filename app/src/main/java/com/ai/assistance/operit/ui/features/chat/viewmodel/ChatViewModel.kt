@@ -855,20 +855,25 @@ class ChatViewModel(private val context: Context) : ViewModel() {
     fun appendCallRecord(durationText: String) {
         viewModelScope.launch {
             try {
-                val chatId = chatHistoryDelegate.currentChatId.value ?: return@launch
+                val chatId = chatHistoryDelegate.currentChatId.value
+                if (chatId == null) {
+                    runCatching { uiStateDelegate.showToast("通话记录没存上：当前没有会话") }
+                    return@launch
+                }
+                // 用 ai 身份落库：聊天列表只渲染 user/ai 两种气泡，system 会被画成空白
                 val msg =
                     ChatMessage(
-                        sender = "system",
+                        sender = "ai",
                         content = "通话结束 · 时长 $durationText",
                         roleName = ""
                     )
-                // 直接落库再刷新，走 addMessageToChat 会因为不在内存列表里被跳过
                 com.ai.assistance.operit.data.repository.ChatHistoryManager
                     .getInstance(context)
                     .addMessage(chatId, msg)
                 chatHistoryDelegate.reloadChatMessagesSmart(chatId)
             } catch (e: Exception) {
                 AppLogger.e(TAG, "appendCallRecord failed", e)
+                runCatching { uiStateDelegate.showToast("通话记录没存上") }
             }
         }
     }

@@ -118,6 +118,7 @@ fun CallScreen(
     onSendText: (String) -> Unit,
     onMinimize: () -> Unit = {},
     onEnded: (String) -> Unit = {},
+    onSpeak: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val callState by CallStateManager.state.collectAsState()
@@ -162,66 +163,22 @@ fun CallScreen(
         } else "00:00"
     val duration = currentDuration
 
-    // 他说话就出声：只播新来的 AI 消息，免提/静音关掉就不播
+    // 他说话就出声：走聊天里那条已经验证能出声的朗读链路（ChatViewModel.speakMessage），
+    // 不在这里自建 VoiceService，免得初始化/参数对不上一句话都不出。
     val speaker by rememberUpdatedState(speakerOn && !muted)
-    val voiceRef =
-        remember {
-            mutableStateOf<com.ai.assistance.operit.api.voice.VoiceService?>(null)
-        }
+    val speak by rememberUpdatedState(onSpeak)
     var spokenUntil by remember { mutableStateOf(messages.maxOfOrNull { it.timestamp } ?: 0L) }
-    // 语音服务没配好时说一声，别让人以为坏了
-    var ttsIssue by remember { mutableStateOf<String?>(null) }
 
-    // 播报队列：一条一条排着播，互相不打断
-    val speakQueue = remember { Channel<String>(Channel.UNLIMITED) }
-
-    LaunchedEffect(Unit) {
-        speakQueue.consumeEach { line ->
-            if (!speaker) return@consumeEach
-            try {
-                val vs =
-                    voiceRef.value
-                        ?: com.ai.assistance.operit.api.voice.VoiceServiceFactory
-                            .getInstance(context)
-                            .also { voiceRef.value = it }
-                if (!vs.isInitialized) {
-                    val ok = vs.initialize()
-                    if (!ok) {
-                        ttsIssue = "语音服务没接上"
-                        return@consumeEach
-                    }
-                }
-                var failed = false
-                line.split(Regex("(?<=[。！？!?；;\n])"))
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .forEach { sentence ->
-                        if (!vs.speak(sentence, interrupt = false)) failed = true
-                    }
-                ttsIssue = if (failed) "语音服务没接上" else null
-            } catch (_: Throwable) {
-                ttsIssue = "语音服务没接上"
-            }
-        }
-    }
-
-    // 他只说新来的话：每来一条新回复就排进队列
+    // 只念新来的 AI 消息
     LaunchedEffect(messages.lastOrNull()?.timestamp) {
         val fresh = messages.filter { it.sender == "ai" && it.timestamp > spokenUntil }
         if (fresh.isEmpty()) return@LaunchedEffect
         spokenUntil = maxOf(spokenUntil, fresh.maxOf { it.timestamp })
-        fresh.mapNotNull { it.toCallLine() }.forEach { speakQueue.trySend(it.text) }
-    }
-
-    // 关掉出声就立刻停
-    LaunchedEffect(speaker) {
-        if (!speaker) {
-            runCatching { voiceRef.value?.stop() }
-        }
+        if (!speaker) return@LaunchedEffect
+        fresh.mapNotNull { it.toCallLine() }.forEach { speak(it.text) }
     }
 
     // 等他回话的那几秒，先应一声，别让通话死着
-    val latestMessages by rememberUpdatedState(messages)
     var lastFillerAt by remember { mutableStateOf(0L) }
     LaunchedEffect(messages.lastOrNull()?.timestamp) {
         val last = messages.lastOrNull() ?: return@LaunchedEffect
@@ -230,23 +187,12 @@ fun CallScreen(
         if (!speaker) return@LaunchedEffect
         val nowMs = System.currentTimeMillis()
         if (nowMs - lastFillerAt < 12000L) return@LaunchedEffect
-        val still = latestMessages.lastOrNull()
+        val still = messages.lastOrNull()
         if (still == null || still.sender != "user" || still.timestamp != last.timestamp) {
             return@LaunchedEffect
         }
         lastFillerAt = nowMs
-        val filler = listOf("嗯……", "哦。", "我在听。", "嗯哼。").random()
-        speakQueue.trySend(filler)
-    }
-
-    // 挂断时把声音也掐掉
-    DisposableEffect(Unit) {
-        onDispose {
-            val vs = voiceRef.value
-            if (vs != null) {
-                CoroutineScope(Dispatchers.Main).launch { runCatching { vs.stop() } }
-            }
-        }
+        speak(listOf("嗯……", "哦。", "我在听。", "嗯哼。").random())
     }
 
     val lines = remember(messages) { messages.mapNotNull { it.toCallLine() }.takeLast(80) }
@@ -295,7 +241,6 @@ fun CallScreen(
                 Text(
                     text =
                         when {
-                            ttsIssue != null -> "通话中 · $ttsIssue，只有字幕"
                             muted -> "通话中 · 已静音"
                             speakerOn -> "通话中 · 外放"
                             else -> "通话中 · 声音关着"

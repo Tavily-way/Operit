@@ -1502,7 +1502,9 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                     onMinimize = {
                         com.ai.assistance.operit.core.call.CallUiState.minimize()
                     },
-                    onEnded = { dur -> actualViewModel.appendCallRecord(dur) }
+                    onEnded = { dur -> actualViewModel.appendCallRecord(dur) },
+                    // 通话里的朗读复用聊天里那条能出声的链路
+                    onSpeak = { text -> actualViewModel.speakMessage(text) }
                 )
             }
         }
