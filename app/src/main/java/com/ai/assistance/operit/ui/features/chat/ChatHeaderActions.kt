@@ -23,6 +23,7 @@ object ChatHeaderActions {
     val characterAvatarUri = mutableStateOf<String?>(null)
     val onCharacterClick = mutableStateOf<(() -> Unit)?>(null)
     val openDrawer = mutableStateOf<(() -> Unit)?>(null)
+    val onOpenCharacterManager = mutableStateOf<(() -> Unit)?>(null)
 
     val tokenPercent = mutableStateOf(0)
     val tokenDetail = mutableStateOf("")

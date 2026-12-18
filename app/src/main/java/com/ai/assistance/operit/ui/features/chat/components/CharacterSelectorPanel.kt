@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ai.assistance.operit.R
+import androidx.compose.material.icons.filled.Settings
+import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.data.model.CharacterCard
 import com.ai.assistance.operit.data.model.CharacterGroupCard
 import com.ai.assistance.operit.data.preferences.CharacterCardManager
@@ -119,7 +121,7 @@ fun CharacterSelectorPanel(
                 .pointerInput(Unit) {
                     detectTapGestures { onDismiss() }
                 }
-                .background(Color.Black.copy(alpha = 0.4f))
+                .background(Color.Black.copy(alpha = 0.22f))
         ) {
             AnimatedVisibility(
                 visible = isVisible,
@@ -134,22 +136,45 @@ fun CharacterSelectorPanel(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(top = 60.dp, start = 20.dp, end = 20.dp)
+                    .padding(
+                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 84.dp,
+                        start = 14.dp,
+                        end = 14.dp
+                    )
             ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
+                val panelShape = RoundedCornerShape(22.dp)
+                val panelStyle = ChatHeaderStyle.bubbleStyle.value
+                val panelColor =
+                    if (panelStyle == ChatHeaderStyle.BUBBLE_FROSTED) {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                    } else {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                    }
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .shadow(
-                            elevation = 16.dp,
-                            shape = RoundedCornerShape(16.dp),
-                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                            elevation = 8.dp,
+                            shape = panelShape,
+                            ambientColor = Color.Black.copy(alpha = 0.15f),
+                            spotColor = Color.Black.copy(alpha = 0.15f)
                         )
-                        .clickable(enabled = false) {},
-                    color = MaterialTheme.colorScheme.surface
+                        .clip(panelShape)
+                        .liquidGlass(
+                            enabled = panelStyle != ChatHeaderStyle.BUBBLE_NONE,
+                            shape = panelShape,
+                            containerColor = panelColor,
+                            shadowElevation = 0.dp,
+                            borderWidth = 0.8.dp,
+                            blurRadius = 18.dp,
+                            overlayAlphaBoost = 0.03f,
+                            enableLens = false
+                        )
+                        .background(panelColor)
+                        .clickable(enabled = false) {}
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp)
+                        modifier = Modifier.padding(12.dp)
                     ) {
                         // 标题栏
                         Row(
@@ -247,7 +272,7 @@ fun CharacterSelectorPanel(
                         
                         // 角色列表
                         LazyColumn(
-                            modifier = Modifier.heightIn(max = 320.dp),
+                            modifier = Modifier.heightIn(max = 360.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             if (allGroups.isNotEmpty()) {
@@ -288,6 +313,38 @@ fun CharacterSelectorPanel(
                                         onDismiss()
                                     }
                                 )
+                            }
+                            item {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                )
+                            }
+                            item {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            onOpenCharacterSettings()
+                                            onDismiss()
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Default.Settings,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = stringResource(R.string.character_card_management),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }

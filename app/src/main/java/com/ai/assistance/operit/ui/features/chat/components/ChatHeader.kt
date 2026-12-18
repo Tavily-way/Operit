@@ -1,31 +1,24 @@
 package com.ai.assistance.operit.ui.features.chat.components
 
 import android.net.Uri
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -37,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,24 +39,55 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import com.ai.assistance.operit.core.call.CallUiState
+import com.ai.assistance.operit.data.model.ActivePrompt
+import com.ai.assistance.operit.data.preferences.ActivePromptManager
+import com.ai.assistance.operit.data.preferences.CharacterCardManager
 
 private const val CHAT_HEADER_CHARACTER_NAME_MAX_LENGTH = 12
+private const val CHAT_HEADER_SIGNATURE_MAX_LENGTH = 16
 
 private fun String.toChatHeaderName(maxLength: Int = CHAT_HEADER_CHARACTER_NAME_MAX_LENGTH): String {
         return if (length <= maxLength) this else take(maxLength) + "…"
 }
 
+/** 三条细横线，两头圆，不实心。 */
+@Composable
+fun MenuLines(color: Color, modifier: Modifier = Modifier) {
+        Canvas(modifier = modifier.size(width = 19.dp, height = 11.dp)) {
+                val stroke = 1.7.dp.toPx()
+                val gap = 4.0.dp.toPx()
+                val cy = size.height / 2f
+                listOf(cy - gap, cy, cy + gap).forEach { y ->
+                        drawLine(
+                                color = color,
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round
+                        )
+                }
+        }
+}
+
 /**
- * 顶栏左边那一组：头像 + 名字 + 状态符号，全部浮在壁纸上。
- * 右边三条杠由外层工具栏负责；这一组没有背景色带、没有时间。
+ * 顶栏左边那一组：头像 + 名字 + 签名，全部浮在壁纸上。
+ * 这一组没有背景色带、没有时间；整颗胶囊就是角色卡切换入口。
  */
 @Composable
 fun ChatHeader(
@@ -76,27 +101,62 @@ fun ChatHeader(
         runningTaskCount: Int = 0,
         activeCharacterName: String,
         activeCharacterAvatarUri: String?,
-        onCharacterClick: () -> Unit
+        onCharacterClick: () -> Unit,
+        onCharacterLongClick: (() -> Unit)? = null
 ) {
         val context = LocalContext.current
         ChatHeaderStyle.ensureLoaded(context)
         val displayCharacterName = activeCharacterName.toChatHeaderName()
         val bubbleStyle = ChatHeaderStyle.bubbleStyle.value
         val inCall by CallUiState.visible.collectAsState()
-        val status = if (inCall) "通话中" else ChatHeaderStyle.statusText.value
+        val capsuleHeight = 56.dp
+        val avatarSize = capsuleHeight - 8.dp
+        val maxCapsuleWidth = (LocalConfiguration.current.screenWidthDp * 0.65f).dp
+
+        // 签名：优先用当前角色卡的描述；没有描述就退回自己写的状态符号；通话中临时换成状态
+        val cardManager = remember { CharacterCardManager.getInstance(context) }
+        val activePromptManager = remember { ActivePromptManager.getInstance(context) }
+        val activePrompt by activePromptManager.activePromptFlow.collectAsState(
+                initial = ActivePrompt.CharacterCard(CharacterCardManager.DEFAULT_CHARACTER_CARD_ID)
+        )
+        val activeCardId = (activePrompt as? ActivePrompt.CharacterCard)?.id
+        var cardDescription by remember { mutableStateOf("") }
+        LaunchedEffect(activeCardId) {
+                cardDescription =
+                        runCatching {
+                                val id = activeCardId
+                                if (id.isNullOrBlank()) "" else cardManager.getCharacterCard(id).description
+                        }.getOrDefault("")
+        }
+        val signature =
+                when {
+                        inCall -> "通话中"
+                        cardDescription.isNotBlank() ->
+                                cardDescription.trim().take(CHAT_HEADER_SIGNATURE_MAX_LENGTH)
+                        else -> ChatHeaderStyle.statusText.value
+                }
         var editingStatus by remember { mutableStateOf(false) }
 
         Row(
-                modifier = modifier.height(52.dp),
+                modifier = modifier.height(capsuleHeight),
                 verticalAlignment = Alignment.CenterVertically
         ) {
-                HeaderCapsule(style = bubbleStyle, onClick = onCharacterClick) {
+                HeaderCapsule(
+                        style = bubbleStyle,
+                        height = capsuleHeight,
+                        maxWidth = maxCapsuleWidth,
+                        onClick = onCharacterClick,
+                        onLongClick = onCharacterLongClick
+                ) {
+                        // 头像贴着胶囊左边，和胶囊同心
                         Box(
                                 modifier =
-                                        Modifier
-                                                .size(34.dp)
+                                        Modifier.size(avatarSize)
                                                 .clip(CircleShape)
-                                                .clickable(onClick = onCharacterClick),
+                                                .background(
+                                                        MaterialTheme.colorScheme.secondaryContainer
+                                                                .copy(alpha = 0.6f)
+                                                ),
                                 contentAlignment = Alignment.Center
                         ) {
                                 if (!activeCharacterAvatarUri.isNullOrBlank()) {
@@ -113,30 +173,31 @@ fun ChatHeader(
                                         Icon(
                                                 Icons.Rounded.Person,
                                                 contentDescription = "Character Avatar",
-                                                modifier = Modifier.size(20.dp)
+                                                modifier = Modifier.size(24.dp)
                                         )
                                 }
                         }
 
-                        Spacer(modifier = Modifier.width(9.dp))
+                        Spacer(modifier = Modifier.width(11.dp))
 
                         Column(verticalArrangement = Arrangement.Center) {
                                 Text(
                                         text = displayCharacterName,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurface
                                 )
-                                if (status.isNotBlank()) {
+                                if (signature.isNotBlank()) {
                                         Text(
-                                                text = status,
-                                                fontSize = 10.sp,
+                                                text = signature,
+                                                fontSize = 12.sp,
                                                 maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 color =
                                                         MaterialTheme.colorScheme.onSurface.copy(
-                                                                alpha = 0.55f
+                                                                alpha = 0.6f
                                                         ),
                                                 modifier =
                                                         Modifier
@@ -191,6 +252,7 @@ fun FloatingChatHeader(
         activeCharacterName: String,
         activeCharacterAvatarUri: String?,
         onCharacterClick: () -> Unit,
+        onCharacterLongClick: (() -> Unit)? = null,
         onOpenDrawer: () -> Unit,
         onHeaderMeasured: (Dp) -> Unit,
         modifier: Modifier = Modifier
@@ -204,11 +266,11 @@ fun FloatingChatHeader(
                         modifier =
                                 Modifier
                                         .fillMaxWidth()
-                                        .height(statusBarHeight + 52.dp + 60.dp)
+                                        .height(statusBarHeight + 76.dp + 60.dp)
                                         .background(
                                                 Brush.verticalGradient(
                                                         0f to fadeColor.copy(alpha = 0.92f),
-                                                        0.55f to fadeColor.copy(alpha = 0.55f),
+                                                        0.55f to fadeColor.copy(alpha = 0.5f),
                                                         1f to Color.Transparent
                                                 )
                                         )
@@ -218,12 +280,13 @@ fun FloatingChatHeader(
                                 Modifier
                                         .fillMaxWidth()
                                         .statusBarsPadding()
+                                        .padding(top = 8.dp)
                                         .onGloballyPositioned { c ->
                                                 onHeaderMeasured(
                                                         with(density) { c.size.height.toDp() }
                                                 )
                                         }
-                                        .padding(start = 12.dp, end = 12.dp),
+                                        .padding(start = 14.dp, end = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                 ) {
                         ChatHeader(
@@ -232,19 +295,15 @@ fun FloatingChatHeader(
                                 modifier = Modifier.weight(1f),
                                 activeCharacterName = activeCharacterName,
                                 activeCharacterAvatarUri = activeCharacterAvatarUri,
-                                onCharacterClick = onCharacterClick
+                                onCharacterClick = onCharacterClick,
+                                onCharacterLongClick = onCharacterLongClick
                         )
                         HeaderBubble(
                                 style = ChatHeaderStyle.bubbleStyle.value,
-                                size = 38.dp,
+                                size = 52.dp,
                                 onClick = onOpenDrawer
                         ) {
-                                Icon(
-                                        imageVector = Icons.Default.Menu,
-                                        contentDescription = "侧栏",
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.onSurface
-                                )
+                                MenuLines(color = MaterialTheme.colorScheme.onSurface)
                         }
                 }
         }

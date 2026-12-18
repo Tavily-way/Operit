@@ -412,6 +412,8 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
     val scrollState = rememberScrollState()
     val historyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    // 顶栏胶囊长按 → 角色卡管理/编辑页（复用现有入口，不另做页面）
+    ChatHeaderActions.onOpenCharacterManager.value = onNavigateToModelPrompts
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val characterGroupCardManager = remember { CharacterGroupCardManager.getInstance(context) }
     val activePromptManager = remember { ActivePromptManager.getInstance(context) }

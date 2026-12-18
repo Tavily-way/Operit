@@ -1,31 +1,38 @@
 package com.ai.assistance.operit.ui.features.chat.components
 
 import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import com.ai.assistance.operit.ui.theme.liquidGlass
 
 /**
  * 聊天页顶栏的质感与状态符号。
  *
- * 气泡底只有两种可选：玻璃（liquidGlass，能透出壁纸）和磨砂（不透明感+细描边）。
+ * 两种材质：
+ *  - 玻璃：更透，能看见壁纸，边缘一圈细亮边；
+ *  - 磨砂：模糊更厚 + 更实的奶白。
  * 状态符号就是头像旁边那串「>⊗<」，点一下能改，存在本地。
  */
 object ChatHeaderStyle {
@@ -63,79 +70,48 @@ object ChatHeaderStyle {
     }
 }
 
-/** 顶栏上的圆形气泡壳，玻璃或磨砂。 */
-@Composable
-fun HeaderBubble(
-        style: String,
-        size: Dp = 40.dp,
-        onClick: (() -> Unit)? = null,
-        content: @Composable BoxScope.() -> Unit
-) {
-    val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
-    val baseColor =
-            if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
-                if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.78f)
-            } else {
-                if (isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.30f)
-            }
-    Box(
-            modifier =
-                    Modifier
-                            .size(size)
-                            .clip(CircleShape)
-                            .liquidGlass(
-                                    enabled = style == ChatHeaderStyle.BUBBLE_GLASS,
-                                    shape = CircleShape,
-                                    containerColor = baseColor,
-                                    shadowElevation = 2.dp,
-                                    borderWidth = 0.8.dp,
-                                    blurRadius = 14.dp,
-                                    overlayAlphaBoost = 0.03f,
-                                    enableLens = false
-                            )
-                            .then(
-                                    if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
-                                        Modifier.background(baseColor)
-                                    } else {
-                                        Modifier
-                                    }
-                            )
-                            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-            contentAlignment = Alignment.Center,
-            content = content
-    )
-}
-
 private fun Color.luminanceIsDark(): Boolean {
     val r = red * 0.299f + green * 0.587f + blue * 0.114f
     return r < 0.5f
 }
 
-/** 顶栏左边那颗胶囊：头像 + 名字/状态两行，玻璃或磨砂。 */
+/** 奶白底：玻璃更透，磨砂更实。 */
+private fun capsuleBaseColor(style: String, isDark: Boolean): Color {
+    return when (style) {
+        ChatHeaderStyle.BUBBLE_FROSTED ->
+                if (isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.66f)
+        else -> if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.44f)
+    }
+}
+
+/** 顶栏上的圆形气泡壳（三条杠那颗），玻璃或磨砂。 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HeaderCapsule(
+fun HeaderBubble(
         style: String,
+        size: Dp = 52.dp,
         onClick: (() -> Unit)? = null,
-        content: @Composable RowScope.() -> Unit
+        content: @Composable BoxScope.() -> Unit
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
-    val baseColor =
-            if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
-                if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.80f)
-            } else {
-                if (isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.34f)
-            }
-    Row(
+    val baseColor = capsuleBaseColor(style, isDark)
+    Box(
             modifier =
-                    Modifier
-                            .clip(RoundedCornerShape(50))
+                    Modifier.size(size)
+                            .shadow(
+                                    elevation = 8.dp,
+                                    shape = CircleShape,
+                                    ambientColor = Color.Black.copy(alpha = 0.15f),
+                                    spotColor = Color.Black.copy(alpha = 0.15f)
+                            )
+                            .clip(CircleShape)
                             .liquidGlass(
-                                    enabled = style == ChatHeaderStyle.BUBBLE_GLASS,
-                                    shape = RoundedCornerShape(50),
+                                    enabled = style != ChatHeaderStyle.BUBBLE_NONE,
+                                    shape = CircleShape,
                                     containerColor = baseColor,
-                                    shadowElevation = 2.dp,
+                                    shadowElevation = 0.dp,
                                     borderWidth = 0.8.dp,
-                                    blurRadius = 16.dp,
+                                    blurRadius = 18.dp,
                                     overlayAlphaBoost = 0.03f,
                                     enableLens = false
                             )
@@ -146,8 +122,97 @@ fun HeaderCapsule(
                                         Modifier
                                     }
                             )
-                            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                            .padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_GLASS) {
+                                        Modifier.border(
+                                                width = 0.8.dp,
+                                                color = Color.White.copy(alpha = 0.45f),
+                                                shape = CircleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                            )
+                            .then(
+                                    if (onClick != null) {
+                                        Modifier.combinedClickable(onClick = onClick)
+                                    } else {
+                                        Modifier
+                                    }
+                            ),
+            contentAlignment = Alignment.Center,
+            content = content
+    )
+}
+
+/** 顶栏左边那颗胶囊：头像 + 名字/签名两行，玻璃或磨砂。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun HeaderCapsule(
+        style: String,
+        height: Dp = 56.dp,
+        maxWidth: Dp = Dp.Unspecified,
+        onClick: (() -> Unit)? = null,
+        onLongClick: (() -> Unit)? = null,
+        content: @Composable RowScope.() -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
+    val baseColor = capsuleBaseColor(style, isDark)
+    val shape = RoundedCornerShape(50)
+    Row(
+            modifier =
+                    Modifier
+                            .then(
+                                    if (maxWidth != Dp.Unspecified) Modifier.widthIn(max = maxWidth)
+                                    else Modifier
+                            )
+                            .height(height)
+                            .shadow(
+                                    elevation = 8.dp,
+                                    shape = shape,
+                                    ambientColor = Color.Black.copy(alpha = 0.15f),
+                                    spotColor = Color.Black.copy(alpha = 0.15f)
+                            )
+                            .clip(shape)
+                            .liquidGlass(
+                                    enabled = style != ChatHeaderStyle.BUBBLE_NONE,
+                                    shape = shape,
+                                    containerColor = baseColor,
+                                    shadowElevation = 0.dp,
+                                    borderWidth = 0.8.dp,
+                                    blurRadius = 18.dp,
+                                    overlayAlphaBoost = 0.03f,
+                                    enableLens = false
+                            )
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
+                                        Modifier.background(baseColor)
+                                    } else {
+                                        Modifier
+                                    }
+                            )
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_GLASS) {
+                                        Modifier.border(
+                                                width = 0.8.dp,
+                                                color = Color.White.copy(alpha = 0.45f),
+                                                shape = shape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                            )
+                            .then(
+                                    if (onClick != null || onLongClick != null) {
+                                        Modifier.combinedClickable(
+                                                onClick = { onClick?.invoke() },
+                                                onLongClick = { onLongClick?.invoke() }
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                            )
+                            .padding(start = 4.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content
     )

@@ -357,6 +357,7 @@ fun ChatScreenContent(
                         activeCharacterName = ChatHeaderActions.characterName.value,
                         activeCharacterAvatarUri = ChatHeaderActions.characterAvatarUri.value,
                         onCharacterClick = { onShowCharacterSelectorChange(true) },
+                        onCharacterLongClick = { ChatHeaderActions.onOpenCharacterManager.value?.invoke() },
                         onOpenDrawer = { ChatHeaderActions.openDrawer.value?.invoke() },
                         onHeaderMeasured = { headerHeight = it }
                 )
