@@ -258,7 +258,9 @@ fun FloatingChatHeader(
         modifier: Modifier = Modifier
 ) {
         val density = LocalDensity.current
-        val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val rawInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        // 某些机型在这一层拿不到状态栏高度，退回一个安全的 30dp，避免浮标被状态栏压住
+        val statusBarHeight = if (rawInset < 8.dp) 30.dp else rawInset
         val fadeColor = MaterialTheme.colorScheme.surface
         Box(modifier = modifier.fillMaxWidth()) {
                 // 顶部柔化：不留硬边，约 60dp 缓下去
@@ -279,8 +281,7 @@ fun FloatingChatHeader(
                         modifier =
                                 Modifier
                                         .fillMaxWidth()
-                                        .statusBarsPadding()
-                                        .padding(top = 8.dp)
+                                        .padding(top = statusBarHeight + 8.dp)
                                         .onGloballyPositioned { c ->
                                                 onHeaderMeasured(
                                                         with(density) { c.size.height.toDp() }

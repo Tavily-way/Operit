@@ -1045,12 +1045,8 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                     // 桌宠已移除（太挡事），保留代码方便以后想开再加回来
 
                     // 通话入口胶囊（通话页本身挂在最外层 Box，才盖得住顶栏和输入栏）
-                    com.ai.assistance.operit.ui.features.call.CallEntryPill(
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopStart)
-                                .padding(top = 10.dp, start = 12.dp)
-                    )
+                    // 通话入口已移进「＋」菜单，左上角这颗小胶囊会和浮动顶栏重叠，先不挂
+
 
                     // 实时屏幕共享预览窗（可拖动/展开/隐藏/暂停/结束）
                     com.ai.assistance.operit.ui.features.chat.share.ScreenShareOverlay(

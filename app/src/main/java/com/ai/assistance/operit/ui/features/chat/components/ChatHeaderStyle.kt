@@ -79,8 +79,8 @@ private fun Color.luminanceIsDark(): Boolean {
 private fun capsuleBaseColor(style: String, isDark: Boolean): Color {
     return when (style) {
         ChatHeaderStyle.BUBBLE_FROSTED ->
-                if (isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.66f)
-        else -> if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.44f)
+                if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.78f)
+        else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.52f)
     }
 }
 
@@ -115,13 +115,7 @@ fun HeaderBubble(
                                     overlayAlphaBoost = 0.03f,
                                     enableLens = false
                             )
-                            .then(
-                                    if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
-                                        Modifier.background(baseColor)
-                                    } else {
-                                        Modifier
-                                    }
-                            )
+                            .background(baseColor)
                             .then(
                                     if (style == ChatHeaderStyle.BUBBLE_GLASS) {
                                         Modifier.border(
@@ -184,13 +178,7 @@ fun HeaderCapsule(
                                     overlayAlphaBoost = 0.03f,
                                     enableLens = false
                             )
-                            .then(
-                                    if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
-                                        Modifier.background(baseColor)
-                                    } else {
-                                        Modifier
-                                    }
-                            )
+                            .background(baseColor)
                             .then(
                                     if (style == ChatHeaderStyle.BUBBLE_GLASS) {
                                         Modifier.border(
