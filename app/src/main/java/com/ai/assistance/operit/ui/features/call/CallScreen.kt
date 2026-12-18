@@ -199,6 +199,25 @@ fun CallScreen(
         }
     }
 
+    // 等他回话的那几秒，先应一声，别让通话死着
+    val latestMessages by rememberUpdatedState(messages)
+    var lastFillerAt by remember { mutableStateOf(0L) }
+    LaunchedEffect(messages.lastOrNull()?.timestamp) {
+        val last = messages.lastOrNull() ?: return@LaunchedEffect
+        if (last.sender != "user" || !speaker) return@LaunchedEffect
+        delay(3000L)
+        if (!speaker) return@LaunchedEffect
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - lastFillerAt < 12000L) return@LaunchedEffect
+        val still = latestMessages.lastOrNull()
+        if (still == null || still.sender != "user" || still.timestamp != last.timestamp) {
+            return@LaunchedEffect
+        }
+        lastFillerAt = nowMs
+        val filler = listOf("嗯……", "哦。", "我在听。", "嗯哼。").random()
+        runCatching { voiceRef.value?.speak(filler, interrupt = false) }
+    }
+
     // 挂断时把声音也掐掉
     DisposableEffect(Unit) {
         onDispose { runCatching { voiceRef.value?.stop() } }

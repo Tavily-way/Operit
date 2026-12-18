@@ -1422,6 +1422,34 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             maxHeight = 280.dp
         )
 
+        // 他主动打来：全屏来电页，盖住一切
+        val incomingCall by
+            com.ai.assistance.operit.core.call.IncomingCallManager.incoming.collectAsState()
+        val incomingCtx = LocalContext.current
+        incomingCall?.let { cur ->
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { },
+                properties =
+                    androidx.compose.ui.window.DialogProperties(
+                        usePlatformDefaultWidth = false,
+                        decorFitsSystemWindows = false,
+                        dismissOnBackPress = false,
+                        dismissOnClickOutside = false,
+                    ),
+            ) {
+                com.ai.assistance.operit.ui.features.call.IncomingCallScreen(
+                    peerName = cur.peerName,
+                    reason = cur.reason,
+                    onAccept = {
+                        com.ai.assistance.operit.core.call.IncomingCallManager.accept(incomingCtx)
+                    },
+                    onDecline = {
+                        com.ai.assistance.operit.core.call.IncomingCallManager.decline(incomingCtx)
+                    }
+                )
+            }
+        }
+
         // 通话：整屏覆盖，连顶栏和输入栏一起盖掉
         val callVisible by
             com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
