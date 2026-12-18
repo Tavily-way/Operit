@@ -1,5 +1,19 @@
 package com.ai.assistance.operit.ui.features.settings.screens.theme
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Card
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.ai.assistance.operit.ui.features.chat.components.ChatHeaderStyle
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -114,6 +128,46 @@ private fun ThemeSettingsInterfaceColorPanel(
         },
         contentMode = ThemeSettingsColorContentMode.INTERFACE,
     )
+
+    // 聊天顶栏气泡：玻璃 / 磨砂，选完立即生效
+    val ctx = LocalContext.current
+    ChatHeaderStyle.ensureLoaded(ctx)
+    var bubbleChoice by remember { mutableStateOf(ChatHeaderStyle.bubbleStyle.value) }
+    Card(
+        colors = cardColors,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "聊天顶栏气泡",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "头像和右上角三条杠的底色。玻璃能透出壁纸，磨砂更实一点。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(
+                    selected = bubbleChoice == ChatHeaderStyle.BUBBLE_GLASS,
+                    onClick = {
+                        ChatHeaderStyle.setBubbleStyle(ctx, ChatHeaderStyle.BUBBLE_GLASS)
+                        bubbleChoice = ChatHeaderStyle.BUBBLE_GLASS
+                    }
+                )
+                Text(text = "玻璃", style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.width(20.dp))
+                RadioButton(
+                    selected = bubbleChoice == ChatHeaderStyle.BUBBLE_FROSTED,
+                    onClick = {
+                        ChatHeaderStyle.setBubbleStyle(ctx, ChatHeaderStyle.BUBBLE_FROSTED)
+                        bubbleChoice = ChatHeaderStyle.BUBBLE_FROSTED
+                    }
+                )
+                Text(text = "磨砂", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
 
     if (showColorPicker) {
         ColorPickerDialog(

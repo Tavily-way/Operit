@@ -2,33 +2,41 @@ package com.ai.assistance.operit.ui.features.chat.components
 
 import android.net.Uri
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
+import com.ai.assistance.operit.core.call.CallUiState
 
 private const val CHAT_HEADER_CHARACTER_NAME_MAX_LENGTH = 12
 
@@ -37,8 +45,8 @@ private fun String.toChatHeaderName(maxLength: Int = CHAT_HEADER_CHARACTER_NAME_
 }
 
 /**
- * 顶栏只剩两样：左边紧挨三条杠的头像，和正中间的角色名。
- * 历史、画中画、终端、Web 开发、上下文占用都挪进了侧栏的 AI 功能分组。
+ * 顶栏左边那一组：头像 + 名字 + 状态符号，全部浮在壁纸上。
+ * 右边三条杠由外层工具栏负责；这一组没有背景色带、没有时间。
  */
 @Composable
 fun ChatHeader(
@@ -54,20 +62,19 @@ fun ChatHeader(
         activeCharacterAvatarUri: String?,
         onCharacterClick: () -> Unit
 ) {
-        val displayCharacterName = activeCharacterName.toChatHeaderName(14)
+        val context = LocalContext.current
+        ChatHeaderStyle.ensureLoaded(context)
+        val displayCharacterName = activeCharacterName.toChatHeaderName()
+        val bubbleStyle = ChatHeaderStyle.bubbleStyle.value
+        val inCall by CallUiState.visible.collectAsState()
+        val status = if (inCall) "通话中" else ChatHeaderStyle.statusText.value
+        var editingStatus by remember { mutableStateOf(false) }
 
-        Box(modifier = modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
-                // 头像靠左，紧挨三条杠，点它等于切换角色卡
-                Box(
-                        modifier =
-                                Modifier
-                                        .align(Alignment.CenterStart)
-                                        .size(26.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.secondaryContainer)
-                                        .clickable(onClick = onCharacterClick),
-                        contentAlignment = Alignment.Center
-                ) {
+        Row(
+                modifier = modifier.fillMaxWidth().height(48.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+                HeaderBubble(style = bubbleStyle, size = 38.dp, onClick = onCharacterClick) {
                         if (!activeCharacterAvatarUri.isNullOrBlank()) {
                                 Image(
                                         painter =
@@ -82,31 +89,69 @@ fun ChatHeader(
                                 Icon(
                                         Icons.Rounded.Person,
                                         contentDescription = "Character Avatar",
-                                        modifier = Modifier.padding(4.dp)
+                                        modifier = Modifier.size(22.dp)
                                 )
                         }
                 }
 
-                // 名字压在整行正中
+                Spacer(modifier = Modifier.width(10.dp))
+
                 Row(
-                        modifier =
-                                Modifier
-                                        .align(Alignment.Center)
-                                        .offset(x = (-24).dp)
-                                        .widthIn(max = 220.dp)
-                                        .clip(CircleShape)
-                                        .clickable(onClick = onCharacterClick)
-                                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                        modifier = Modifier.clickable(onClick = onCharacterClick),
+                        verticalAlignment = Alignment.CenterVertically
                 ) {
                         Text(
                                 text = displayCharacterName,
-                                fontSize = 17.sp,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 color = MaterialTheme.colorScheme.onSurface
                         )
+                        if (status.isNotBlank()) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                        text = status,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                        modifier =
+                                                Modifier
+                                                        .clip(CircleShape)
+                                                        .clickable { if (!inCall) editingStatus = true }
+                                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                )
+                        }
                 }
+        }
+
+        if (editingStatus) {
+                var draft by remember { mutableStateOf(ChatHeaderStyle.statusText.value) }
+                AlertDialog(
+                        onDismissRequest = { editingStatus = false },
+                        title = { Text("头像旁边的状态符号", fontSize = 16.sp) },
+                        text = {
+                                OutlinedTextField(
+                                        value = draft,
+                                        onValueChange = { if (it.length <= 16) draft = it },
+                                        singleLine = true,
+                                        placeholder = { Text(">⊗<") }
+                                )
+                        },
+                        confirmButton = {
+                                TextButton(
+                                        onClick = {
+                                                ChatHeaderStyle.setStatusText(
+                                                        context,
+                                                        draft.ifBlank { ">⊗<" }
+                                                )
+                                                editingStatus = false
+                                        }
+                                ) { Text("保存") }
+                        },
+                        dismissButton = {
+                                TextButton(onClick = { editingStatus = false }) { Text("取消") }
+                        }
+                )
         }
 }

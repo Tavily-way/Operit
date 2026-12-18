@@ -313,7 +313,10 @@ fun AppContent(
                         }
                     },
                     navigationIcon = {
-                        // 导航按钮逻辑
+                        // 聊天页把三条杠挪到了右侧，左边只留头像；只有需要返回时才在这里出现返回键
+                        if (currentScreen is Screen.AiChat && !canGoBack) {
+                            // 什么都不放，左侧留给角色头像
+                        } else {
                         IconButton(
                             onClick = {
                                 if (canGoBack) {
@@ -347,8 +350,28 @@ fun AppContent(
                                 tint = appBarContentColor
                             )
                         }
+                        }
                     },
-                    actions = actions,
+                    actions = {
+                        actions()
+                        if (currentScreen is Screen.AiChat) {
+                            HeaderBubble(
+                                    style = ChatHeaderStyle.bubbleStyle.value,
+                                    size = 38.dp,
+                                    onClick = {
+                                        if (useTabletLayout) onToggleSidebar()
+                                        else scope.launch { drawerState.open() }
+                                    }
+                            ) {
+                                Icon(
+                                        imageVector = Icons.Default.Menu,
+                                        contentDescription = stringResource(id = R.string.menu),
+                                        tint = appBarContentColor,
+                                        modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    },
                     colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor =
