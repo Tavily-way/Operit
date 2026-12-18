@@ -353,10 +353,14 @@ fun AppContent(
                     TopAppBarDefaults.topAppBarColors(
                         containerColor =
                         when {
-                            toolbarTransparent -> Color.Transparent
+                            // 聊天页永远是透明工具栏：壁纸一路铺到通知栏，顶栏只浮着图标，不再是一条独立色带
+                            toolbarTransparent || currentScreen is Screen.AiChat -> Color.Transparent
                             useCustomAppBarColor && customAppBarColor != null -> Color(customAppBarColor)
                             else -> MaterialTheme.colorScheme.primary
                         },
+                        scrolledContainerColor =
+                        if (currentScreen is Screen.AiChat) Color.Transparent
+                        else TopAppBarDefaults.topAppBarColors().scrolledContainerColor,
                         titleContentColor = appBarContentColor,
                         navigationIconContentColor = appBarContentColor,
                         actionIconContentColor = appBarContentColor
