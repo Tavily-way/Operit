@@ -1431,6 +1431,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             // 收成浮卡：贴在输入栏上方，点开回到全屏，通话不中断
             com.ai.assistance.operit.ui.features.call.CallMiniBar(
                 peerName = activeCharacterCard?.name ?: "他",
+                onEnded = { dur -> actualViewModel.appendCallRecord(dur) },
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -1456,7 +1457,8 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
                     onSendText = { text -> actualViewModel.sendTextMessage(text) },
                     onMinimize = {
                         com.ai.assistance.operit.core.call.CallUiState.minimize()
-                    }
+                    },
+                    onEnded = { dur -> actualViewModel.appendCallRecord(dur) }
                 )
             }
         }

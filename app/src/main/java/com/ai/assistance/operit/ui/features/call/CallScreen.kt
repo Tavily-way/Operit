@@ -54,6 +54,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -107,6 +109,7 @@ fun CallScreen(
     messages: List<ChatMessage>,
     onSendText: (String) -> Unit,
     onMinimize: () -> Unit = {},
+    onEnded: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val callState by CallStateManager.state.collectAsState()
@@ -114,7 +117,7 @@ fun CallScreen(
     var input by remember { mutableStateOf("") }
     var keyboardOpen by remember { mutableStateOf(false) }
     var subtitlesOn by remember { mutableStateOf(true) }
-    var speakerOn by remember { mutableStateOf(false) }
+    var speakerOn by remember { mutableStateOf(true) }
     var muted by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
     var lastSent by remember { mutableStateOf("") }
@@ -144,11 +147,62 @@ fun CallScreen(
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
     }
 
-    val duration =
+    val currentDuration =
         if (callState.startedAt > 0L) {
             val total = ((now - callState.startedAt) / 1000L).coerceAtLeast(0L)
             "%02d:%02d".format(total / 60, total % 60)
         } else "00:00"
+    val duration = currentDuration
+
+    // 他说话就出声：只播新来的 AI 消息，免提/静音关掉就不播
+    val speaker by rememberUpdatedState(speakerOn && !muted)
+    val voiceRef =
+        remember {
+            mutableStateOf<com.ai.assistance.operit.api.voice.VoiceService?>(null)
+        }
+    var spokenUntil by remember { mutableStateOf(messages.maxOfOrNull { it.timestamp } ?: 0L) }
+
+    LaunchedEffect(Unit) {
+        snapshotFlow { messages }.collect { list ->
+            if (!speaker) return@collect
+            val fresh = list.filter { it.sender == "ai" && it.timestamp > spokenUntil }
+            if (fresh.isEmpty()) return@collect
+            spokenUntil = maxOf(spokenUntil, fresh.maxOf { it.timestamp })
+            val texts =
+                fresh.mapNotNull { it.toCallLine() }
+                    .map { it.text }
+                    .filter { it.isNotBlank() }
+            if (texts.isEmpty()) return@collect
+            try {
+                val vs =
+                    voiceRef.value
+                        ?: com.ai.assistance.operit.api.voice.VoiceServiceFactory
+                            .getInstance(context)
+                            .also { voiceRef.value = it }
+                if (!vs.isInitialized) vs.initialize()
+                texts.forEach { t ->
+                    t.split(Regex("(?<=[。！？!?；;\n])"))
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .forEach { sentence -> vs.speak(sentence, interrupt = false) }
+                }
+            } catch (_: Throwable) {
+                // 语音服务没配好就当文字通话，不打断
+            }
+        }
+    }
+
+    // 关掉出声就立刻停
+    LaunchedEffect(speaker) {
+        if (!speaker) {
+            runCatching { voiceRef.value?.stop() }
+        }
+    }
+
+    // 挂断时把声音也掐掉
+    DisposableEffect(Unit) {
+        onDispose { runCatching { voiceRef.value?.stop() } }
+    }
 
     val lines = remember(messages) { messages.mapNotNull { it.toCallLine() }.takeLast(80) }
 
@@ -196,8 +250,9 @@ fun CallScreen(
                 Text(
                     text =
                         when {
-                            muted -> "文字通话 · 已静音"
-                            else -> "文字通话 · 语音没接上"
+                            muted -> "通话中 · 已静音"
+                            speakerOn -> "通话中 · 外放"
+                            else -> "通话中 · 声音关着"
                         },
                     color = CallDim.copy(alpha = 0.9f),
                     fontSize = 13.sp,
@@ -338,9 +393,12 @@ fun CallScreen(
                 ) {
                     CallKey(
                         icon = if (speakerOn) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
-                        label = "免提",
+                        label = "外放",
                         active = speakerOn,
-                        onClick = { speakerOn = !speakerOn },
+                        onClick = {
+                            speakerOn = !speakerOn
+                            if (speakerOn) muted = false
+                        },
                     )
                     CallKey(
                         icon = Icons.Default.ClosedCaption,
@@ -352,7 +410,10 @@ fun CallScreen(
                         icon = if (muted) Icons.Default.MicOff else Icons.Default.Mic,
                         label = "静音",
                         active = muted,
-                        onClick = { muted = !muted },
+                        onClick = {
+                            muted = !muted
+                            if (muted) speakerOn = false
+                        },
                     )
                 }
                 Row(
@@ -373,6 +434,7 @@ fun CallScreen(
                         onClick = {
                             CallStateManager.end()
                             CallUiState.close()
+                            onEnded(currentDuration)
                         },
                     )
                     CallKey(
@@ -551,7 +613,7 @@ fun CallEntryPill(modifier: Modifier = Modifier) {
  * 通话本身不中断，只是界面变小。
  */
 @Composable
-fun CallMiniBar(peerName: String, modifier: Modifier = Modifier) {
+fun CallMiniBar(peerName: String, modifier: Modifier = Modifier, onEnded: (String) -> Unit = {}) {
     val context = LocalContext.current
     val callState by CallStateManager.state.collectAsState()
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -707,6 +769,7 @@ fun CallMiniBar(peerName: String, modifier: Modifier = Modifier) {
                     .clickable {
                         CallStateManager.end()
                         CallUiState.close()
+                        onEnded(duration)
                     },
             contentAlignment = Alignment.Center,
         ) {

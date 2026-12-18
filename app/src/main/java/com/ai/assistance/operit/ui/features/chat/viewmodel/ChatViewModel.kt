@@ -851,6 +851,24 @@ class ChatViewModel(private val context: Context) : ViewModel() {
         performInsertSummary(message)
     }
 
+    /** 通话挂断后留一条记录在聊天里，不触发 AI 回复。 */
+    fun appendCallRecord(durationText: String) {
+        viewModelScope.launch {
+            try {
+                val chatId = chatHistoryDelegate.currentChatId.value ?: return@launch
+                val msg =
+                    ChatMessage(
+                        sender = "system",
+                        content = "通话结束 · 时长 $durationText",
+                        roleName = ""
+                    )
+                chatHistoryDelegate.addMessageToChat(msg, chatId)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "appendCallRecord failed", e)
+            }
+        }
+    }
+
     private fun performInsertSummary(message: ChatMessage) {
         viewModelScope.launch {
             try {
