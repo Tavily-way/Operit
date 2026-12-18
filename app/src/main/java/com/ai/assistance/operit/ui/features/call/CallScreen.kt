@@ -6,11 +6,12 @@ import android.content.ContextWrapper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import kotlin.math.roundToInt
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,6 +86,7 @@ import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import kotlinx.coroutines.flow.flowOf
 import com.ai.assistance.operit.core.call.CallStateManager
 import com.ai.assistance.operit.core.call.CallUiState
+import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.data.model.ChatMessage
 import kotlinx.coroutines.delay
 
@@ -585,8 +587,13 @@ fun CallMiniBar(peerName: String, modifier: Modifier = Modifier) {
     // 底色（设置里选）
     CallBarStyle.ensureLoaded(context)
     val barColor by CallBarStyle.barColor.collectAsState()
+    val barStyle by CallBarStyle.barStyle.collectAsState()
+    val fillAlpha = CallBarStyle.fillAlpha(barStyle)
     val fgMain = CallBarStyle.contentColor(barColor)
     val fgDim = CallBarStyle.dimColor(barColor)
+    val barShape = RoundedCornerShape(50)
+    val isGlass = barStyle == CallBarStyle.STYLE_GLASS
+    val isGlassLike = barStyle != CallBarStyle.STYLE_SOLID
 
     // 可拖动：按住能拖到任意位置，轻点才回全屏
     val density = LocalDensity.current
@@ -624,8 +631,33 @@ fun CallMiniBar(peerName: String, modifier: Modifier = Modifier) {
                         },
                     )
                 }
-                .clip(RoundedCornerShape(50))
-                .background(Color(barColor).copy(alpha = 0.96f))
+                .shadow(
+                    elevation = 10.dp,
+                    shape = barShape,
+                    ambientColor = Color.Black.copy(alpha = 0.18f),
+                    spotColor = Color.Black.copy(alpha = 0.18f)
+                )
+                .clip(barShape)
+                .liquidGlass(
+                    enabled = isGlassLike,
+                    shape = barShape,
+                    containerColor = Color(barColor).copy(alpha = fillAlpha),
+                    shadowElevation = 0.dp,
+                    borderWidth = 0.8.dp,
+                    blurRadius = 18.dp,
+                    overlayAlphaBoost = 0.03f,
+                    enableLens = false
+                )
+                .background(Color(barColor).copy(alpha = fillAlpha))
+                .then(
+                    if (isGlassLike)
+                        Modifier.border(
+                            width = 0.8.dp,
+                            color = Color.White.copy(alpha = if (isGlass) 0.5f else 0.32f),
+                            shape = barShape
+                        )
+                    else Modifier
+                )
                 .clickable(enabled = true) {
                     if (!dragged) CallUiState.expand()
                 }

@@ -192,6 +192,32 @@ private fun ThemeSettingsInterfaceColorPanel(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
+            // 材质：玻璃 / 磨砂 / 纯色
+            var callBarStyle by remember {
+                mutableStateOf(com.ai.assistance.operit.ui.features.call.CallBarStyle.barStyle.value)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                listOf(
+                    com.ai.assistance.operit.ui.features.call.CallBarStyle.STYLE_GLASS to "玻璃",
+                    com.ai.assistance.operit.ui.features.call.CallBarStyle.STYLE_FROSTED to "磨砂",
+                    com.ai.assistance.operit.ui.features.call.CallBarStyle.STYLE_SOLID to "纯色",
+                ).forEachIndexed { index, (value, label) ->
+                    if (index > 0) Spacer(modifier = Modifier.width(14.dp))
+                    RadioButton(
+                        selected = callBarStyle == value,
+                        onClick = {
+                            com.ai.assistance.operit.ui.features.call.CallBarStyle.setBarStyle(ctx, value)
+                            callBarStyle = value
+                        }
+                    )
+                    Text(text = label, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Text(
+                text = "玻璃能透出壁纸，磨砂更实，纯色最实。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 com.ai.assistance.operit.ui.features.call.CallBarStyle.presets.forEach { (argb, _) ->

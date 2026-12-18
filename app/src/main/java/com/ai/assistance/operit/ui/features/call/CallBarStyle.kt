@@ -10,6 +10,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object CallBarStyle {
     private const val PREF = "echo_call_ui"
     private const val KEY_COLOR = "call_bar_color"
+    private const val KEY_STYLE = "call_bar_style"
+
+    /** 材质：玻璃（透壁纸）/ 磨砂 / 纯色。 */
+    const val STYLE_GLASS = "glass"
+    const val STYLE_FROSTED = "frosted"
+    const val STYLE_SOLID = "solid"
 
     /** 预设配色：ARGB 到名字。 */
     val presets: List<Pair<Int, String>> =
@@ -26,6 +32,7 @@ object CallBarStyle {
     private val DEFAULT = 0xFF232326.toInt()
 
     val barColor = MutableStateFlow(DEFAULT)
+    val barStyle = MutableStateFlow(STYLE_SOLID)
     private var loaded = false
 
     fun ensureLoaded(context: Context) {
@@ -33,6 +40,7 @@ object CallBarStyle {
         loaded = true
         val sp = context.applicationContext.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         barColor.value = sp.getInt(KEY_COLOR, DEFAULT)
+        barStyle.value = sp.getString(KEY_STYLE, STYLE_SOLID) ?: STYLE_SOLID
     }
 
     fun setBarColor(context: Context, argb: Int) {
@@ -43,6 +51,23 @@ object CallBarStyle {
             .putInt(KEY_COLOR, argb)
             .apply()
     }
+
+    fun setBarStyle(context: Context, value: String) {
+        barStyle.value = value
+        context.applicationContext
+            .getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_STYLE, value)
+            .apply()
+    }
+
+    /** 底色的不透明度：玻璃最透，磨砂半实，纯色最实。 */
+    fun fillAlpha(style: String): Float =
+        when (style) {
+            STYLE_GLASS -> 0.55f
+            STYLE_FROSTED -> 0.78f
+            else -> 0.96f
+        }
 
     /** 底色上该用什么字色：亮底给深字，暗底给浅字。 */
     fun contentColor(argb: Int): Color {
