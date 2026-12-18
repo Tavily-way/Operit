@@ -91,6 +91,9 @@ import com.ai.assistance.operit.core.call.CallUiState
 import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.data.model.ChatMessage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 
 private val CallBg = Color(0xFF1C1C1E)
 private val CallText = Color(0xFFEDEEF1)
@@ -220,7 +223,12 @@ fun CallScreen(
 
     // 挂断时把声音也掐掉
     DisposableEffect(Unit) {
-        onDispose { runCatching { voiceRef.value?.stop() } }
+        onDispose {
+            val vs = voiceRef.value
+            if (vs != null) {
+                CoroutineScope(Dispatchers.Main).launch { runCatching { vs.stop() } }
+            }
+        }
     }
 
     val lines = remember(messages) { messages.mapNotNull { it.toCallLine() }.takeLast(80) }
