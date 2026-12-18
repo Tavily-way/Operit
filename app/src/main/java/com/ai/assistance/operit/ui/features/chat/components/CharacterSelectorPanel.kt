@@ -137,7 +137,10 @@ fun CharacterSelectorPanel(
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .padding(
-                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 84.dp,
+                        top = run {
+                            val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                            (if (inset < 8.dp) 30.dp else inset) + 84.dp
+                        },
                         start = 14.dp,
                         end = 14.dp
                     )

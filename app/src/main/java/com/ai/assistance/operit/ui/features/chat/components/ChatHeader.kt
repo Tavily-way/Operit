@@ -58,6 +58,8 @@ import com.ai.assistance.operit.core.call.CallUiState
 import com.ai.assistance.operit.data.model.ActivePrompt
 import com.ai.assistance.operit.data.preferences.ActivePromptManager
 import com.ai.assistance.operit.data.preferences.CharacterCardManager
+import com.ai.assistance.operit.data.preferences.UserPreferencesManager
+import kotlinx.coroutines.flow.flowOf
 
 private const val CHAT_HEADER_CHARACTER_NAME_MAX_LENGTH = 12
 private const val CHAT_HEADER_SIGNATURE_MAX_LENGTH = 16
@@ -106,7 +108,6 @@ fun ChatHeader(
 ) {
         val context = LocalContext.current
         ChatHeaderStyle.ensureLoaded(context)
-        val displayCharacterName = activeCharacterName.toChatHeaderName()
         val bubbleStyle = ChatHeaderStyle.bubbleStyle.value
         val inCall by CallUiState.visible.collectAsState()
         val capsuleHeight = 56.dp
@@ -121,13 +122,28 @@ fun ChatHeader(
         )
         val activeCardId = (activePrompt as? ActivePrompt.CharacterCard)?.id
         var cardDescription by remember { mutableStateOf("") }
+        var cardName by remember { mutableStateOf("") }
         LaunchedEffect(activeCardId) {
-                cardDescription =
+                val loaded =
                         runCatching {
                                 val id = activeCardId
-                                if (id.isNullOrBlank()) "" else cardManager.getCharacterCard(id).description
-                        }.getOrDefault("")
+                                if (id.isNullOrBlank()) null else cardManager.getCharacterCard(id)
+                        }.getOrNull()
+                cardDescription = loaded?.description.orEmpty()
+                cardName = loaded?.name.orEmpty()
         }
+        // 头像跟着活跃角色卡走，切换后立刻变
+        val userPreferencesManager = remember { UserPreferencesManager.getInstance(context) }
+        val avatarFlow =
+                remember(activeCardId) {
+                        val id = activeCardId
+                        if (id.isNullOrBlank()) flowOf(null)
+                        else userPreferencesManager.getAiAvatarForCharacterCardFlow(id)
+                }
+        val cardAvatarUri by avatarFlow.collectAsState(initial = null)
+        val displayNameForCard =
+                (cardName.ifBlank { activeCharacterName }).toChatHeaderName()
+        val displayAvatarUri = cardAvatarUri ?: activeCharacterAvatarUri
         val signature =
                 when {
                         inCall -> "通话中"
@@ -159,11 +175,11 @@ fun ChatHeader(
                                                 ),
                                 contentAlignment = Alignment.Center
                         ) {
-                                if (!activeCharacterAvatarUri.isNullOrBlank()) {
+                                if (!displayAvatarUri.isNullOrBlank()) {
                                         Image(
                                                 painter =
                                                         rememberAsyncImagePainter(
-                                                                model = Uri.parse(activeCharacterAvatarUri)
+                                                                model = Uri.parse(displayAvatarUri)
                                                         ),
                                                 contentDescription = "Character Avatar",
                                                 modifier = Modifier.fillMaxSize(),
@@ -182,7 +198,7 @@ fun ChatHeader(
 
                         Column(verticalArrangement = Arrangement.Center) {
                                 Text(
-                                        text = displayCharacterName,
+                                        text = displayNameForCard,
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
