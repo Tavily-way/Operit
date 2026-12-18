@@ -74,6 +74,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.ui.layout.onGloballyPositioned
+import com.ai.assistance.operit.ui.features.chat.ChatHeaderActions
+import com.ai.assistance.operit.ui.features.chat.components.FloatingChatHeader
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.PopupProperties
@@ -351,17 +353,12 @@ fun ChatScreenContent(
                         bubbleAiContentPaddingRight = bubbleAiContentPaddingRight,
                         showChatFloatingDotsAnimation = showChatFloatingDotsAnimation,
                 )
-                ChatScreenHeader(
-                        modifier =
-                                Modifier.onGloballyPositioned { coordinates ->
-                                    headerHeight = with(density) { coordinates.size.height.toDp() }
-                                },
-                        actualViewModel = actualViewModel,
-                        showChatHistorySelector = showChatHistorySelector,
-                        chatHeaderTransparent = chatHeaderTransparent,
-                        chatHeaderHistoryIconColor = chatHeaderHistoryIconColor,
-                        chatHeaderPipIconColor = chatHeaderPipIconColor,
-                        onCharacterSwitcherClick = { onShowCharacterSelectorChange(true) }
+                FloatingChatHeader(
+                        activeCharacterName = ChatHeaderActions.characterName.value,
+                        activeCharacterAvatarUri = ChatHeaderActions.characterAvatarUri.value,
+                        onCharacterClick = { onShowCharacterSelectorChange(true) },
+                        onOpenDrawer = { ChatHeaderActions.openDrawer.value?.invoke() },
+                        onHeaderMeasured = { headerHeight = it }
                 )
             }
         } else {

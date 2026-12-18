@@ -88,7 +88,7 @@ data class ThemePreferenceValues(
                     "chat_input_liquid_glass" to false,
                     "chat_input_water_glass" to false,
                     "force_app_bar_content_color_enabled" to false,
-                    "chat_header_overlay_mode" to false,
+                    "chat_header_overlay_mode" to true,
                     "use_background_blur" to false,
                     "bubble_show_avatar" to true,
                     "bubble_avatar_every_message" to false,

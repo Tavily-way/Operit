@@ -184,6 +184,11 @@ fun AppContent(
 
     // Get toolbar transparency setting
     val toolbarTransparent = themeSnapshot.toolbarTransparent
+    // 顶栏样式：浮动（不渲染工具栏，角色行浮在消息上）/ 经典（透明工具栏）
+    val chatHeaderFloating = themeSnapshot.chatHeaderOverlayMode
+    ChatHeaderActions.openDrawer.value = {
+        if (useTabletLayout) onToggleSidebar() else scope.launch { drawerState.open() }
+    }
     
     // Get AppBar custom color settings
     val useCustomAppBarColor = themeSnapshot.useCustomAppBarColor
@@ -272,6 +277,8 @@ fun AppContent(
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
+                // 浮动模式下聊天页彻底不渲染工具栏，位置让给消息
+                if (!(currentScreen is Screen.AiChat && chatHeaderFloating)) {
                 // 单一工具栏 - 使用小型化的设计
                 // 使用 windowInsets 参数让 TopAppBar 自己处理状态栏的 insets
                 TopAppBar(
@@ -405,6 +412,7 @@ fun AppContent(
                     ),
                     // Scaffold会处理 insets, 这里不再需要手动添加 modifier
                 )
+                }
             },
             containerColor = Color.Transparent
         ) { innerPadding ->

@@ -1895,8 +1895,8 @@
     <string name="theme_chat_header_icons_color_title">聊天顶栏图标颜色</string>
     <string name="theme_chat_header_history_icon_color">历史记录图标颜色</string>
     <string name="theme_chat_header_pip_icon_color">悬浮窗图标颜色</string>
-    <string name="theme_chat_header_overlay_mode">覆盖模式</string>
-    <string name="theme_chat_header_overlay_mode_desc">开启后，透明顶栏将作为覆盖层显示，不会挤占消息空间</string>
+    <string name="theme_chat_header_overlay_mode">浮动顶栏</string>
+    <string name="theme_chat_header_overlay_mode_desc">开启：壁纸铺满到最上面，消息从浮标底下穿过；关闭：回到透明顶栏的经典样式</string>
     <string name="theme_background_blur">背景模糊</string>
     <string name="theme_background_blur_desc">为背景图片或视频添加高斯模糊效果</string>
     <string name="theme_background_blur_radius">模糊半径</string>

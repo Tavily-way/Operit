@@ -1,6 +1,19 @@
 package com.ai.assistance.operit.ui.features.chat.components
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +87,7 @@ fun ChatHeader(
         var editingStatus by remember { mutableStateOf(false) }
 
         Row(
-                modifier = modifier.fillMaxWidth().height(52.dp),
+                modifier = modifier.height(52.dp),
                 verticalAlignment = Alignment.CenterVertically
         ) {
                 HeaderCapsule(style = bubbleStyle, onClick = onCharacterClick) {
@@ -166,5 +179,73 @@ fun ChatHeader(
                                 TextButton(onClick = { editingStatus = false }) { Text("取消") }
                         }
                 )
+        }
+}
+
+/**
+ * 浮动顶栏：画在消息之上，背后是自己的一条柔化渐变，消息可以从中穿过。
+ * headerHeight 由调用方测量，用于给消息列表留出顶部内边距。
+ */
+@Composable
+fun FloatingChatHeader(
+        activeCharacterName: String,
+        activeCharacterAvatarUri: String?,
+        onCharacterClick: () -> Unit,
+        onOpenDrawer: () -> Unit,
+        onHeaderMeasured: (Dp) -> Unit,
+        modifier: Modifier = Modifier
+) {
+        val density = LocalDensity.current
+        val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val fadeColor = MaterialTheme.colorScheme.surface
+        Box(modifier = modifier.fillMaxWidth()) {
+                // 顶部柔化：不留硬边，约 60dp 缓下去
+                Box(
+                        modifier =
+                                Modifier
+                                        .fillMaxWidth()
+                                        .height(statusBarHeight + 52.dp + 60.dp)
+                                        .background(
+                                                Brush.verticalGradient(
+                                                        0f to fadeColor.copy(alpha = 0.92f),
+                                                        0.55f to fadeColor.copy(alpha = 0.55f),
+                                                        1f to Color.Transparent
+                                                )
+                                        )
+                )
+                Row(
+                        modifier =
+                                Modifier
+                                        .fillMaxWidth()
+                                        .statusBarsPadding()
+                                        .onGloballyPositioned { c ->
+                                                onHeaderMeasured(
+                                                        with(density) { c.size.height.toDp() }
+                                                )
+                                        }
+                                        .padding(start = 12.dp, end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                ) {
+                        ChatHeader(
+                                showChatHistorySelector = false,
+                                onToggleChatHistorySelector = {},
+                                modifier = Modifier.weight(1f),
+                                activeCharacterName = activeCharacterName,
+                                activeCharacterAvatarUri = activeCharacterAvatarUri,
+                                onCharacterClick = onCharacterClick
+                        )
+                        HeaderBubble(
+                                style = ChatHeaderStyle.bubbleStyle.value,
+                                size = 38.dp,
+                                onClick = onOpenDrawer
+                        ) {
+                                Icon(
+                                        imageVector = Icons.Default.Menu,
+                                        contentDescription = "侧栏",
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                )
+                        }
+                }
         }
 }
