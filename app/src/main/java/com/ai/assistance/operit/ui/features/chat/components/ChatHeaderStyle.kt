@@ -2,6 +2,10 @@ package com.ai.assistance.operit.ui.features.chat.components
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -105,4 +109,46 @@ fun HeaderBubble(
 private fun Color.luminanceIsDark(): Boolean {
     val r = red * 0.299f + green * 0.587f + blue * 0.114f
     return r < 0.5f
+}
+
+/** 顶栏左边那颗胶囊：头像 + 名字/状态两行，玻璃或磨砂。 */
+@Composable
+fun HeaderCapsule(
+        style: String,
+        onClick: (() -> Unit)? = null,
+        content: @Composable RowScope.() -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
+    val baseColor =
+            if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
+                if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.80f)
+            } else {
+                if (isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.34f)
+            }
+    Row(
+            modifier =
+                    Modifier
+                            .clip(RoundedCornerShape(50))
+                            .liquidGlass(
+                                    enabled = style == ChatHeaderStyle.BUBBLE_GLASS,
+                                    shape = RoundedCornerShape(50),
+                                    containerColor = baseColor,
+                                    shadowElevation = 2.dp,
+                                    borderWidth = 0.8.dp,
+                                    blurRadius = 16.dp,
+                                    overlayAlphaBoost = 0.03f,
+                                    enableLens = false
+                            )
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_FROSTED) {
+                                        Modifier.background(baseColor)
+                                    } else {
+                                        Modifier
+                                    }
+                            )
+                            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                            .padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
+    )
 }

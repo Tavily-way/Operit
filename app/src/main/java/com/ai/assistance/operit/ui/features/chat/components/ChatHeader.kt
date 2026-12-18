@@ -3,6 +3,9 @@ package com.ai.assistance.operit.ui.features.chat.components
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,56 +74,66 @@ fun ChatHeader(
         var editingStatus by remember { mutableStateOf(false) }
 
         Row(
-                modifier = modifier.fillMaxWidth().height(48.dp),
+                modifier = modifier.fillMaxWidth().height(52.dp),
                 verticalAlignment = Alignment.CenterVertically
         ) {
-                HeaderBubble(style = bubbleStyle, size = 38.dp, onClick = onCharacterClick) {
-                        if (!activeCharacterAvatarUri.isNullOrBlank()) {
-                                Image(
-                                        painter =
-                                                rememberAsyncImagePainter(
-                                                        model = Uri.parse(activeCharacterAvatarUri)
-                                                ),
-                                        contentDescription = "Character Avatar",
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
-                                )
-                        } else {
-                                Icon(
-                                        Icons.Rounded.Person,
-                                        contentDescription = "Character Avatar",
-                                        modifier = Modifier.size(22.dp)
-                                )
+                HeaderCapsule(style = bubbleStyle, onClick = onCharacterClick) {
+                        Box(
+                                modifier =
+                                        Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .clickable(onClick = onCharacterClick),
+                                contentAlignment = Alignment.Center
+                        ) {
+                                if (!activeCharacterAvatarUri.isNullOrBlank()) {
+                                        Image(
+                                                painter =
+                                                        rememberAsyncImagePainter(
+                                                                model = Uri.parse(activeCharacterAvatarUri)
+                                                        ),
+                                                contentDescription = "Character Avatar",
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Crop
+                                        )
+                                } else {
+                                        Icon(
+                                                Icons.Rounded.Person,
+                                                contentDescription = "Character Avatar",
+                                                modifier = Modifier.size(20.dp)
+                                        )
+                                }
                         }
-                }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(9.dp))
 
-                Row(
-                        modifier = Modifier.clickable(onClick = onCharacterClick),
-                        verticalAlignment = Alignment.CenterVertically
-                ) {
-                        Text(
-                                text = displayCharacterName,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (status.isNotBlank()) {
-                                Spacer(modifier = Modifier.width(6.dp))
+                        Column(verticalArrangement = Arrangement.Center) {
                                 Text(
-                                        text = status,
-                                        fontSize = 11.sp,
+                                        text = displayCharacterName,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                                        modifier =
-                                                Modifier
-                                                        .clip(CircleShape)
-                                                        .clickable { if (!inCall) editingStatus = true }
-                                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onSurface
                                 )
+                                if (status.isNotBlank()) {
+                                        Text(
+                                                text = status,
+                                                fontSize = 10.sp,
+                                                maxLines = 1,
+                                                color =
+                                                        MaterialTheme.colorScheme.onSurface.copy(
+                                                                alpha = 0.55f
+                                                        ),
+                                                modifier =
+                                                        Modifier
+                                                                .clip(CircleShape)
+                                                                .clickable {
+                                                                        if (!inCall) editingStatus = true
+                                                                }
+                                                                .padding(vertical = 1.dp)
+                                        )
+                                }
                         }
                 }
         }
