@@ -49,6 +49,8 @@ import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.data.repository.ChatHistoryManager
 import com.ai.assistance.operit.ui.common.NavItem
 import com.ai.assistance.operit.ui.common.displays.FpsCounter
+import com.ai.assistance.operit.ui.features.chat.ChatHeaderActions
+import com.ai.assistance.operit.ui.features.chat.components.ChatHeader
 import com.ai.assistance.operit.ui.features.chat.components.ChatHeaderStyle
 import com.ai.assistance.operit.ui.features.chat.components.HeaderBubble
 import com.ai.assistance.operit.ui.main.NavigationTransitionSource
@@ -275,7 +277,18 @@ fun AppContent(
                 TopAppBar(
                     windowInsets = WindowInsets.statusBars,
                     title = {
-                        if (titleContent != null) {
+                        if (currentScreen is Screen.AiChat) {
+                            // 聊天页：头像 + 名字 + 状态符号直接浮在壁纸上，不再走标题文字
+                            ChatHeader(
+                                showChatHistorySelector = false,
+                                onToggleChatHistorySelector = {},
+                                activeCharacterName = ChatHeaderActions.characterName.value,
+                                activeCharacterAvatarUri = ChatHeaderActions.characterAvatarUri.value,
+                                onCharacterClick = {
+                                    ChatHeaderActions.onCharacterClick.value?.invoke()
+                                }
+                            )
+                        } else if (titleContent != null) {
                             titleContent.content()
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
