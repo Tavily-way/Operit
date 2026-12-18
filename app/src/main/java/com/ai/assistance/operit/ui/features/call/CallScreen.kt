@@ -403,6 +403,7 @@ private data class CallLine(val text: String, val mine: Boolean, val key: Long)
 /** 把聊天消息整理成一行通话字幕；工具结果、空内容直接不要。 */
 private fun ChatMessage.toCallLine(): CallLine? {
     val mine = sender == "user"
+    if (looksLikeInjectedContext(content)) return null
     val text = cleanForCall(content)
     if (text.isBlank()) return null
     if (!mine && looksLikeToolNoise(text)) return null
@@ -431,6 +432,8 @@ private fun cleanForCall(raw: String): String {
         .forEach { s = s.replace(Regex(it), "") }
     s = s.replace(Regex("(?is)<attachment[^>]*>"), "")
     s = s.replace(Regex("(?is)!!\\([^)]*\\)\\([^)]*\\)"), "")
+    s = s.replace(Regex("(?is)!!\\[[^\\]]{0,16}\\]"), "")
+    s = s.replace(Regex("(?is)!!\\([^)]{0,16}\\)"), "")
     s = s.replace(Regex("(?is)\\(file://[^)]*\\)"), "")
     s = s.replace(Regex("(?is)<link[^>]*>"), "")
     s = s.replace(Regex("(?is)<tool[^>]*>"), "")
@@ -446,6 +449,19 @@ private fun cleanForCall(raw: String): String {
     return s.trim()
 }
 
+/** 系统塞进去的提示词与实时信息（天气/位置/时间），不是两个人说的话，通话里不出现。 */
+private fun looksLikeInjectedContext(raw: String): Boolean {
+    val t = raw
+    listOf("【当前天气】", "【当前时间】", "【当前日期】", "【当前位置】", "【当前地点】", "【系统提示】", "【注入】")
+        .forEach { if (t.contains(it)) return true }
+    val kv =
+        Regex("""(?m)^\s*(地点|经纬度|坐标|天气|温度|体感|湿度|风速|来源|星期|日期|时区)\s*[:：]""")
+            .findAll(t)
+            .count()
+    if (kv >= 2) return true
+    return false
+}
+
 /** 明显是过程信息而不是一句人话的行，通话里不显示。 */
 private fun String.isCallMeta(): Boolean {
     val t = trim()
@@ -458,6 +474,8 @@ private fun String.isCallMeta(): Boolean {
     if (t.contains("\"success\":")) return true
     if (Regex("""通话中\s*·""").containsMatchIn(t)) return true
     if (Regex("""^第\s*\d+\s*步""").matches(t)) return true
+    if (Regex("""^(地点|经纬度|坐标|天气|温度|体感|湿度|风速|来源|星期|日期|时区)\s*[:：]""").containsMatchIn(t)) return true
+    if (t.startsWith("【") && t.endsWith("】") && t.length <= 12) return true
     return false
 }
 

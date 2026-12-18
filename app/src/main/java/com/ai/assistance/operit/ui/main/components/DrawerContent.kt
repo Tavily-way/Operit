@@ -21,6 +21,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DataUsage
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.PictureInPicture
+import androidx.compose.material.icons.filled.Terminal
+import com.ai.assistance.operit.ui.features.chat.ChatHeaderActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
@@ -546,6 +552,51 @@ private fun NewSidebarTopContent(
                         onClick = { onNavItemClick(item) }
                 )
         }
+        // 聊天顶栏原来的那几个图标，统一挪到这里，紧接工具箱之后
+        ChatHeaderActions.history.value?.let { action ->
+                CompactNavigationDrawerItem(
+                        icon = Icons.Default.History,
+                        label = "聊天记录",
+                        selected = ChatHeaderActions.historyOn.value,
+                        appearance = appearance,
+                        onClick = action
+                )
+        }
+        ChatHeaderActions.pip.value?.let { action ->
+                CompactNavigationDrawerItem(
+                        icon = Icons.Default.PictureInPicture,
+                        label = "画中画",
+                        selected = ChatHeaderActions.pipOn.value,
+                        appearance = appearance,
+                        onClick = action
+                )
+        }
+        ChatHeaderActions.terminal.value?.let { action ->
+                CompactNavigationDrawerItem(
+                        icon = Icons.Default.Terminal,
+                        label = "AI 电脑",
+                        selected = ChatHeaderActions.terminalOn.value,
+                        appearance = appearance,
+                        onClick = action
+                )
+        }
+        ChatHeaderActions.code.value?.let { action ->
+                CompactNavigationDrawerItem(
+                        icon = Icons.Default.Code,
+                        label = "Web 开发",
+                        selected = ChatHeaderActions.codeOn.value,
+                        appearance = appearance,
+                        onClick = action
+                )
+        }
+        CompactNavigationDrawerItem(
+                icon = Icons.Default.DataUsage,
+                label = "上下文 " + ChatHeaderActions.tokenPercent.value + "%",
+                selected = false,
+                appearance = appearance,
+                onClick = {}
+        )
+
         if (pluginEntries.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
