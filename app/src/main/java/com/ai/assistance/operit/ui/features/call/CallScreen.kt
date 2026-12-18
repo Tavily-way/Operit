@@ -167,6 +167,8 @@ fun CallScreen(
             mutableStateOf<com.ai.assistance.operit.api.voice.VoiceService?>(null)
         }
     var spokenUntil by remember { mutableStateOf(messages.maxOfOrNull { it.timestamp } ?: 0L) }
+    // 语音服务没配好时说一声，别让人以为坏了
+    var ttsIssue by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         snapshotFlow { messages }.collect { list ->
@@ -185,13 +187,23 @@ fun CallScreen(
                         ?: com.ai.assistance.operit.api.voice.VoiceServiceFactory
                             .getInstance(context)
                             .also { voiceRef.value = it }
-                if (!vs.isInitialized) vs.initialize()
+                if (!vs.isInitialized) {
+                    val ok = vs.initialize()
+                    if (!ok) {
+                        ttsIssue = "语音服务没接上"
+                        return@collect
+                    }
+                }
+                var failed = false
                 texts.forEach { t ->
                     t.split(Regex("(?<=[。！？!?；;\n])"))
                         .map { it.trim() }
                         .filter { it.isNotEmpty() }
-                        .forEach { sentence -> vs.speak(sentence, interrupt = false) }
+                        .forEach { sentence ->
+                            if (!vs.speak(sentence, interrupt = false)) failed = true
+                        }
                 }
+                ttsIssue = if (failed) "语音服务没接上" else null
             } catch (_: Throwable) {
                 // 语音服务没配好就当文字通话，不打断
             }
@@ -280,6 +292,7 @@ fun CallScreen(
                 Text(
                     text =
                         when {
+                            ttsIssue != null -> "通话中 · $ttsIssue，只有字幕"
                             muted -> "通话中 · 已静音"
                             speakerOn -> "通话中 · 外放"
                             else -> "通话中 · 声音关着"

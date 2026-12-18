@@ -240,15 +240,6 @@ fun AttachmentSelectorPanel(
                                         }
                                 ),
                                 AttachmentPanelItem(
-                                        icon = Icons.Default.Call,
-                                        label = "让他打来",
-                                        onClick = {
-                                            com.ai.assistance.operit.core.call.IncomingCallManager
-                                                .ring(context, "他")
-                                            onDismiss()
-                                        }
-                                ),
-                                AttachmentPanelItem(
                                         icon = Icons.Default.ScreenShare,
                                         label = "屏幕共享",
                                         onClick = {

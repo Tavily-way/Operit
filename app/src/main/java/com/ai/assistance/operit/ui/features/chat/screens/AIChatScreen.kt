@@ -1455,6 +1455,22 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
         val callMinimized by
             com.ai.assistance.operit.core.call.CallUiState.minimized.collectAsState()
+
+        // 他主动打来：无事发生的时候才考虑，每分钟看一次
+        val inviteCtx = LocalContext.current
+        val lastMsgTs = chatHistory.lastOrNull()?.timestamp ?: 0L
+        val callOrIncoming = callVisible || incomingCall != null
+        LaunchedEffect(lastMsgTs, callOrIncoming) {
+            while (true) {
+                com.ai.assistance.operit.core.call.CallInviteScheduler.tick(
+                    context = inviteCtx,
+                    peerName = activeCharacterCard?.name ?: "他",
+                    lastMessageAt = lastMsgTs,
+                    alreadyCalling = callOrIncoming
+                )
+                kotlinx.coroutines.delay(60_000L)
+            }
+        }
         if (callVisible && callMinimized) {
             // 收成浮卡：贴在输入栏上方，点开回到全屏，通话不中断
             com.ai.assistance.operit.ui.features.call.CallMiniBar(

@@ -862,7 +862,11 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                         content = "通话结束 · 时长 $durationText",
                         roleName = ""
                     )
-                chatHistoryDelegate.addMessageToChat(msg, chatId)
+                // 直接落库再刷新，走 addMessageToChat 会因为不在内存列表里被跳过
+                com.ai.assistance.operit.data.repository.ChatHistoryManager
+                    .getInstance(context)
+                    .addMessage(chatId, msg)
+                chatHistoryDelegate.reloadChatMessagesSmart(chatId)
             } catch (e: Exception) {
                 AppLogger.e(TAG, "appendCallRecord failed", e)
             }

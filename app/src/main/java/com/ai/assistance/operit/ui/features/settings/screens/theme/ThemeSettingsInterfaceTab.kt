@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -247,6 +249,34 @@ private fun ThemeSettingsInterfaceColorPanel(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 他主动打来
+            com.ai.assistance.operit.core.call.CallInviteScheduler.ensureLoaded(ctx)
+            var inviteOn by remember {
+                mutableStateOf(com.ai.assistance.operit.core.call.CallInviteScheduler.enabled.value)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "允许他主动打来", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "你安静 12 分钟以上他才会打；两次之间隔 30 分钟；23:00–08:00 不打；每天最多 3 次。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Switch(
+                    checked = inviteOn,
+                    onCheckedChange = {
+                        com.ai.assistance.operit.core.call.CallInviteScheduler.setEnabled(ctx, it)
+                        inviteOn = it
+                    }
+                )
+            }
         }
     }
 
