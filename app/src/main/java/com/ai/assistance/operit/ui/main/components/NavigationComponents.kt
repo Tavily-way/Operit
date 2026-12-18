@@ -42,6 +42,7 @@ fun CompactNavigationDrawerItem(
         label: String,
         selected: Boolean,
         appearance: NavigationDrawerAppearance,
+        labelColor: Color? = null,
         onClick: () -> Unit
 ) {
     val itemShape = MaterialTheme.shapes.small
@@ -101,7 +102,7 @@ fun CompactNavigationDrawerItem(
                     fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                     color =
                             if (selected) appearance.selectedContentColor
-                            else appearance.itemColor
+                            else (labelColor ?: appearance.itemColor)
             )
         }
     }

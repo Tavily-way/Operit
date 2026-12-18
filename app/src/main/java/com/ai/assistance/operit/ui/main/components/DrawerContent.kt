@@ -589,11 +589,21 @@ private fun NewSidebarTopContent(
                         onClick = action
                 )
         }
+        val contextPercent = ChatHeaderActions.tokenPercent.value
+        val contextDetail = ChatHeaderActions.tokenDetail.value
         CompactNavigationDrawerItem(
                 icon = Icons.Default.DataUsage,
-                label = "上下文 " + ChatHeaderActions.tokenPercent.value + "%",
+                label =
+                        "上下文 " + contextPercent + "%" +
+                                (if (contextDetail.isBlank()) "" else " · " + contextDetail),
                 selected = false,
                 appearance = appearance,
+                labelColor =
+                        when {
+                                contextPercent >= 90 -> MaterialTheme.colorScheme.error
+                                contextPercent >= 75 -> MaterialTheme.colorScheme.tertiary
+                                else -> null
+                        },
                 onClick = {}
         )
 

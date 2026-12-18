@@ -143,15 +143,15 @@ fun ChatScreenHeader(
     val maxWindowBytes = (maxWindowSizeInK * 1024).toLong().coerceAtLeast(0L)
     val usedPercent =
         if (maxWindowBytes > 0) {
-            ((currentWindowSize.toDouble() + inputTokenCount + outputTokenCount) / maxWindowBytes * 100.0)
-                .toInt()
-                .coerceIn(0, 999)
+            (currentWindowSize.toDouble() / maxWindowBytes * 100.0).toInt().coerceIn(0, 100)
         } else 0
     ChatHeaderActions.history.value = { actualViewModel.toggleChatHistorySelector() }
     ChatHeaderActions.pip.value = launchFloatingWindow
     ChatHeaderActions.historyOn.value = showChatHistorySelector
     ChatHeaderActions.pipOn.value = isFloatingMode
     ChatHeaderActions.tokenPercent.value = usedPercent
+    ChatHeaderActions.tokenDetail.value =
+        formatWindowBytes(currentWindowSize) + " / " + formatWindowBytes(maxWindowBytes)
 
 
     Box(
@@ -208,4 +208,11 @@ fun StatItem(label: String, value: String, isHighlighted: Boolean = false) {
                         else MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+/** 把窗口占用换成 12.3K / 200K 这种人能读的大小。 */
+private fun formatWindowBytes(bytes: Long): String {
+    if (bytes <= 0L) return "0"
+    val kb = bytes / 1024.0
+    return if (kb < 1024) String.format("%.1fK", kb) else String.format("%.1fM", kb / 1024.0)
 }

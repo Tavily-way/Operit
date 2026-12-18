@@ -20,4 +20,5 @@ object ChatHeaderActions {
     val codeOn = mutableStateOf(false)
 
     val tokenPercent = mutableStateOf(0)
+    val tokenDetail = mutableStateOf("")
 }
