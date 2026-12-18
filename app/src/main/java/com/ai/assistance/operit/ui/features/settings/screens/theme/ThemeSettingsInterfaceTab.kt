@@ -1,7 +1,15 @@
 package com.ai.assistance.operit.ui.features.settings.screens.theme
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.ai.assistance.operit.ui.features.settings.components.ColorPickerDialog
@@ -166,6 +175,52 @@ private fun ThemeSettingsInterfaceColorPanel(
                 )
                 Text(text = "磨砂", style = MaterialTheme.typography.bodyMedium)
             }
+        }
+    }
+
+    // 通话浮卡：底色可选，选完立即生效
+    com.ai.assistance.operit.ui.features.call.CallBarStyle.ensureLoaded(ctx)
+    var callBarColor by remember { mutableStateOf(com.ai.assistance.operit.ui.features.call.CallBarStyle.barColor.value) }
+    Card(
+        colors = cardColors,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(text = "通话浮卡", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "通话收起来那条小胶囊的底色，字色会自动跟着深浅变。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                com.ai.assistance.operit.ui.features.call.CallBarStyle.presets.forEach { (argb, _) ->
+                    val selected = callBarColor == argb
+                    Box(
+                        modifier =
+                            Modifier.size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color(argb))
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color =
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    com.ai.assistance.operit.ui.features.call.CallBarStyle.setBarColor(ctx, argb)
+                                    callBarColor = argb
+                                }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "当前：" + (com.ai.assistance.operit.ui.features.call.CallBarStyle.presets.firstOrNull { it.first == callBarColor }?.second ?: "自定义"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
         }
     }
 

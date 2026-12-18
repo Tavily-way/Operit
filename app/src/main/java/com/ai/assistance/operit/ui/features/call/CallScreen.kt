@@ -4,7 +4,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlin.math.roundToInt
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +63,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -575,17 +582,61 @@ fun CallMiniBar(peerName: String, modifier: Modifier = Modifier) {
         }
     val avatarUri by avatarFlow.collectAsState(initial = null)
 
+    // 底色（设置里选）
+    CallBarStyle.ensureLoaded(context)
+    val barColor by CallBarStyle.barColor.collectAsState()
+    val fgMain = CallBarStyle.contentColor(barColor)
+    val fgDim = CallBarStyle.dimColor(barColor)
+
+    // 可拖动：按住能拖到任意位置，轻点才回全屏
+    val density = LocalDensity.current
+    val cfg = LocalConfiguration.current
+    val widthPx = with(density) { cfg.screenWidthDp.dp.toPx() }
+    val heightPx = with(density) { cfg.screenHeightDp.dp.toPx() }
+    var offset by remember { mutableStateOf(IntOffset.Zero) }
+    var dragged by remember { mutableStateOf(false) }
+
+    // 刚拖完的那一下不算点开，稍后自动复位
+    LaunchedEffect(dragged) {
+        if (dragged) {
+            delay(180L)
+            dragged = false
+        }
+    }
+
     Row(
         modifier =
             modifier
+                .offset { offset }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { dragged = false },
+                        onDrag = { change, drag ->
+                            change.consume()
+                            dragged = true
+                            val nx =
+                                (offset.x + drag.x)
+                                    .coerceIn(-widthPx * 0.42f, widthPx * 0.42f)
+                            val ny =
+                                (offset.y + drag.y)
+                                    .coerceIn(-heightPx * 0.45f, heightPx * 0.45f)
+                            offset = IntOffset(nx.roundToInt(), ny.roundToInt())
+                        },
+                    )
+                }
                 .clip(RoundedCornerShape(50))
-                .background(Color(0xFF232326).copy(alpha = 0.96f))
-                .clickable { CallUiState.expand() }
+                .background(Color(barColor).copy(alpha = 0.96f))
+                .clickable(enabled = true) {
+                    if (!dragged) CallUiState.expand()
+                }
                 .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)),
+            modifier =
+                Modifier.size(36.dp)
+                    .clip(CircleShape)
+                    .background(fgMain.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {
             if (!avatarUri.isNullOrBlank()) {
@@ -596,21 +647,21 @@ fun CallMiniBar(peerName: String, modifier: Modifier = Modifier) {
                     contentScale = ContentScale.Crop,
                 )
             } else {
-                Icon(Icons.Default.Mic, contentDescription = null, tint = CallDim, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Mic, contentDescription = null, tint = fgDim, modifier = Modifier.size(16.dp))
             }
         }
         Spacer(modifier = Modifier.width(9.dp))
         Column {
             Text(
                 text = peerName,
-                color = CallText,
+                color = fgMain,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "$duration · 通话中",
-                color = CallDim,
+                color = fgDim,
                 fontSize = 10.sp,
                 maxLines = 1,
             )
