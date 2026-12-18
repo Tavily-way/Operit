@@ -19,6 +19,10 @@ object ChatHeaderActions {
     val terminalOn = mutableStateOf(false)
     val codeOn = mutableStateOf(false)
 
+    val characterName = mutableStateOf("")
+    val characterAvatarUri = mutableStateOf<String?>(null)
+    val onCharacterClick = mutableStateOf<(() -> Unit)?>(null)
+
     val tokenPercent = mutableStateOf(0)
     val tokenDetail = mutableStateOf("")
 }

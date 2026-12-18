@@ -7,9 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -55,7 +56,7 @@ fun ChatHeader(
 ) {
         val displayCharacterName = activeCharacterName.toChatHeaderName(14)
 
-        Box(modifier = modifier.fillMaxWidth().fillMaxHeight(), contentAlignment = Alignment.Center) {
+        Box(modifier = modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
                 // 头像靠左，紧挨三条杠，点它等于切换角色卡
                 Box(
                         modifier =
@@ -91,6 +92,7 @@ fun ChatHeader(
                         modifier =
                                 Modifier
                                         .align(Alignment.Center)
+                                        .offset(x = (-24).dp)
                                         .widthIn(max = 220.dp)
                                         .clip(CircleShape)
                                         .clickable(onClick = onCharacterClick)

@@ -150,37 +150,16 @@ fun ChatScreenHeader(
     ChatHeaderActions.historyOn.value = showChatHistorySelector
     ChatHeaderActions.pipOn.value = isFloatingMode
     ChatHeaderActions.tokenPercent.value = usedPercent
+    ChatHeaderActions.characterName.value =
+        activeCharacterGroup?.name ?: activeCharacterCard?.name ?: ""
+    ChatHeaderActions.characterAvatarUri.value = activeCharacterAvatarUri
+    ChatHeaderActions.onCharacterClick.value = onCharacterSwitcherClick
     ChatHeaderActions.tokenDetail.value =
         formatWindowBytes(currentWindowSize) + " / " + formatWindowBytes(maxWindowBytes)
 
 
-    Box(
-            modifier =
-                    modifier
-                            .fillMaxWidth()
-                            .background(
-                                    if (chatHeaderTransparent) Color.Transparent
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-                            )
-                            .height(44.dp)
-                            .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center
-    ) {
-        ChatHeader(
-                showChatHistorySelector = showChatHistorySelector,
-                onToggleChatHistorySelector = { actualViewModel.toggleChatHistorySelector() },
-                modifier = Modifier.fillMaxWidth(),
-                isFloatingMode = isFloatingMode,
-                onLaunchFloatingWindow = launchFloatingWindow,
-                historyIconColor = chatHeaderHistoryIconColor,
-                pipIconColor = chatHeaderPipIconColor,
-                runningTaskCount = activeStreamingChatIds.size,
-                activeCharacterName = activeCharacterGroup?.name ?: activeCharacterCard?.name ?: "",
-                activeCharacterAvatarUri = activeCharacterAvatarUri,
-                onCharacterClick = onCharacterSwitcherClick
-        )
+    // 头像和名字已经交给外层顶栏渲染（见 AIChatScreen 的 TopBarTitleContent），这里只登记状态
 
-    }
 }
 
 @Composable

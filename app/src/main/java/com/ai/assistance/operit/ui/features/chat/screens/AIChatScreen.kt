@@ -79,6 +79,9 @@ import com.ai.assistance.operit.ui.features.chat.webview.computer.ComputerScreen
 import com.ai.assistance.operit.ui.features.chat.ChatHeaderActions
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
 import com.ai.assistance.operit.ui.main.LocalTopBarActions
+import com.ai.assistance.operit.ui.main.LocalTopBarTitleContent
+import com.ai.assistance.operit.ui.main.TopBarTitleContent
+import com.ai.assistance.operit.ui.features.chat.components.ChatHeader
 import com.ai.assistance.operit.ui.main.PendingChatDraftHandler
 import com.ai.assistance.operit.ui.main.components.LocalAppBarContentColor
 import com.ai.assistance.operit.ui.main.screens.GestureStateHolder
@@ -806,6 +809,25 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             ChatHeaderActions.terminalOn.value = showAiComputer && !isWorkspacePreparing
             ChatHeaderActions.codeOn.value = hasBoundWorkspace
         }
+    }
+
+    // 顶栏那一行由这里托管：三条杠是外层的，头像紧挨它右边，名字压在整条正中
+    val setTopBarTitleContent = LocalTopBarTitleContent.current
+    DisposableEffect(isCurrentScreen, embedded) {
+        if (isCurrentScreen && !embedded) {
+            setTopBarTitleContent(
+                TopBarTitleContent {
+                    ChatHeader(
+                        showChatHistorySelector = false,
+                        onToggleChatHistorySelector = {},
+                        activeCharacterName = ChatHeaderActions.characterName.value,
+                        activeCharacterAvatarUri = ChatHeaderActions.characterAvatarUri.value,
+                        onCharacterClick = { ChatHeaderActions.onCharacterClick.value?.invoke() }
+                    )
+                }
+            )
+        }
+        onDispose { setTopBarTitleContent(null) }
     }
 
     // 导出相关状态
