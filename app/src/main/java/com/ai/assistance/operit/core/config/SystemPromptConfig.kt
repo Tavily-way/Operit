@@ -232,6 +232,18 @@ AVAILABLE_TOOLS_SECTION""".trimIndent()
     return result
   }
 
+  /**
+   * 做事规则：发现问题就直接动手，不许把该做的事推到"等会儿"。
+   * 模型没有待办队列，说"稍后处理"等于没做，只会让用户反复催。
+   */
+  private fun buildActNowRules(useEnglish: Boolean): String {
+    return if (useEnglish) {
+      "\n\n<act_now>\n- When the user asks you to handle something: if you already found the problem, fix it in this turn. Do not stop at analysis, a plan, or a conclusion.\n- Never promise future work. \"Later\", \"in a moment\", \"I'll handle it\" do not count as done. Either call a tool and do it now, or say plainly that you cannot and why.\n- If one task contains several similar problems, fix all of them in one go. Do not fix one and stop.\n- When a tool fails, retry once with different parameters. If it still fails, report the original error verbatim. Never present a failure as completed.\n- Before you end a turn, check yourself: did you say you were going to do something? If you have not done it yet, do it now before ending.\n</act_now>"
+    } else {
+      "\n\n<act_now>\n- 用户让你处理某件事时：只要已经发现问题，就在这一轮动手改掉。不要停在分析、计划或结论上。\n- 不许承诺以后再做。「等会儿」「稍后」「回头我」「交给我处理」都不算做完。要么现在就调用工具做掉，要么直接说做不到、缺什么条件。\n- 一个任务里有几处同类问题，一次全部改完，不要改一处就收尾。\n- 工具报错先换参数重试一次；还失败就把原始错误说出来，绝不能把失败当成已完成。\n- 一轮结束前自检：刚才是不是说了「要去做」？还没做就现在做完再结束。\n</act_now>"
+    }
+  }
+
   private fun buildGroupOrchestrationHint(
       useEnglish: Boolean,
       roleName: String,
@@ -683,6 +695,7 @@ AVAILABLE_TOOLS_SECTION""".trimIndent()
         )
 
     var composedPrompt = applyCustomPrompts(basePrompt, customIntroPrompt)
+    composedPrompt += buildActNowRules(useEnglish)
     if (enableGroupOrchestrationHint) {
       val safeRoleName = groupOrchestrationRoleName.ifBlank { if (useEnglish) "assistant" else "助手" }
       composedPrompt += buildGroupOrchestrationHint(
