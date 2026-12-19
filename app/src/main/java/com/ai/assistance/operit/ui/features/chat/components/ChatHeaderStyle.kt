@@ -75,13 +75,20 @@ private fun Color.luminanceIsDark(): Boolean {
     return r < 0.5f
 }
 
-/** 奶白底：玻璃更透，磨砂更实。 */
+/**
+ * 玻璃的底色。这里只给色相，浓度由 liquidGlass 自己决定。
+ * 以前传的是半透白又在外层 background 了一遍，等于把模糊层整个盖死，看着就是一块奶白塑料。
+ */
 private fun capsuleBaseColor(style: String, isDark: Boolean): Color {
     return when (style) {
-        ChatHeaderStyle.BUBBLE_FROSTED ->
-                if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.78f)
-        else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.52f)
+        ChatHeaderStyle.BUBBLE_FROSTED -> if (isDark) Color(0xFFE9ECF2) else Color.White
+        else -> Color.White
     }
+}
+
+/** 磨砂更实、玻璃更透。 */
+private fun capsuleTintBoost(style: String): Float {
+    return if (style == ChatHeaderStyle.BUBBLE_FROSTED) 0.30f else 0.05f
 }
 
 /** 顶栏上的圆形气泡壳（三条杠那颗），玻璃或磨砂。 */
@@ -99,10 +106,10 @@ fun HeaderBubble(
             modifier =
                     Modifier.size(size)
                             .shadow(
-                                    elevation = 8.dp,
+                                    elevation = 5.dp,
                                     shape = CircleShape,
-                                    ambientColor = Color.Black.copy(alpha = 0.15f),
-                                    spotColor = Color.Black.copy(alpha = 0.15f)
+                                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                                    spotColor = Color.Black.copy(alpha = 0.10f)
                             )
                             .clip(CircleShape)
                             .liquidGlass(
@@ -112,20 +119,8 @@ fun HeaderBubble(
                                     shadowElevation = 0.dp,
                                     borderWidth = 0.8.dp,
                                     blurRadius = 18.dp,
-                                    overlayAlphaBoost = 0.03f,
-                                    enableLens = false
-                            )
-                            .background(baseColor)
-                            .then(
-                                    if (style == ChatHeaderStyle.BUBBLE_GLASS) {
-                                        Modifier.border(
-                                                width = 0.8.dp,
-                                                color = Color.White.copy(alpha = 0.45f),
-                                                shape = CircleShape
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
+                                    overlayAlphaBoost = capsuleTintBoost(style),
+                                    enableLens = style == ChatHeaderStyle.BUBBLE_GLASS
                             )
                             .then(
                                     if (onClick != null) {
@@ -162,10 +157,10 @@ fun HeaderCapsule(
                             )
                             .height(height)
                             .shadow(
-                                    elevation = 8.dp,
+                                    elevation = 5.dp,
                                     shape = shape,
-                                    ambientColor = Color.Black.copy(alpha = 0.15f),
-                                    spotColor = Color.Black.copy(alpha = 0.15f)
+                                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                                    spotColor = Color.Black.copy(alpha = 0.10f)
                             )
                             .clip(shape)
                             .liquidGlass(
@@ -175,20 +170,8 @@ fun HeaderCapsule(
                                     shadowElevation = 0.dp,
                                     borderWidth = 0.8.dp,
                                     blurRadius = 18.dp,
-                                    overlayAlphaBoost = 0.03f,
-                                    enableLens = false
-                            )
-                            .background(baseColor)
-                            .then(
-                                    if (style == ChatHeaderStyle.BUBBLE_GLASS) {
-                                        Modifier.border(
-                                                width = 0.8.dp,
-                                                color = Color.White.copy(alpha = 0.45f),
-                                                shape = shape
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
+                                    overlayAlphaBoost = capsuleTintBoost(style),
+                                    enableLens = style == ChatHeaderStyle.BUBBLE_GLASS
                             )
                             .then(
                                     if (onClick != null || onLongClick != null) {
