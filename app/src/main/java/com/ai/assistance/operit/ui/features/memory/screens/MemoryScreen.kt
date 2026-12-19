@@ -46,6 +46,7 @@ import com.ai.assistance.operit.ui.components.CustomScaffold
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ai.assistance.operit.core.tools.AIToolHandler
 import com.ai.assistance.operit.core.tools.StringResultData
@@ -84,6 +85,30 @@ import com.ai.assistance.operit.R
 import com.ai.assistance.operit.ui.features.memory.screens.dialogs.MemorySearchSettingsDialog
 import com.ai.assistance.operit.ui.features.memory.screens.dialogs.MemorySearchSimulationDialog
 import com.ai.assistance.operit.ui.main.components.LocalIsCurrentScreen
+
+/**
+ * 记忆库总入口：
+ * 默认进 Serein（读 9000 网关的只读接口），点「本地库」回到 App 内置的那套。
+ */
+@Composable
+fun MemoryScreen() {
+    var showLocal by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (showLocal) {
+            LocalMemoryScreen()
+        } else {
+            SereinMemoryScreen(onOpenLocal = { showLocal = true })
+        }
+        if (showLocal) {
+            androidx.compose.material3.TextButton(
+                onClick = { showLocal = false },
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 6.dp)
+            ) {
+                Text(text = "Serein", fontSize = 12.sp)
+            }
+        }
+    }
+}
 
 @Composable
 fun MemorySearchBar(
@@ -132,7 +157,7 @@ fun MemorySearchBar(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun MemoryScreen() {
+private fun LocalMemoryScreen() {
     val context = LocalContext.current
     val profileList by preferencesManager.memorySpaceListFlow.collectAsState(initial = emptyList())
     val activeProfileId by
