@@ -122,7 +122,7 @@ class MemorySearchSettingsPreferences(context: Context, profileId: String) {
         private const val KEY_CLOUD_API_KEY = "api_key"
         private const val KEY_CLOUD_MODEL = "model"
 
-        const val DEFAULT_AUTO_SAVE_INTERVAL_MINUTES = 5
+        const val DEFAULT_AUTO_SAVE_INTERVAL_MINUTES = 30
         const val MIN_AUTO_SAVE_INTERVAL_MINUTES = 1
         const val MAX_AUTO_SAVE_INTERVAL_MINUTES = 30
         const val DEFAULT_MEMORY_EXTRACTION_CUSTOM_RULES = ""

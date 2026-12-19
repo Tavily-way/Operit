@@ -67,6 +67,7 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
     var offset by remember { mutableStateOf(0) }
     var hasMore by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
+    var previews by remember { mutableStateOf(mapOf<String, String>()) }
     var error by remember { mutableStateOf<String?>(null) }
 
     var query by remember { mutableStateOf("") }
@@ -89,6 +90,21 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
                     offset = offset + fresh.size
                     hasMore = fresh.isNotEmpty()
                     error = null
+                    loading = false
+                    // 列表里看不到内容的话等于一堆标题，逐卡拉一句正文当摘要
+                    val missing = fresh.filter { previews[it.id] == null }
+                    if (missing.isNotEmpty()) {
+                        val added = LinkedHashMap<String, String>()
+                        missing.forEach { c ->
+                            val d = SereinWakeClient.card(c.id)
+                            val t = d?.text?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+                            if (t.isNotEmpty()) {
+                                added[c.id] = if (t.length > 64) t.take(64) + "…" else t
+                            }
+                        }
+                        if (added.isNotEmpty()) previews = previews + added
+                    }
+                    return@launch
                 }
                 loading = false
             }
@@ -238,6 +254,17 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
+                                    previews[card.id]?.let { p ->
+                                        Text(
+                                            text = p,
+                                            fontSize = 12.sp,
+                                            lineHeight = 18.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                    }
                                     Text(
                                         text = "${card.date} · ${card.chars} 字",
                                         fontSize = 10.sp,
