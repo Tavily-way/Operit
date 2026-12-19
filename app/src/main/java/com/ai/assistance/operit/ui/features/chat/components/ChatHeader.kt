@@ -318,20 +318,14 @@ fun FloatingChatHeader(
                                 onCharacterLongClick = onCharacterLongClick
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        // 三条杠不再套一颗白球：一个胶囊加一道线条，顶上只有两块
-                        Box(
-                                modifier =
-                                        Modifier.size(40.dp)
-                                                .clip(CircleShape)
-                                                .clickable(onClick = onOpenDrawer),
-                                contentAlignment = Alignment.Center
+                        // 两块都是胶囊，同高同材质
+                        HeaderPill(
+                                style = ChatHeaderStyle.bubbleStyle.value,
+                                width = 58.dp,
+                                height = 46.dp,
+                                onClick = onOpenDrawer
                         ) {
-                                MenuLines(
-                                        color =
-                                                MaterialTheme.colorScheme.onSurface.copy(
-                                                        alpha = 0.85f
-                                                )
-                                )
+                                MenuLines(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f))
                         }
                 }
         }

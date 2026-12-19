@@ -21,7 +21,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,10 +90,32 @@ private fun capsuleBaseColor(style: String, isDark: Boolean): Color {
     }
 }
 
-/** 磨砂更实、玻璃更透。 */
+/** 磨砂更实、玻璃更透，但两者都要有底，不然字会浮在壁纸上。 */
 private fun capsuleTintBoost(style: String): Float {
-    return if (style == ChatHeaderStyle.BUBBLE_FROSTED) 0.30f else 0.05f
+    return if (style == ChatHeaderStyle.BUBBLE_FROSTED) 0.52f else 0.26f
 }
+
+/**
+ * 玻璃边：上沿一条亮白，往下渐隐。
+ * 纯色描边四周一样灰，没有折射感，看着像塑料边框。
+ */
+private fun Modifier.glassEdge(alphaScale: Float = 1f): Modifier =
+        this.drawWithContent {
+                drawContent()
+                val w = 1.1.dp.toPx()
+                drawRoundRect(
+                        brush =
+                                Brush.verticalGradient(
+                                        0f to Color.White.copy(alpha = 0.85f * alphaScale),
+                                        0.35f to Color.White.copy(alpha = 0.35f * alphaScale),
+                                        0.7f to Color.White.copy(alpha = 0.10f * alphaScale),
+                                        1f to Color.White.copy(alpha = 0.28f * alphaScale)
+                                ),
+                        style = Stroke(width = w),
+                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                        size = size
+                )
+        }
 
 /** 顶栏上的圆形气泡壳（三条杠那颗），玻璃或磨砂。 */
 @OptIn(ExperimentalFoundationApi::class)
@@ -106,7 +132,7 @@ fun HeaderBubble(
             modifier =
                     Modifier.size(size)
                             .shadow(
-                                    elevation = 5.dp,
+                                    elevation = 8.dp,
                                     shape = CircleShape,
                                     ambientColor = Color.Black.copy(alpha = 0.10f),
                                     spotColor = Color.Black.copy(alpha = 0.10f)
@@ -120,7 +146,60 @@ fun HeaderBubble(
                                     borderWidth = 0.8.dp,
                                     blurRadius = 18.dp,
                                     overlayAlphaBoost = capsuleTintBoost(style),
-                                    enableLens = style == ChatHeaderStyle.BUBBLE_GLASS
+                                    enableLens = false
+                            )
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_NONE) Modifier
+                                    else Modifier.glassEdge()
+                            )
+                            .then(
+                                    if (onClick != null) {
+                                        Modifier.combinedClickable(onClick = onClick)
+                                    } else {
+                                        Modifier
+                                    }
+                            ),
+            contentAlignment = Alignment.Center,
+            content = content
+    )
+}
+
+/** 顶栏右侧那颗胶囊（三条杠），和左边角色卡同高同材质，只是窄一些。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun HeaderPill(
+        style: String,
+        width: Dp = 58.dp,
+        height: Dp = 46.dp,
+        onClick: (() -> Unit)? = null,
+        content: @Composable BoxScope.() -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
+    val baseColor = capsuleBaseColor(style, isDark)
+    val shape = RoundedCornerShape(50)
+    Box(
+            modifier =
+                    Modifier.size(width, height)
+                            .shadow(
+                                    elevation = 8.dp,
+                                    shape = shape,
+                                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                                    spotColor = Color.Black.copy(alpha = 0.10f)
+                            )
+                            .clip(shape)
+                            .liquidGlass(
+                                    enabled = style != ChatHeaderStyle.BUBBLE_NONE,
+                                    shape = shape,
+                                    containerColor = baseColor,
+                                    shadowElevation = 0.dp,
+                                    borderWidth = 0.8.dp,
+                                    blurRadius = 18.dp,
+                                    overlayAlphaBoost = capsuleTintBoost(style),
+                                    enableLens = false
+                            )
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_NONE) Modifier
+                                    else Modifier.glassEdge()
                             )
                             .then(
                                     if (onClick != null) {
@@ -157,7 +236,7 @@ fun HeaderCapsule(
                             )
                             .height(height)
                             .shadow(
-                                    elevation = 5.dp,
+                                    elevation = 8.dp,
                                     shape = shape,
                                     ambientColor = Color.Black.copy(alpha = 0.10f),
                                     spotColor = Color.Black.copy(alpha = 0.10f)
@@ -171,7 +250,11 @@ fun HeaderCapsule(
                                     borderWidth = 0.8.dp,
                                     blurRadius = 18.dp,
                                     overlayAlphaBoost = capsuleTintBoost(style),
-                                    enableLens = style == ChatHeaderStyle.BUBBLE_GLASS
+                                    enableLens = false
+                            )
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_NONE) Modifier
+                                    else Modifier.glassEdge()
                             )
                             .then(
                                     if (onClick != null || onLongClick != null) {
