@@ -110,8 +110,8 @@ fun ChatHeader(
         ChatHeaderStyle.ensureLoaded(context)
         val bubbleStyle = ChatHeaderStyle.bubbleStyle.value
         val inCall by CallUiState.visible.collectAsState()
-        val capsuleHeight = 56.dp
-        val avatarSize = capsuleHeight - 8.dp
+        val capsuleHeight = 46.dp
+        val avatarSize = 34.dp
         val maxCapsuleWidth = (LocalConfiguration.current.screenWidthDp * 0.65f).dp
 
         // 签名：优先用当前角色卡的描述；没有描述就退回自己写的状态符号；通话中临时换成状态
@@ -194,13 +194,14 @@ fun ChatHeader(
                                 }
                         }
 
-                        Spacer(modifier = Modifier.width(11.dp))
+                        Spacer(modifier = Modifier.width(9.dp))
 
                         Column(verticalArrangement = Arrangement.Center) {
                                 Text(
                                         text = displayNameForCard,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        lineHeight = 17.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -208,12 +209,13 @@ fun ChatHeader(
                                 if (signature.isNotBlank()) {
                                         Text(
                                                 text = signature,
-                                                fontSize = 12.sp,
+                                                fontSize = 11.sp,
+                                                lineHeight = 13.sp,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 color =
                                                         MaterialTheme.colorScheme.onSurface.copy(
-                                                                alpha = 0.6f
+                                                                alpha = 0.55f
                                                         ),
                                                 modifier =
                                                         Modifier
@@ -315,12 +317,21 @@ fun FloatingChatHeader(
                                 onCharacterClick = onCharacterClick,
                                 onCharacterLongClick = onCharacterLongClick
                         )
-                        HeaderBubble(
-                                style = ChatHeaderStyle.bubbleStyle.value,
-                                size = 52.dp,
-                                onClick = onOpenDrawer
+                        Spacer(modifier = Modifier.width(10.dp))
+                        // 三条杠不再套一颗白球：一个胶囊加一道线条，顶上只有两块
+                        Box(
+                                modifier =
+                                        Modifier.size(40.dp)
+                                                .clip(CircleShape)
+                                                .clickable(onClick = onOpenDrawer),
+                                contentAlignment = Alignment.Center
                         ) {
-                                MenuLines(color = MaterialTheme.colorScheme.onSurface)
+                                MenuLines(
+                                        color =
+                                                MaterialTheme.colorScheme.onSurface.copy(
+                                                        alpha = 0.85f
+                                                )
+                                )
                         }
                 }
         }

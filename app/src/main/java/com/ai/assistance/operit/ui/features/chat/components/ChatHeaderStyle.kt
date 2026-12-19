@@ -200,7 +200,7 @@ fun HeaderCapsule(
                                         Modifier
                                     }
                             )
-                            .padding(start = 4.dp, end = 16.dp),
+                            .padding(start = 7.dp, end = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content
     )
