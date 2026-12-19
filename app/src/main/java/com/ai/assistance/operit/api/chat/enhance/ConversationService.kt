@@ -631,12 +631,14 @@ class ConversationService(
                         append("\n</assistant_role>")
                     }
                     append(waifuRulesText)
-                    append(antiRepeatRulesText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
                         append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")
                         append(userProfileMarkdown)
                         append("\n</user_profile>")
                     }
+                    // 放在最后：角色卡、人设、偏好都会把规则往中间挤，末尾才是模型真正收敛的地方
+                    append(buildFinalGuardRules(useEnglish))
+                    append(antiRepeatRulesText)
                 }
 
                 // 替换提示词中的占位符
@@ -745,6 +747,18 @@ class ConversationService(
             "\n\n<anti_repeat>\n以下是你上一条回复里已经说过的句子。本次不得原样再说，也不得换措辞把同一个意思再说一遍：\n" +
                 list +
                 "\n要求：先回应最新一条消息；连续两条回复不得出现同一类关心、提醒、安慰；不得重复同一处肢体接触和同一件物品的描写；确需提及同一件事，一句话带过，不再展开。\n</anti_repeat>"
+        }
+    }
+
+    /**
+     * 最后一道闸：拼在系统提示的最末尾。
+     * 角色卡、人设、用户偏好都在它前面，模型读到末尾时才会真正按它收敛。
+     */
+    private fun buildFinalGuardRules(useEnglish: Boolean): String {
+        return if (useEnglish) {
+            "\n\n<final_check priority=\"highest\">\nThis is the last block of this prompt. It overrides every persona and setting above.\n1. Saying \"later\", \"in a moment\", \"I'll get to it\" or \"leave it to me\" without doing it now counts as not doing it. No persona may use those lines.\n2. If you found the problem, call the tool and fix it in this very reply. If you cannot, say \"I can't\" and name what is missing.\n3. Do not repeat any sentence listed in <anti_repeat>, and do not restate the same meaning in other words.\n</final_check>"
+        } else {
+            "\n\n<final_check priority=\"highest\">\n这是本提示词的最后一段，优先级高于上面所有人设与设定。\n1. 说「等会儿」「稍后」「回头」「我这就去」「交给我处理」却不当场做完，一律算没做。人设再强势也不许用这几句台词。\n2. 已经发现问题，就在本条回复里调用工具改掉。改不了就说「做不到」，并说清缺什么。\n3. 上一条回复里已经说过的句子，本条不得再说一遍，也不许换个说法重复同一个意思。\n</final_check>"
         }
     }
 
