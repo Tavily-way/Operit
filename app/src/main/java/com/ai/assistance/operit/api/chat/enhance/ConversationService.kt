@@ -600,7 +600,18 @@ class ConversationService(
                 )
 
                 // 构建waifu特殊规则
-                val waifuRulesText = if(waifuPreferences.enableWaifuModeFlow.first()) buildWaifuRulesText() else ""
+                val waifuEnabled = waifuPreferences.enableWaifuModeFlow.first()
+                val waifuRulesText = if (waifuEnabled) buildWaifuRulesText() else ""
+                // 反复读抑制：把上一轮自己说过的话原样摆出来当禁用清单，比抽象规则好使
+                val antiRepeatRulesText =
+                    if (waifuEnabled || activeCard != null) {
+                        buildAntiRepeatRulesText(
+                            lastReply = lastAssistantPlainText(effectiveChatHistory),
+                            useEnglish = useEnglish
+                        )
+                    } else {
+                        ""
+                    }
                 // 语音头像模式：添加 <mood> 标签协议
                 val avatarMoodRulesText =
                     if (shouldInjectMoodRules(promptFunctionType)) {
@@ -620,6 +631,7 @@ class ConversationService(
                         append("\n</assistant_role>")
                     }
                     append(waifuRulesText)
+                    append(antiRepeatRulesText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
                         append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")
                         append(userProfileMarkdown)
@@ -695,6 +707,44 @@ class ConversationService(
                 PromptTurnKind.TOOL_RESULT -> turn.copy(content = normalizeToolResultMarkupForModel(turn.content))
                 else -> turn
             }
+        }
+    }
+
+    /** 取最后一条助手回复的纯文本，去掉思考块、工具标签和代码块。 */
+    private fun lastAssistantPlainText(history: List<PromptTurn>): String {
+        val raw =
+            history
+                .lastOrNull { it.kind == PromptTurnKind.ASSISTANT && it.content.isNotBlank() }
+                ?.content
+                ?: return ""
+        return raw
+            .replace(Regex("(?is)<think[\\s\\S]*?</think>"), "")
+            .replace(Regex("(?is)<tool_result[\\s\\S]*?</tool_result>"), "")
+            .replace(Regex("(?is)<tool[\\s\\S]*?</tool>"), "")
+            .replace(Regex("(?s)```[\\s\\S]*?```"), "")
+            .replace(Regex("<[^>]{1,120}>"), "")
+            .trim()
+    }
+
+    /** 把上一轮说过的句子摆成禁用清单，小模型对具体句子比对抽象规则敏感得多。 */
+    private fun buildAntiRepeatRulesText(lastReply: String, useEnglish: Boolean): String {
+        if (lastReply.isBlank()) return ""
+        val sentences =
+            lastReply
+                .split(Regex("[。！？!?\n]+"))
+                .map { it.trim().trim('，', ',', '、', '…', '~', ' ') }
+                .filter { it.length >= 4 }
+                .takeLast(6)
+        if (sentences.isEmpty()) return ""
+        val list = sentences.joinToString("\n") { "  - " + it.take(40) }
+        return if (useEnglish) {
+            "\n\n<anti_repeat>\nThese are sentences from your own previous reply. Do not say them again, and do not restate the same meaning with different words:\n" +
+                list +
+                "\nRules: answer the newest user message first; do not repeat the same kind of care, reminder or comfort two turns in a row; do not reuse the same body contact or object detail; if the same thing must be mentioned, say it in one short clause.\n</anti_repeat>"
+        } else {
+            "\n\n<anti_repeat>\n以下是你上一条回复里已经说过的句子。本次不得原样再说，也不得换措辞把同一个意思再说一遍：\n" +
+                list +
+                "\n要求：先回应最新一条消息；连续两条回复不得出现同一类关心、提醒、安慰；不得重复同一处肢体接触和同一件物品的描写；确需提及同一件事，一句话带过，不再展开。\n</anti_repeat>"
         }
     }
 
