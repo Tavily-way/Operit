@@ -632,9 +632,13 @@ class ConversationService(
                     }
                     append(waifuRulesText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
-                        append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")
+                        append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\" note=\"长期档案，可能已过时\">\n")
                         append(userProfileMarkdown)
                         append("\n</user_profile>")
+                        // 档案里常同时躺着旧身份和新身份，模型没有时间感就会挑错那一条
+                        append(
+                                "\n档案若与对话冲突，一律以对话为准。身份、年级、住处、在做什么这类会变的事，只认最近说过的。"
+                        )
                     }
                     // 放在最后：角色卡、人设、偏好都会把规则往中间挤，末尾才是模型真正收敛的地方
                     append(buildFinalGuardRules(useEnglish))
@@ -830,14 +834,9 @@ class ConversationService(
                     segments.add(PromptTurn(kind = PromptTurnKind.ASSISTANT, content = tagContent))
                 }
                 "status" -> {
-                    // 判断status类型
-                    if (tagContent.contains("type=\"complete\"") ||
-                                    tagContent.contains("type=\"wait_for_user_need\"")
-                    ) {
-                        segments.add(PromptTurn(kind = PromptTurnKind.ASSISTANT, content = tagContent))
-                    } else {
-                        segments.add(PromptTurn(kind = PromptTurnKind.USER, content = tagContent))
-                    }
+                    // 进度状态是助手自己吐出来的，任何类型都不能记成用户发言。
+                    // 以前非完成态会被标成 USER，下一轮模型就会把「用户说过 XX」的帽子扣到用户头上。
+                    segments.add(PromptTurn(kind = PromptTurnKind.ASSISTANT, content = tagContent))
                 }
                 "tool_result" -> {
                     segments.add(
