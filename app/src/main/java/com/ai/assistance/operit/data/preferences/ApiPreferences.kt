@@ -144,6 +144,9 @@ class ApiPreferences private constructor(private val context: Context) {
         // Custom System Prompt Template (Advanced Configuration)
         val CUSTOM_SYSTEM_PROMPT_TEMPLATE = stringPreferencesKey("custom_system_prompt_template")
 
+        // 全局材质风格：off / glass / frosted
+        val APP_GLASS_STYLE = stringPreferencesKey("app_glass_style")
+
         val MAX_IMAGE_HISTORY_USER_TURNS = intPreferencesKey("max_image_history_user_turns")
         val MAX_MEDIA_HISTORY_USER_TURNS = intPreferencesKey("max_media_history_user_turns")
 
@@ -323,6 +326,12 @@ class ApiPreferences private constructor(private val context: Context) {
             preferences[DISABLE_USER_PREFERENCE_DESCRIPTION] ?: DEFAULT_DISABLE_USER_PREFERENCE_DESCRIPTION
         }
 
+    // 全局材质风格：off / glass / frosted
+    val appGlassStyleFlow: Flow<String> =
+        context.apiDataStore.data.map { preferences ->
+            preferences[APP_GLASS_STYLE] ?: "frosted"
+        }
+
     // Custom System Prompt Template Flow
     val customSystemPromptTemplateFlow: Flow<String> =
             context.apiDataStore.data.map { preferences ->
@@ -472,6 +481,12 @@ class ApiPreferences private constructor(private val context: Context) {
     }
 
     // Save custom system prompt template
+    suspend fun saveAppGlassStyle(style: String) {
+        context.apiDataStore.edit { preferences ->
+            preferences[APP_GLASS_STYLE] = style
+        }
+    }
+
     suspend fun saveCustomSystemPromptTemplate(template: String) {
         context.apiDataStore.edit { preferences ->
             preferences[CUSTOM_SYSTEM_PROMPT_TEMPLATE] = template

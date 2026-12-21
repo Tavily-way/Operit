@@ -99,6 +99,10 @@ fun OperitTheme(content: @Composable () -> Unit) {
         initial = ActivePrompt.CharacterCard(CharacterCardManager.DEFAULT_CHARACTER_CARD_ID),
     )
     val themeSnapshot = rememberActiveThemePreferenceSnapshot()
+    // 全局材质档位（关 / 清透玻璃 / 磨砂），全 App 只在这里读一次
+    val apiPreferences = remember { com.ai.assistance.operit.data.preferences.ApiPreferences(context) }
+    val appGlassKey by apiPreferences.appGlassStyleFlow.collectAsState(initial = "frosted")
+    val appGlassStyle = AppGlassStyle.fromKey(appGlassKey)
 
     fun disableBackgroundForTarget(target: ActivePrompt) {
         coroutineScope.launch {
@@ -343,6 +347,7 @@ fun OperitTheme(content: @Composable () -> Unit) {
             LocalThemePreferenceSnapshot provides themeSnapshot,
             LocalLiquidGlassBackdrop provides liquidGlassBackdrop,
             LocalWaterGlassState provides waterGlassState,
+            LocalAppGlassStyle provides appGlassStyle,
         ) {
             Box(
                 modifier = Modifier.fillMaxSize().layerBackdrop(liquidGlassBackdrop)
@@ -487,22 +492,26 @@ fun OperitTheme(content: @Composable () -> Unit) {
                 }
             }
 
+            // 有壁纸时：材质开启就让所有卡片半透明（卡片自己再叠模糊/磨砂），关闭则维持不透明
+            val glassMaterialOn = appGlassStyle != AppGlassStyle.OFF
+            val glassSurfaceAlpha = if (glassMaterialOn) 0.58f else 1f
+            val glassVariantAlpha = if (glassMaterialOn) 0.44f else 1f
             if (useBackgroundImage && backgroundImageUri != null) {
                 MaterialTheme(
                     colorScheme =
                         colorScheme.copy(
-                            surface = colorScheme.surface.copy(alpha = 1f),
-                            surfaceVariant = colorScheme.surfaceVariant.copy(alpha = 1f),
+                            surface = colorScheme.surface.copy(alpha = glassSurfaceAlpha),
+                            surfaceVariant = colorScheme.surfaceVariant.copy(alpha = glassVariantAlpha),
                             background = colorScheme.background.copy(alpha = 1f),
-                            surfaceContainer = colorScheme.surfaceContainer.copy(alpha = 1f),
+                            surfaceContainer = colorScheme.surfaceContainer.copy(alpha = glassSurfaceAlpha),
                             surfaceContainerHigh =
-                                colorScheme.surfaceContainerHigh.copy(alpha = 1f),
+                                colorScheme.surfaceContainerHigh.copy(alpha = glassSurfaceAlpha),
                             surfaceContainerHighest =
-                                colorScheme.surfaceContainerHighest.copy(alpha = 1f),
+                                colorScheme.surfaceContainerHighest.copy(alpha = glassSurfaceAlpha),
                             surfaceContainerLow =
-                                colorScheme.surfaceContainerLow.copy(alpha = 1f),
+                                colorScheme.surfaceContainerLow.copy(alpha = glassVariantAlpha),
                             surfaceContainerLowest =
-                                colorScheme.surfaceContainerLowest.copy(alpha = 1f),
+                                colorScheme.surfaceContainerLowest.copy(alpha = glassVariantAlpha),
                         ),
                     typography = customTypography,
                     content = content,

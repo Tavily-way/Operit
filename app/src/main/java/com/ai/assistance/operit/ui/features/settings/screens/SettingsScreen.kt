@@ -27,6 +27,9 @@ import com.ai.assistance.operit.data.preferences.GitHubAuthPreferences
 import com.ai.assistance.operit.data.repository.ChatHistoryManager
 import com.ai.assistance.operit.ui.features.github.GitHubLoginDialog
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import com.ai.assistance.operit.ui.theme.AppGlassStyle
+import com.ai.assistance.operit.ui.theme.LocalAppGlassStyle
+import com.ai.assistance.operit.ui.theme.appGlass
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.util.AppLogger
@@ -77,6 +80,10 @@ fun SettingsScreen(
                 }
         }
 
+        val appApiPreferences = remember { com.ai.assistance.operit.data.preferences.ApiPreferences(context) }
+        val appGlassKey by appApiPreferences.appGlassStyleFlow.collectAsState(initial = "frosted")
+        val currentAppGlass = AppGlassStyle.fromKey(appGlassKey)
+
         val hasBackgroundImage = LocalThemePreferenceSnapshot.current.useBackgroundImage
         
         val cardContainerColor = if (hasBackgroundImage) {
@@ -90,6 +97,49 @@ fun SettingsScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                         .verticalScroll(scrollState)
         ) {
+                // ======= 材质风格 =======
+                SettingsSection(
+                        title = "材质风格",
+                        icon = Icons.Default.BlurOn,
+                        containerColor = cardContainerColor
+                ) {
+                        listOf(
+                                AppGlassStyle.GLASS to "清透玻璃",
+                                AppGlassStyle.FROSTED to "磨砂"
+                        ).forEach { (style, label) ->
+                                CompactSettingsItem(
+                                        title = label,
+                                        subtitle =
+                                                if (currentAppGlass == style) "正在使用"
+                                                else "点一下把所有页面换成这种材质",
+                                        icon =
+                                                if (currentAppGlass == style) Icons.Default.Check
+                                                else Icons.Default.Circle,
+                                        onClick = {
+                                                scope.launch {
+                                                        appApiPreferences.saveAppGlassStyle(
+                                                                AppGlassStyle.toKey(style)
+                                                        )
+                                                }
+                                        }
+                                )
+                        }
+                        CompactSettingsItem(
+                                title = "关闭材质",
+                                subtitle =
+                                        if (currentAppGlass == AppGlassStyle.OFF) "正在使用"
+                                        else "退回纯色卡片，最省电",
+                                icon =
+                                        if (currentAppGlass == AppGlassStyle.OFF) Icons.Default.Check
+                                        else Icons.Default.Circle,
+                                onClick = {
+                                        scope.launch {
+                                                appApiPreferences.saveAppGlassStyle("off")
+                                        }
+                                }
+                        )
+                }
+
                 // ======= 账号 =======
                 SettingsSection(
                         title = stringResource(id = R.string.settings_section_account),
@@ -389,19 +439,16 @@ private fun SettingsSection(
                 }
                 
                 // 内容区域（有背景图时套玻璃材质；否则保持原来的实心卡片）
-                val glassEnabled =
-                        isLiquidGlassSupported() &&
-                                LocalThemePreferenceSnapshot.current.useBackgroundImage
+                val glassEnabled = LocalAppGlassStyle.current != AppGlassStyle.OFF
                 val glassShape = RoundedCornerShape(16.dp)
                 Card(
                         modifier = Modifier
                                 .fillMaxWidth()
-                                .liquidGlass(
+                                .appGlass(
                                         enabled = glassEnabled,
                                         shape = glassShape,
-                                        containerColor = containerColor,
-                                        shadowElevation = 10.dp,
-                                        blurRadius = 8.dp,
+                                        tint = containerColor,
+                                        elevation = 10.dp,
                                 ),
                         shape = glassShape,
                         colors = CardDefaults.cardColors(
