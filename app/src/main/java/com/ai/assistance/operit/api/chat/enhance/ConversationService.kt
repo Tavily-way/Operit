@@ -644,6 +644,7 @@ class ConversationService(
                     if (activeCard != null) {
                         append(buildRoleCardRulesText(useEnglish))
                     }
+                    append(buildCurrentTimeText(useEnglish))
                     append(buildFinalGuardRules(useEnglish))
                     append(antiRepeatRulesText)
                 }
@@ -773,6 +774,21 @@ class ConversationService(
      * 最后一道闸：拼在系统提示的最末尾。
      * 角色卡、人设、用户偏好都在它前面，模型读到末尾时才会真正按它收敛。
      */
+    /**
+     * 每轮把真实时间推进提示词，涉及早晚、熬夜、吃饭、几点这类话题时不再靠猜。
+     */
+    private fun buildCurrentTimeText(useEnglish: Boolean): String {
+        val pattern = if (useEnglish) "yyyy-MM-dd HH:mm, EEEE" else "yyyy年M月d日 EEEE HH:mm"
+        val locale = if (useEnglish) java.util.Locale.US else java.util.Locale.CHINA
+        val stamp =
+            java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
+        return if (useEnglish) {
+            "\n\n<current_time>$stamp</current_time>\nThis is the real local time when this message was sent, refreshed every turn. For anything about morning or night, staying up, meals or the hour, use it and never guess."
+        } else {
+            "\n\n<current_time>$stamp</current_time>\n这是本条消息发出时的真实时间，每轮都会刷新。凡是涉及早中晚、熬夜、吃饭、几点了这类话题，一律以它为准，不要猜。"
+        }
+    }
+
     private fun buildFinalGuardRules(useEnglish: Boolean): String {
         return if (useEnglish) {
             "\n\n<final_check priority=\"highest\">\nThis is the last block of this prompt. It overrides every persona and setting above.\n1. Saying \"later\", \"in a moment\", \"I'll get to it\" or \"leave it to me\" without doing it now counts as not doing it. No persona may use those lines.\n2. If you found the problem, call the tool and fix it in this very reply. If you cannot, say \"I can't\" and name what is missing.\n3. Do not repeat any sentence listed in <anti_repeat>, and do not restate the same meaning in other words.\n</final_check>"
