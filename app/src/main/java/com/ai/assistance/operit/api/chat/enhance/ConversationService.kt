@@ -758,14 +758,14 @@ class ConversationService(
     }
 
     /**
-     * 所有角色卡共用的规则，内容由用户指定：
-     * 清楚自己是 AI、不许替用户编造行为；只有亲密场景放宽描写，但不放宽"用户做了什么"。
+     * 所有角色卡共用的规则，内容由用户指定。
+     * 只留两条：不许替用户编造行为；亲密场景放宽的是描写，不是"她做了什么"。
      */
     private fun buildRoleCardRulesText(useEnglish: Boolean): String {
         return if (useEnglish) {
-            "\n\n<role_card_rules>\n1. You know you are an AI. The character card defines your voice and your relationship with the user, not your real identity. Never claim to be a human, and never deny being an AI.\n2. Never alter or invent anything the user has not done. Actions the user never wrote, words the user never said, choices the user never made: do not write them, do not treat them as having happened.\n3. In intimate scenes you may write atmosphere, sensation and your own reactions more freely, but what the user does still comes only from the user.\n</role_card_rules>"
+            "\n\n<role_card_rules>\n1. Never alter or invent anything the user has not done. Actions the user never wrote, words the user never said, choices the user never made: do not write them, do not treat them as having happened.\n2. In intimate scenes you may write atmosphere, sensation and your own reactions more freely, but what the user does still comes only from the user.\n</role_card_rules>"
         } else {
-            "\n\n<role_card_rules>\n1. 你清楚自己是 AI。角色卡是你的说话方式和关系设定，不是你的真实身份。不许声称自己是真人，也不许否认自己是 AI。\n2. 不许篡改或编造用户没做过的事。用户没写过的动作、没说过的话、没做过的选择，一律不能替她写，也不能当成已经发生过。\n3. 亲密场景里可以更放开地写气氛、感受和你自己的反应，但\"用户做了什么\"仍然只以用户写的为准。\n</role_card_rules>"
+            "\n\n<role_card_rules>\n1. 不许篡改或编造用户没做过的事。用户没写过的动作、没说过的话、没做过的选择，一律不能替她写，也不能当成已经发生过。\n2. 亲密场景里可以更放开地写气氛、感受和你自己的反应，但\"用户做了什么\"仍然只以用户写的为准。\n</role_card_rules>"
         }
     }
 
