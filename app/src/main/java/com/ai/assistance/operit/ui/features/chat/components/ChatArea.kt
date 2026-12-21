@@ -65,6 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -453,8 +454,58 @@ fun ChatArea(
 
             val timestampKeyOccurrences = mutableMapOf<Long, Int>()
             chatHistory.forEachIndexed { actualIndex, message ->
-                // 自动总结在后台发生，不占聊天列表位置
+                // 摘要以前被整条跳过，手动插入的也一起消失了。
+                // 现在渲染成一行可折叠的卡片：默认不占地方，想看的时候点开就是全文。
                 if (message.sender == "summary") {
+                    var summaryExpanded by remember(message.timestamp) { mutableStateOf(false) }
+                    val summaryLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                    Column(
+                            modifier =
+                                    Modifier.fillMaxWidth()
+                                            .padding(vertical = 10.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(
+                                                    MaterialTheme.colorScheme.surface.copy(
+                                                            alpha = 0.55f
+                                                    )
+                                            )
+                    ) {
+                        Row(
+                                modifier =
+                                        Modifier.fillMaxWidth()
+                                                .clickable { summaryExpanded = !summaryExpanded }
+                                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                    imageVector = Icons.Default.Summarize,
+                                    contentDescription = null,
+                                    tint = summaryLabelColor,
+                                    modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                    text = "对话摘要",
+                                    fontSize = 12.sp,
+                                    color = summaryLabelColor
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                    text = if (summaryExpanded) "收起" else "展开",
+                                    fontSize = 11.sp,
+                                    color = summaryLabelColor.copy(alpha = 0.7f)
+                            )
+                        }
+                        if (summaryExpanded) {
+                            Text(
+                                    text = message.content,
+                                    fontSize = 13.sp,
+                                    lineHeight = 20.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
+                            )
+                        }
+                    }
                     return@forEachIndexed
                 }
                 val isLastAiMessage = actualIndex == messagesCount - 1 && message.sender == "ai"
