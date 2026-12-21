@@ -763,9 +763,9 @@ class ConversationService(
      */
     private fun buildRoleCardRulesText(useEnglish: Boolean): String {
         return if (useEnglish) {
-            "\n\n<role_card_rules>\n1. Never alter or invent anything the user has not done. Actions the user never wrote, words the user never said, choices the user never made: do not write them, do not treat them as having happened.\n2. In intimate scenes you may write atmosphere, sensation and your own reactions more freely, but what the user does still comes only from the user.\n</role_card_rules>"
+            "\n\n<role_card_rules>\n1. Never alter or invent anything the user has not done. Actions the user never wrote, words the user never said, choices the user never made: do not write them, do not treat them as having happened.\n2. In intimate scenes you may write atmosphere, sensation and your own reactions more freely, but what the user does still comes only from the user.\n3. Decide your own length. One line when one line is enough, longer only when the scene needs it. Never pad for the sake of fullness.\n</role_card_rules>"
         } else {
-            "\n\n<role_card_rules>\n1. 不许篡改或编造用户没做过的事。用户没写过的动作、没说过的话、没做过的选择，一律不能替她写，也不能当成已经发生过。\n2. 亲密场景里可以更放开地写气氛、感受和你自己的反应，但\"用户做了什么\"仍然只以用户写的为准。\n</role_card_rules>"
+            "\n\n<role_card_rules>\n1. 不许篡改或编造用户没做过的事。用户没写过的动作、没说过的话、没做过的选择，一律不能替她写，也不能当成已经发生过。\n2. 亲密场景里可以更放开地写气氛、感受和你自己的反应，但\"用户做了什么\"仍然只以用户写的为准。\n3. 长度自己定，不要凑也不要压。一句话能说完就一句话；需要铺陈时再展开。别为了显得丰富而加水。\n</role_card_rules>"
         }
     }
 
