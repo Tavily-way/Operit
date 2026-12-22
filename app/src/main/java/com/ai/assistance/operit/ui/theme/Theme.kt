@@ -493,9 +493,10 @@ fun OperitTheme(content: @Composable () -> Unit) {
             }
 
             // 有壁纸时：材质开启就让所有卡片半透明（卡片自己再叠模糊/磨砂），关闭则维持不透明
-            val glassMaterialOn = appGlassStyle != AppGlassStyle.OFF
-            val glassSurfaceAlpha = if (glassMaterialOn) 0.58f else 1f
-            val glassVariantAlpha = if (glassMaterialOn) 0.44f else 1f
+            // 全局 surface 必须保持不透明：弹窗、抽屉、弹层都吃这个 token，
+            // 一旦半透明，背后的列表会直接透上来叠字。玻璃只做在具体卡片上。
+            val glassSurfaceAlpha = 1f
+            val glassVariantAlpha = 1f
             if (useBackgroundImage && backgroundImageUri != null) {
                 MaterialTheme(
                     colorScheme =
