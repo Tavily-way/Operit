@@ -101,7 +101,7 @@ fun OperitTheme(content: @Composable () -> Unit) {
     val themeSnapshot = rememberActiveThemePreferenceSnapshot()
     // 全局材质档位（关 / 清透玻璃 / 磨砂），全 App 只在这里读一次
     val apiPreferences = remember { com.ai.assistance.operit.data.preferences.ApiPreferences.getInstance(context) }
-    val appGlassKey by apiPreferences.appGlassStyleFlow.collectAsState(initial = "frosted")
+    val appGlassKey by apiPreferences.appGlassStyleFlow.collectAsState(initial = "glass")
     val appGlassStyle = AppGlassStyle.fromKey(appGlassKey)
 
     fun disableBackgroundForTarget(target: ActivePrompt) {

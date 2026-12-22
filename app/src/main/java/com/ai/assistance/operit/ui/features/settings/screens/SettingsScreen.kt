@@ -81,7 +81,7 @@ fun SettingsScreen(
         }
 
         val appApiPreferences = remember { com.ai.assistance.operit.data.preferences.ApiPreferences.getInstance(context) }
-        val appGlassKey by appApiPreferences.appGlassStyleFlow.collectAsState(initial = "frosted")
+        val appGlassKey by appApiPreferences.appGlassStyleFlow.collectAsState(initial = "glass")
         val currentAppGlass = AppGlassStyle.fromKey(appGlassKey)
 
         val hasBackgroundImage = LocalThemePreferenceSnapshot.current.useBackgroundImage

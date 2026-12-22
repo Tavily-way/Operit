@@ -329,7 +329,7 @@ class ApiPreferences private constructor(private val context: Context) {
     // 全局材质风格：off / glass / frosted
     val appGlassStyleFlow: Flow<String> =
         context.apiDataStore.data.map { preferences ->
-            preferences[APP_GLASS_STYLE] ?: "frosted"
+            preferences[APP_GLASS_STYLE] ?: "glass"
         }
 
     // Custom System Prompt Template Flow

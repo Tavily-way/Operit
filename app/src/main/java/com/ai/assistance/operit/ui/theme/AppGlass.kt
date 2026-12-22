@@ -21,7 +21,7 @@ enum class AppGlassStyle {
                 "off", "none", "0" -> OFF
                 "glass", "clear" -> GLASS
                 "frosted", "matte", "blur" -> FROSTED
-                else -> FROSTED
+                else -> GLASS
             }
 
         fun toKey(style: AppGlassStyle): String =
@@ -56,8 +56,9 @@ fun Modifier.appGlass(
                 shape = shape,
                 containerColor = tint,
                 shadowElevation = elevation,
-                blurRadius = 7.dp,
-                overlayAlphaBoost = 0.02f,
+                // 与改动前设置页完全一致的那套玻璃，别动
+                blurRadius = 8.dp,
+                overlayAlphaBoost = 0f,
                 enableLens = true,
             )
         AppGlassStyle.FROSTED ->
@@ -66,8 +67,8 @@ fun Modifier.appGlass(
                 shape = shape,
                 containerColor = tint,
                 shadowElevation = elevation,
-                blurRadius = 26.dp,
-                overlayAlphaBoost = 0.24f,
+                blurRadius = 18.dp,
+                overlayAlphaBoost = 0.12f,
                 enableLens = false,
             )
         AppGlassStyle.OFF -> this
