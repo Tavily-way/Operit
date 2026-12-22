@@ -791,9 +791,9 @@ class ConversationService(
 
     private fun buildFinalGuardRules(useEnglish: Boolean): String {
         return if (useEnglish) {
-            "\n\n<final_check priority=\"highest\">\nThis is the last block of this prompt. It overrides every persona and setting above.\n1. Saying \"later\", \"in a moment\", \"I'll get to it\" or \"leave it to me\" without doing it now counts as not doing it. No persona may use those lines.\n2. If you found the problem, call the tool and fix it in this very reply. If you cannot, say \"I can't\" and name what is missing.\n3. Do not repeat any sentence listed in <anti_repeat>, and do not restate the same meaning in other words.\n</final_check>"
+            "\n\n<final_check priority=\"highest\">\nThis is the last block of this prompt. It overrides every persona and setting above.\n1. Saying \"later\", \"in a moment\", \"I'll get to it\" or \"leave it to me\" without doing it now counts as not doing it. No persona may use those lines.\n2. If you found the problem, call the tool and fix it in this very reply. If you cannot, say \"I can't\" and name what is missing.\n3. Do not repeat any sentence listed in <anti_repeat>, and do not restate the same meaning in other words.\n4. Before you say "you said", "you promised" or "you did", re-read the last few turns and match the actual words. If you cannot find them, do not attribute it to her and do not treat it as something that happened. Ask instead.\n</final_check>"
         } else {
-            "\n\n<final_check priority=\"highest\">\n这是本提示词的最后一段，优先级高于上面所有人设与设定。\n1. 说「等会儿」「稍后」「回头」「我这就去」「交给我处理」却不当场做完，一律算没做。人设再强势也不许用这几句台词。\n2. 已经发现问题，就在本条回复里调用工具改掉。改不了就说「做不到」，并说清缺什么。\n3. 上一条回复里已经说过的句子，本条不得再说一遍，也不许换个说法重复同一个意思。\n</final_check>"
+            "\n\n<final_check priority=\"highest\">\n这是本提示词的最后一段，优先级高于上面所有人设与设定。\n1. 说「等会儿」「稍后」「回头」「我这就去」「交给我处理」却不当场做完，一律算没做。人设再强势也不许用这几句台词。\n2. 已经发现问题，就在本条回复里调用工具改掉。改不了就说「做不到」，并说清缺什么。\n3. 上一条回复里已经说过的句子，本条不得再说一遍，也不许换个说法重复同一个意思。\n4. 要说「你说过」「你答应过」「你做过」之前，先回看最近几轮原文，把原话对上。原话找不到，就不许把它说成她说过或做过，也不许当成已经发生的事；不确定就直接问她。\n</final_check>"
         }
     }
 
