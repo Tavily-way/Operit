@@ -188,6 +188,17 @@ object WaifuMessageProcessor {
         }
     }
 
+    private val replyDividerRegex = Regex("(?m)^[ \\t]*-{3,}[ \\t]*$")
+
+    /**
+     * 模型用单独一行 --- 指定分条位置；没有就整条返回，不再按句子或换行拆。
+     */
+    internal fun splitByReplyDivider(text: String): List<String> {
+        if (!text.contains("---")) return listOf(text)
+        val parts = text.split(replyDividerRegex).map { it.trim() }.filter { it.isNotEmpty() }
+        return if (parts.size <= 1) listOf(text) else parts
+    }
+
     internal fun streamSegmentUpdatesWithTypingQueue(
         sourceStream: Stream<String>,
         removePunctuation: Boolean = false,
@@ -201,11 +212,8 @@ object WaifuMessageProcessor {
             } finally {
                 session.destroy()
             }
-            val segments = if (final) {
-                splitMessageBySentences(renderable)
-            } else {
-                splitStableMessageSegments(renderable)
-            }
+            // 分条只认它自己写的 ---：没写就是一整条，按句/按段拆会把一句话切成好几个气泡
+            val segments = splitByReplyDivider(renderable)
             if (removePunctuation) {
                 segments.map(::removeSentenceEndPunctuation).filter { it.isNotBlank() }
             } else {

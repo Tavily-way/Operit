@@ -482,6 +482,8 @@ class MessageProcessingDelegate(
         }.getOrNull()
     }
 
+    private val replySegmentDivider = Regex("(?m)^[ \\t]*-{3,}[ \\t]*$")
+
     private suspend fun detachStreamingAiMessage(
         chatId: String,
         activeTurn: ActiveStreamingTurn,
@@ -2061,6 +2063,43 @@ class MessageProcessingDelegate(
         onTurnComplete(activeChatId, service, nextWindowSize, turnOptions)
     }
 
+    /**
+     * 模型用单独一行的 --- 决定分条位置，这里按它把一条回复落成多条消息。
+     * 多条共享 sentAt，界面按同一显示组渲染；token/耗时只挂在最后一条，避免重复计数。
+     */
+    private fun splitReplyIntoSegments(content: String): List<String> {
+        if (content.contains("<tool", ignoreCase = true)) return listOf(content)
+        if (!content.contains("---")) return listOf(content)
+        val parts =
+            content.split(replySegmentDivider).map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size <= 1) return listOf(content)
+        return parts.take(12)
+    }
+
+    private suspend fun persistFinalAiMessage(chatId: String, finalMessage: ChatMessage) {
+        val segments = splitReplyIntoSegments(finalMessage.content)
+        if (segments.size <= 1) {
+            addMessageToChat(chatId, finalMessage)
+            return
+        }
+        segments.forEachIndexed { index, segment ->
+            val isLast = index == segments.lastIndex
+            addMessageToChat(
+                chatId,
+                finalMessage.copy(
+                    content = segment,
+                    contentStream = null,
+                    timestamp = ChatMessageTimestampAllocator.next(),
+                    inputTokens = if (isLast) finalMessage.inputTokens else 0L,
+                    outputTokens = if (isLast) finalMessage.outputTokens else 0L,
+                    cachedInputTokens = if (isLast) finalMessage.cachedInputTokens else 0L,
+                    outputDurationMs = if (isLast) finalMessage.outputDurationMs else 0L,
+                    waitDurationMs = if (isLast) finalMessage.waitDurationMs else 0L,
+                )
+            )
+        }
+    }
+
     private suspend fun finalizeMessageAndNotify(
         chatId: String?,
         activeChatId: String?,
@@ -2092,7 +2131,7 @@ class MessageProcessingDelegate(
                         )
                     withContext(Dispatchers.Main) {
                         if (turnOptions.persistTurn && chatId != null) {
-                            addMessageToChat(chatId, finalMessage)
+                            persistFinalAiMessage(chatId, finalMessage)
                         }
                         AppLogger.d(
                             TAG,
