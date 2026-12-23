@@ -212,8 +212,14 @@ object WaifuMessageProcessor {
             } finally {
                 session.destroy()
             }
-            // 分条只认它自己写的 ---：没写就是一整条，按句/按段拆会把一句话切成好几个气泡
-            val segments = splitByReplyDivider(renderable)
+            // 分条交回自动：完成时按句拆，流式中按稳定段拆，模型不用操心排版
+            // 若模型仍写了独占一行的 ---，先抹掉，别让它以字面出现在气泡里
+            val plain = renderable.replace(replyDividerRegex, "")
+            val segments = if (final) {
+                splitMessageBySentences(plain)
+            } else {
+                splitStableMessageSegments(plain)
+            }
             if (removePunctuation) {
                 segments.map(::removeSentenceEndPunctuation).filter { it.isNotBlank() }
             } else {
