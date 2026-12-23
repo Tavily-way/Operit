@@ -484,6 +484,9 @@ class MessageProcessingDelegate(
 
     private val replySegmentDivider = Regex("(?m)^[ \\t]*-{3,}[ \\t]*$")
 
+    /** 独占一行的图片（表情包/贴图）标记：这一行只放一张图，前后才可断开。 */
+    private val standaloneImageLine = Regex("(?m)^[ \\t]*!\\[[^\\]]*\\]\\([^)]*\\)[ \\t]*$")
+
     private suspend fun detachStreamingAiMessage(
         chatId: String,
         activeTurn: ActiveStreamingTurn,
@@ -2069,11 +2072,37 @@ class MessageProcessingDelegate(
      */
     private fun splitReplyIntoSegments(content: String): List<String> {
         if (content.contains("<tool", ignoreCase = true)) return listOf(content)
-        if (!content.contains("---")) return listOf(content)
+        val hasDivider = content.contains("---")
+        if (!hasDivider && !content.contains("![")) return listOf(content)
         val parts =
-            content.split(replySegmentDivider).map { it.trim() }.filter { it.isNotEmpty() }
-        if (parts.size <= 1) return listOf(content)
-        return parts.take(12)
+            if (hasDivider) {
+                content.split(replySegmentDivider).map { it.trim() }.filter { it.isNotEmpty() }
+            } else {
+                listOf(content)
+            }
+        // 段内再按独占一行的图片拆开：表情包和文字不在同一个气泡里挤着。
+        val expanded = parts.flatMap { splitSegmentByStandaloneImage(it) }.filter { it.isNotBlank() }
+        if (expanded.size <= 1) return listOf(content)
+        return expanded.take(12)
+    }
+
+    /**
+     * 把一段内容按"独占一行的图片"切成多段，图片单独成段。
+     * 图片夹在句子中间时不切，避免把半句话拆成两条。
+     */
+    private fun splitSegmentByStandaloneImage(segment: String): List<String> {
+        if (!segment.contains("![")) return listOf(segment)
+        val pieces = mutableListOf<String>()
+        var cursor = 0
+        for (match in standaloneImageLine.findAll(segment)) {
+            val before = segment.substring(cursor, match.range.first).trim()
+            if (before.isNotEmpty()) pieces.add(before)
+            pieces.add(match.value.trim())
+            cursor = match.range.last + 1
+        }
+        val tail = segment.substring(cursor).trim()
+        if (tail.isNotEmpty()) pieces.add(tail)
+        return if (pieces.isEmpty()) listOf(segment) else pieces
     }
 
     private suspend fun persistFinalAiMessage(chatId: String, finalMessage: ChatMessage) {
