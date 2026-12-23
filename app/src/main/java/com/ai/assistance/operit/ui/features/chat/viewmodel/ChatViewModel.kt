@@ -851,6 +851,27 @@ class ChatViewModel(private val context: Context) : ViewModel() {
         performInsertSummary(message)
     }
 
+    /** 拍一拍：插一条记录进聊天，由 UI 渲染成居中的「某某 拍了拍你」。不触发 AI 回复。 */
+    fun appendPat(suffix: String = "") {
+        viewModelScope.launch {
+            try {
+                val chatId = chatHistoryDelegate.currentChatId.value ?: return@launch
+                val msg =
+                    ChatMessage(
+                        sender = "ai",
+                        content = "[[pat:" + suffix + "]]",
+                        roleName = ""
+                    )
+                com.ai.assistance.operit.data.repository.ChatHistoryManager
+                    .getInstance(context)
+                    .addMessage(chatId, msg)
+                chatHistoryDelegate.reloadChatMessagesSmart(chatId)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "appendPat failed", e)
+            }
+        }
+    }
+
     /** 通话挂断后留一条记录在聊天里，不触发 AI 回复。 */
     fun appendCallRecord(durationText: String) {
         viewModelScope.launch {

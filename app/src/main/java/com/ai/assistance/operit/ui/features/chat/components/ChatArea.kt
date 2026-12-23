@@ -232,6 +232,7 @@ fun ChatArea(
     onToggleFavoriteMessage: ((Long, Boolean) -> Unit)? = null,
     onCreateBranch: ((Long) -> Unit)? = null, // 添加创建分支回调参数
     onInsertSummary: ((ChatMessage) -> Unit)? = null, // 添加插入总结回调参数
+    onAppendPat: ((String) -> Unit)? = null, // 双击 AI 头像＝拍一拍
     onMentionRoleFromAvatar: ((String) -> Unit)? = null, // 长按角色头像提及
     autoScrollToBottom: Boolean = true,
     onAutoScrollToBottomChange: ((Boolean) -> Unit)? = null,
@@ -453,6 +454,10 @@ fun ChatArea(
             }
 
             val timestampKeyOccurrences = mutableMapOf<Long, Int>()
+            val lastUserMessageIndex = chatHistory.indexOfLast { it.sender == "user" }
+            val patActorName =
+                chatHistory.lastOrNull { it.sender == "ai" && it.roleName.isNotBlank() }?.roleName
+                    ?: "老公"
             chatHistory.forEachIndexed { actualIndex, message ->
                 // 摘要以前被整条跳过，手动插入的也一起消失了。
                 // 现在渲染成一行可折叠的卡片：默认不占地方，想看的时候点开就是全文。
@@ -508,6 +513,25 @@ fun ChatArea(
                     }
                     return@forEachIndexed
                 }
+                // 拍一拍：整条消息就是一个 [[pat:后缀]] 标记时，渲染成居中的一行，不画气泡
+                val patWholeMatch = PatMarkup.matchEntire(message.content.trim())
+                if (message.sender == "ai" && patWholeMatch != null) {
+                    val suffix = patWholeMatch.groupValues[1].trim()
+                    Text(
+                        text =
+                            patActorName + " 拍了拍你" +
+                                if (suffix.isEmpty()) "" else " " + suffix,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp, horizontal = 12.dp),
+                    )
+                    return@forEachIndexed
+                }
+
                 val isLastAiMessage = actualIndex == messagesCount - 1 && message.sender == "ai"
                 val shouldHide = shouldHideLastAiMessage && isLastAiMessage
                 val timestampKeyOccurrence = timestampKeyOccurrences[message.timestamp] ?: 0
@@ -576,7 +600,8 @@ fun ChatArea(
                             PetController.stripMarkers(
                                 message.content.replace("<!--SUMMARY-->", "").trimEnd()
                             )
-                        if (cleaned != message.content) message.copy(content = cleaned) else message
+                        val withoutPat = cleaned.replace(PatMarkup, "").trim()
+                        if (withoutPat != message.content) message.copy(content = withoutPat) else message
                     } else {
                         message
                     }
@@ -599,7 +624,17 @@ fun ChatArea(
                                     )
                             },
                     ) {
+                        val userReadState =
+                            if (message.sender == "user" && actualIndex == lastUserMessageIndex) {
+                                val replied =
+                                    chatHistory.subList(actualIndex + 1, chatHistory.size)
+                                        .any { it.sender == "ai" }
+                                if (replied) "已读" else "未读"
+                            } else {
+                                null
+                            }
                         MessageItem(
+                            userReadState = userReadState,
                             index = actualIndex,
                             currentChatId = currentChatId,
                             message = renderMessage,
@@ -625,6 +660,7 @@ fun ChatArea(
                             onToggleFavoriteMessage = onToggleFavoriteMessage,
                             onCreateBranch = onCreateBranch,
                             onInsertSummary = onInsertSummary,
+                            onAppendPat = onAppendPat,
                             onMentionRoleFromAvatar = onMentionRoleFromAvatar,
                             chatStyle = chatStyle,
                             showMessageTokenStats = showMessageTokenStats,
@@ -778,6 +814,7 @@ fun ChatArea(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageItem(
+    userReadState: String? = null,
     index: Int,
     currentChatId: String,
     message: ChatMessage,
@@ -803,6 +840,7 @@ private fun MessageItem(
     onToggleFavoriteMessage: ((Long, Boolean) -> Unit)? = null,
     onCreateBranch: ((Long) -> Unit)? = null, // 添加创建分支回调
     onInsertSummary: ((ChatMessage) -> Unit)? = null, // 添加插入总结回调
+    onAppendPat: ((String) -> Unit)? = null, // 双击 AI 头像＝拍一拍
     onMentionRoleFromAvatar: ((String) -> Unit)? = null, // 长按角色头像提及
     chatStyle: ChatStyle, // 新增参数
     showMessageTokenStats: Boolean = false,
@@ -959,11 +997,25 @@ private fun MessageItem(
                         showTail = showTail,
                         fromUserRequest = fromUserRequest,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
+                        onAiAvatarDoubleTap = { onAppendPat?.invoke("") },
                         onEditSummary = { summaryMessage ->
                             onSelectMessageToEdit?.invoke(index, summaryMessage, "summary")
                         }
                     )
                 }
+            }
+
+            if (message.sender == "user" && userReadState != null) {
+                Text(
+                    text = userReadState,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                    textAlign = TextAlign.End,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp, end = 8.dp),
+                )
             }
 
             if (message.sender == "ai" &&
@@ -1851,3 +1903,6 @@ private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boo
     val gap = current.sentAt - previous.sentAt
     return gap in 0L..90_000L
 }
+
+/** 拍一拍标记：[[pat:后缀]]，后缀可为空。 */
+private val PatMarkup = Regex("\\[\\[pat:([^\\]]*)\\]\\]")

@@ -97,6 +97,8 @@ fun BubbleAiMessageComposable(
     heightMemory: ChatMessageHeightMemory? = null,
     enableDialogs: Boolean = true,
     onAvatarLongPressMention: ((String) -> Unit)? = null,
+    // 双击 AI 头像＝拍一拍它
+    onAvatarDoubleTap: (() -> Unit)? = null,
     // 同一轮回复的连续分段只在首条显示头像与角色名
     showHeader: Boolean = true,
     // 头像每条正文都有，但角色名/模型信息只在组首显示
@@ -434,7 +436,7 @@ fun BubbleAiMessageComposable(
             .size(32.dp)
             .clip(avatarShape)
             .combinedClickable(
-                onClick = {},
+                onClick = { onAvatarDoubleTap?.invoke() },
                 onLongClick = {
                     val roleName = message.roleName.trim()
                     if (roleName.isNotEmpty()) {
@@ -661,7 +663,7 @@ fun BubbleAiMessageComposable(
                 .size(32.dp)
                 .clip(avatarShape)
                 .combinedClickable(
-                    onClick = {},
+                    onClick = { onAvatarDoubleTap?.invoke() },
                     onLongClick = {
                         val roleName = message.roleName.trim()
                         if (roleName.isNotEmpty()) {

@@ -43,6 +43,7 @@ fun BubbleStyleChatMessage(
     index: Int = -1,
     enableDialogs: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
     onRoleAvatarLongPress: ((String) -> Unit)? = null,
+    onAiAvatarDoubleTap: (() -> Unit)? = null,
     onEditSummary: ((ChatMessage) -> Unit)? = null,
     // 同一次回复被拆成多条分段时，只有首条显示头像与角色名
     showAiHeader: Boolean = true,
@@ -88,6 +89,7 @@ fun BubbleStyleChatMessage(
                 heightMemory = heightMemory,
                 enableDialogs = enableDialogs,
                 onAvatarLongPressMention = onRoleAvatarLongPress,
+                onAvatarDoubleTap = onAiAvatarDoubleTap,
                 showHeader = showAiHeader,
                 showNameOnly = showAiName,
                 showInlineRoleName = showInlineRoleName,
