@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -111,7 +113,7 @@ private fun isLargeImage(url: String): Boolean {
 fun MarkdownImageRenderer(
         imageMarkdown: String,
         modifier: Modifier = Modifier,
-        maxImageHeight: Int = 160, // 更小的默认最大高度
+        maxImageHeight: Int = 200, // 表情包/贴图默认高度上限
         enableDialogs: Boolean = true
 ) {
     // 只有完整的Markdown图片语法才会被渲染
@@ -155,15 +157,14 @@ fun MarkdownImageRenderer(
 
     Column(
             modifier = modifier
-                .fillMaxWidth()
+                .wrapContentWidth(Alignment.Start)
                 .padding(vertical = 2.dp)
                 .semantics { contentDescription = accessibilityDesc }
     ) {
-        // 图片容器 - 移除容器的圆角，只保留基本的布局
+        // 图片容器宽度跟着图片走，不撑满气泡，避免小图周围一大片空白
         Box(
                 modifier =
-                        Modifier.wrapContentHeight()
-                            .fillMaxWidth()
+                        Modifier.wrapContentSize(Alignment.Center)
                                 .clip(RoundedCornerShape(12.dp)) // 增加圆角大小为12dp
                                 .clickable(enabled = enableDialogs) { showFullScreen = true }
         ) {
@@ -176,15 +177,14 @@ fun MarkdownImageRenderer(
                     contentDescription = null,
                     modifier =
                             Modifier.clip(RoundedCornerShape(12.dp))
-                                .align(Alignment.Center)
                                     .heightIn(max = maxImageHeight.dp),
                     contentScale = ContentScale.Fit,
                     onSuccess = { /* 移除复杂的宽高比计算 */},
                     loading = {
                         Box(
                                 modifier =
-                                        Modifier.fillMaxWidth()
-                                                .height(50.dp) // 更小的加载区域
+                                        Modifier.width(150.dp)
+                                                .height(90.dp) // 更小的加载区域
                                                 .background(
                                                         Color.LightGray.copy(alpha = 0.1f)
                                                 ), // 更淡的背景
@@ -216,8 +216,7 @@ fun MarkdownImageRenderer(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier =
-                            Modifier.fillMaxWidth() // 确保文本占据整个宽度
-                                    .padding(horizontal = 2.dp, vertical = 1.dp),
+                            Modifier.padding(horizontal = 2.dp, vertical = 1.dp),
                     textAlign = TextAlign.Center, // 居中对齐
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

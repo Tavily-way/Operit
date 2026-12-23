@@ -509,12 +509,13 @@ fun BubbleAiMessageComposable(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val maxBubbleWidth = maxWidth
                 if (imageUrl != null) {
+                    // 纯图片消息：不套气泡、不撑满宽度，按图片自身尺寸显示
                     AsyncImage(
                         model = Uri.parse(imageUrl),
                         contentDescription = "Image from AI",
                         modifier = Modifier
                             .widthIn(max = maxBubbleWidth)
-                            .heightIn(max = 80.dp)
+                            .heightIn(max = 220.dp)
                             .clip(RoundedCornerShape(16.dp)),
                         contentScale = ContentScale.Fit,
                     )
