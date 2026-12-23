@@ -300,20 +300,69 @@ fun SiriBall(
         bubbleVisible = show
     }
 
+    // 拖到屏幕边缘就缩成一条侧边小条，点一下再展开
+    val slimWidth = 10.dp
+    val slimHeight = 56.dp
+    val edgeDensity = floatContext.density
+    val screenWidthPx = with(edgeDensity) { floatContext.screenWidth.toPx() }
+    val ballWidthPx = with(edgeDensity) { ballBoxWidth.toPx() }
+    val slimWidthPx = with(edgeDensity) { slimWidth.toPx() }
+    val edgeTolerancePx = with(edgeDensity) { 10.dp.toPx() }
+    var collapsed by remember { mutableStateOf(false) }
+    var collapsedSide by remember { mutableStateOf(0) }
+    var draggedX by remember { mutableStateOf(0f) }
+    fun collapseTo(side: Int) {
+        if (collapsed) return
+        collapsed = true
+        collapsedSide = side
+        // 收窄后窗口左边界不动，贴右边时要补一段位移才真的贴住
+        if (side > 0) {
+            floatContext.onMove(ballWidthPx - slimWidthPx, 0f, floatContext.windowScale)
+        }
+    }
+    fun expandBall() {
+        if (!collapsed) return
+        collapsed = false
+        if (collapsedSide > 0) {
+            floatContext.onMove(-(ballWidthPx - slimWidthPx), 0f, floatContext.windowScale)
+        }
+        collapsedSide = 0
+    }
+
     Box(
         modifier = Modifier
-            .width(if (bubbleVisible) bubbleBoxWidth else ballBoxWidth)
-            .height(floatContext.ballSize * 1.6f)
+            .width(
+                when {
+                    collapsed -> slimWidth
+                    bubbleVisible -> bubbleBoxWidth
+                    else -> ballBoxWidth
+                }
+            )
+            .height(if (collapsed) slimHeight else floatContext.ballSize * 1.6f)
             .pointerInput(Unit) {
                 detectDragGestures(
-                    onDragStart = { ballState = StatePressing },
-                    onDragEnd = { 
+                    onDragStart = {
+                        ballState = StatePressing
+                        draggedX = floatContext.currentX
+                    },
+                    onDragEnd = {
                         floatContext.saveWindowState?.invoke()
                         ballState = StateIdle
+                        val x = if (draggedX != 0f) draggedX else floatContext.currentX
+                        if (x <= edgeTolerancePx) {
+                            collapseTo(-1)
+                        } else if (x + ballWidthPx >= screenWidthPx - edgeTolerancePx) {
+                            collapseTo(1)
+                        } else {
+                            expandBall()
+                        }
+                        draggedX = 0f
                     },
                     onDragCancel = { ballState = StateIdle },
                     onDrag = { change, dragAmount ->
                         change.consume()
+                        draggedX =
+                            (if (draggedX == 0f) floatContext.currentX else draggedX) + dragAmount.x
                         floatContext.onMove(
                             dragAmount.x,
                             dragAmount.y,
@@ -325,9 +374,14 @@ fun SiriBall(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = {
-                        setBubbleVisible(!bubbleVisible)
+                        if (collapsed) {
+                            expandBall()
+                        } else {
+                            setBubbleVisible(!bubbleVisible)
+                        }
                     },
                     onDoubleTap = {
+                        expandBall()
                         setBubbleVisible(false)
                         floatContext.onModeChange(FloatingMode.WINDOW)
                         scope.launch {
@@ -364,6 +418,28 @@ fun SiriBall(
             },
         contentAlignment = Alignment.Center
     ) {
+        if (collapsed) {
+            Box(
+                modifier =
+                    Modifier
+                        .width(slimWidth)
+                        .height(slimHeight)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.95f),
+                                    Color(0xFFE6E6EA).copy(alpha = 0.9f)
+                                )
+                            )
+                        )
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.75f),
+                            RoundedCornerShape(percent = 50)
+                        )
+            )
+        } else {
         Canvas(
             modifier = Modifier.size(floatContext.ballSize * 3.0f)
         ) {
@@ -602,6 +678,7 @@ fun SiriBall(
                     }
                 }
             }
+        }
         }
 }
 

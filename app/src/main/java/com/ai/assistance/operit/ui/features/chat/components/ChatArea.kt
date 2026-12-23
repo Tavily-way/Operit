@@ -83,6 +83,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import com.ai.assistance.operit.data.preferences.AiReadReceiptPrefs
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -454,6 +455,20 @@ fun ChatArea(
             }
 
             val timestampKeyOccurrences = mutableMapOf<Long, Int>()
+            val latestAiTimestmp =
+                chatHistory.lastOrNull { it.sender == "ai" && !it.content.trimStart().startsWith("[[pat") }?.timestamp
+                    ?: 0L
+            val latestAiIndex = chatHistory.indexOfLast { it.sender == "ai" }
+            val contextForRead = LocalContext.current
+            var aiReadTs by remember(currentChatId) {
+                mutableStateOf(AiReadReceiptPrefs.lastRead(contextForRead, currentChatId))
+            }
+            LaunchedEffect(currentChatId, latestAiTimestmp) {
+                if (latestAiTimestmp > aiReadTs) {
+                    AiReadReceiptPrefs.markRead(contextForRead, currentChatId, latestAiTimestmp)
+                    aiReadTs = latestAiTimestmp
+                }
+            }
             val lastUserMessageIndex = chatHistory.indexOfLast { it.sender == "user" }
             val patActorName =
                 chatHistory.lastOrNull { it.sender == "ai" && it.roleName.isNotBlank() }?.roleName
@@ -634,6 +649,14 @@ fun ChatArea(
                                 null
                             }
                         MessageItem(
+                            aiReadState =
+                                if (message.sender == "ai" &&
+                                    actualIndex == latestAiIndex
+                                ) {
+                                    if (message.timestamp <= aiReadTs) "已读" else "未读"
+                                } else {
+                                    null
+                                },
                             userReadState = userReadState,
                             index = actualIndex,
                             currentChatId = currentChatId,
@@ -815,6 +838,7 @@ fun ChatArea(
 @Composable
 private fun MessageItem(
     userReadState: String? = null,
+    aiReadState: String? = null,
     index: Int,
     currentChatId: String,
     message: ChatMessage,
@@ -1003,6 +1027,19 @@ private fun MessageItem(
                         }
                     )
                 }
+            }
+
+            if (message.sender == "ai" && aiReadState != null) {
+                Text(
+                    text = aiReadState,
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                    textAlign = TextAlign.Start,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp, start = 44.dp),
+                )
             }
 
             if (message.sender == "user" && userReadState != null) {
