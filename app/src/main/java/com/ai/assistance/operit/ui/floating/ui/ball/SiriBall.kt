@@ -24,8 +24,25 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.operit.ui.floating.FloatContext
+import com.ai.assistance.operit.ui.floating.FloatingMode
 import kotlin.math.*
 
+import android.net.Uri
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil.compose.AsyncImage
+import com.ai.assistance.operit.data.preferences.CharacterCardManager
+import com.ai.assistance.operit.data.preferences.UserPreferencesManager
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.platform.LocalContext
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.data.model.InputProcessingState
@@ -245,9 +262,48 @@ fun SiriBall(
         label = "ripple3Alpha"
     )
     
+    // 悬浮球长成角色卡的头像
+    var avatarUri by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        runCatching {
+            val cardManager = CharacterCardManager.getInstance(context)
+            val cardId = cardManager.observeActiveCharacterCardId().first()
+                ?: CharacterCardManager.DEFAULT_CHARACTER_CARD_ID
+            avatarUri = UserPreferencesManager.getInstance(context)
+                .getAiAvatarForCharacterCardFlow(cardId).first()
+        }
+    }
+
+    // 单击球：在球的位置弹一句它最近说过的话
+    var bubbleVisible by remember { mutableStateOf(false) }
+    var appliedShift by remember { mutableStateOf(0f) }
+    val bubbleText = remember(floatContext.messages) {
+        val raw = floatContext.messages
+            .lastOrNull { it.sender != "user" && it.content.isNotBlank() }
+            ?.content ?: ""
+        cleanBallBubbleText(raw)
+    }
+    val ballBoxWidth = floatContext.ballSize * 1.6f
+    val bubbleBoxWidth = floatContext.ballSize * 3.8f
+    fun setBubbleVisible(show: Boolean) {
+        if (show == bubbleVisible) return
+        val shift = with(floatContext.density) { (bubbleBoxWidth - ballBoxWidth).toPx() }
+        if (show) {
+            // 气泡往左长，窗口要跟着左移，否则右边会被屏幕切掉
+            val move = -shift.coerceAtMost(floatContext.currentX.coerceAtLeast(0f))
+            appliedShift = move
+            floatContext.onMove(move, 0f, floatContext.windowScale)
+        } else {
+            floatContext.onMove(-appliedShift, 0f, floatContext.windowScale)
+            appliedShift = 0f
+        }
+        bubbleVisible = show
+    }
+
     Box(
         modifier = Modifier
-            .size(floatContext.ballSize * 1.6f)
+            .width(if (bubbleVisible) bubbleBoxWidth else ballBoxWidth)
+            .height(floatContext.ballSize * 1.6f)
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { ballState = StatePressing },
@@ -269,7 +325,15 @@ fun SiriBall(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = {
-                        onClick()
+                        setBubbleVisible(!bubbleVisible)
+                    },
+                    onDoubleTap = {
+                        setBubbleVisible(false)
+                        floatContext.onModeChange(FloatingMode.WINDOW)
+                        scope.launch {
+                            kotlinx.coroutines.delay(150)
+                            floatContext.showInputDialog = true
+                        }
                     }
                     // 长按功能已禁用
                     // onPress = {
@@ -491,7 +555,65 @@ fun SiriBall(
                  )
             }
         }
-    }
+
+            // 头像层：盖在光球上，让它看起来就是角色本人
+            val uri = avatarUri
+            if (uri != null && !bubbleVisible) {
+                AsyncImage(
+                    model = Uri.parse(uri),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(floatContext.ballSize * 1.15f)
+                        .scale(breathe)
+                        .clip(CircleShape)
+                        .border(2.dp, Color.White.copy(alpha = 0.92f), CircleShape),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            // 气泡层：白底胶囊，显示它最近说的一句话
+            if (bubbleVisible) {
+                Surface(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .padding(vertical = 2.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    shadowElevation = 6.dp
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .clickable {
+                                setBubbleVisible(false)
+                                floatContext.onModeChange(FloatingMode.WINDOW)
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = bubbleText.ifBlank { "还没聊过" },
+                            color = Color(0xFF1C1C1E),
+                            fontSize = 13.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+}
+
+/** 气泡里只留纯文字：去掉思考块、工具标签、图片标记，压成一行。 */
+private fun cleanBallBubbleText(raw: String): String {
+    return raw
+        .replace(Regex("(?s)<think[^>]*>[\\s\\S]*?</think(?:ing)?>"), "")
+        .replace(Regex("(?s)<tool_result[\\s\\S]*?</tool_result>"), "")
+        .replace(Regex("(?s)<tool[\\s\\S]*?</tool>"), "")
+        .replace(Regex("!\\[[^\\]]*\\]\\([^)]*\\)"), "[表情]")
+        .replace(Regex("\\s+"), " ")
+        .trim()
 }
 
 /**
