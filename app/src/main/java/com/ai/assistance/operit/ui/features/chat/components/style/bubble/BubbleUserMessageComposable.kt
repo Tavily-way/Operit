@@ -267,8 +267,23 @@ fun BubbleUserMessageComposable(
             }
         }
 
-        // Display image links from pool
+        // Display image links from pool（多图并排，像微信那样合并成一块）
         if (imageLinks.isNotEmpty()) {
+            val count = imageLinks.size
+            val columns = when {
+                count <= 1 -> 1
+                count == 2 -> 2
+                count == 3 -> 3
+                count == 4 -> 2
+                else -> 3
+            }
+            val cellSize = when {
+                count == 1 -> 168.dp
+                count == 2 -> 104.dp
+                count == 3 -> 86.dp
+                count == 4 -> 104.dp
+                else -> 76.dp
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -276,43 +291,49 @@ fun BubbleUserMessageComposable(
                         bottom = 4.dp,
                         start = 32.dp
                     ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalAlignment = Alignment.End
             ) {
-                imageLinks.forEach { imageLink ->
-                    imageLink.bitmap?.let { bitmap ->
-                        // 图片还在池子里，显示图片
-                        Card(
-                            modifier = Modifier
-                                .size(120.dp)
-                                .clickable(enabled = enableDialogs) {
-                                    selectedImageBitmap.value = bitmap
-                                    showImagePreview.value = true
-                                },
-                            shape = RoundedCornerShape(8.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                        ) {
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = context.getString(R.string.user_uploaded_image),
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
+                imageLinks.chunked(columns).forEach { rowLinks ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        rowLinks.forEach { imageLink ->
+                            imageLink.bitmap?.let { bitmap ->
+                                Card(
+                                    modifier = Modifier
+                                        .size(cellSize)
+                                        .clickable(enabled = enableDialogs) {
+                                            selectedImageBitmap.value = bitmap
+                                            showImagePreview.value = true
+                                        },
+                                    shape = RoundedCornerShape(10.dp),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                                ) {
+                                    Image(
+                                        bitmap = bitmap.asImageBitmap(),
+                                        contentDescription = context.getString(R.string.user_uploaded_image),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                            } ?: run {
+                                // 图片已过期，显示为附件标签
+                                AttachmentTag(
+                                    attachment = AttachmentData(
+                                        id = imageLink.id,
+                                        filename = context.getString(R.string.image_expired),
+                                        type = "image/*",
+                                        size = 0L,
+                                        content = ""
+                                    ),
+                                    textColor = textColor,
+                                    backgroundColor = backgroundColor,
+                                    enabled = enableDialogs
+                                )
+                            }
                         }
-                    } ?: run {
-                        // 图片已过期，显示为附件标签
-                        AttachmentTag(
-                            attachment = AttachmentData(
-                                id = imageLink.id,
-                                filename = context.getString(R.string.image_expired),
-                                type = "image/*",
-                                size = 0L,
-                                content = ""
-                            ),
-                            textColor = textColor,
-                            backgroundColor = backgroundColor,
-                            enabled = enableDialogs
-                        )
                     }
                 }
             }
