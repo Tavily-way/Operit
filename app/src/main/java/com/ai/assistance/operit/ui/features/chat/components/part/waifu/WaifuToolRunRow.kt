@@ -99,8 +99,9 @@ fun WaifuToolRunRow(
                                 declared = runningStep.statusText,
                                 targetKey = runningStep.target,
                             )
+                        val stepTag = if (steps.size > 1) "  ·  第${steps.size}步" else ""
                         if (fromUserRequest) {
-                            "听老婆的，" + plain + "^^"
+                            "听你的，" + plain + "^^" + stepTag
                         } else {
                             waifuZhLine(
                                 waifuLocalize(plain, roleName),
@@ -108,7 +109,7 @@ fun WaifuToolRunRow(
                                     context,
                                     runningStep.target.ifBlank { runningStep.name },
                                 ),
-                            )
+                            ) + stepTag
                         }
                     },
                 transitionSpec = {
@@ -185,7 +186,8 @@ fun WaifuToolRunRow(
                                 context,
                                 last?.target.orEmpty().ifBlank { last?.name.orEmpty() },
                             )
-                        val brief = waifuLocalize(plain, roleName)
+                        val brief = waifuLocalize(plain, roleName) +
+                            if (steps.size > 1) "，共${steps.size}步" else ""
                         when {
                             fromUserRequest -> "听你的，$brief^^"
                             else -> waifuZhLine(plain, label)

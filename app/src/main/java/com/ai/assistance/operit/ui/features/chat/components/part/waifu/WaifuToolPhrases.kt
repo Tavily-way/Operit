@@ -9,43 +9,43 @@ package com.ai.assistance.operit.ui.features.chat.components.part.waifu
 val WaifuToolPhrases: Map<String, String> =
     mapOf(
         // 通用
-        "tool" to "{name}处理一下，稍等",
+        "tool" to "{name}在忙，稍等",
         // 记忆
-        "memory" to "往记忆库写一笔",
-        "memorize" to "记进记忆库",
-        "memory_write" to "往记忆库写一笔",
-        "memory_read" to "翻翻记忆库",
-        "recall" to "翻一下记忆库",
+        "memory" to "记你一笔",
+        "memorize" to "记你一笔",
+        "memory_write" to "记你一笔",
+        "memory_read" to "翻你的旧账",
+        "recall" to "翻你的旧账",
         // 搜索 / 网络
-        "search" to "去搜一下",
-        "web_search" to "去搜一下",
-        "web" to "上网查一下",
-        "fetch" to "打开网页看看",
-        "browse" to "翻翻网页",
+        "search" to "去外面打听",
+        "web_search" to "去外面打听",
+        "web" to "去外面打听",
+        "fetch" to "扒开网页看看",
+        "browse" to "扒开网页看看",
         // 屏幕 / 设备
-        "screen" to "看一眼你的屏幕",
-        "screenshot" to "截个屏看看",
-        "ui" to "看看界面",
-        "click" to "点一下",
-        "swipe" to "划一下",
-        "input" to "打几个字",
-        "shell" to "跑个命令",
-        "terminal" to "跑个命令",
+        "screen" to "查岗中，看你在干嘛",
+        "screenshot" to "截个屏，看看你在干嘛",
+        "ui" to "盯着你的屏幕",
+        "click" to "替你点一下",
+        "swipe" to "替你划一下",
+        "input" to "替你打字",
+        "shell" to "在后台敲命令",
+        "terminal" to "在后台敲命令",
         // 文件
-        "file" to "翻翻文件",
-        "read" to "打开看看",
+        "file" to "翻你手机里的东西",
+        "read" to "翻开看看",
         "write" to "写进去",
-        "list" to "看看有什么",
+        "list" to "翻翻都有什么",
         // 生活岛 / 角色
-        "leto_island" to "去岛上办点事",
-        "leto" to "去岛上办点事",
+        "leto_island" to "去岛上转一圈",
+        "leto" to "去岛上转一圈",
         // 消息
         "message" to "这就发过去",
         "send" to "这就发过去",
         // 思考 / 执行
-        "think" to "{name}想一下",
+        "think" to "{name}琢磨一下",
         "wait" to "等{name}一下",
-        "sleep" to "等{name}一会儿",
+        "sleep" to "让{name}缓一会儿",
     )
 
 /** 工具名 → 中文名的内置对照表，显示成「短句（记忆库）」里的括号部分。 */
