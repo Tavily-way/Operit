@@ -103,13 +103,7 @@ fun WaifuToolRunRow(
                         if (fromUserRequest) {
                             "听你的，" + plain + "^^" + stepTag
                         } else {
-                            waifuZhLine(
-                                waifuLocalize(plain, roleName),
-                                WaifuPhraseStore.toolLabel(
-                                    context,
-                                    runningStep.target.ifBlank { runningStep.name },
-                                ),
-                            ) + stepTag
+                            waifuLocalize(plain, roleName) + stepTag
                         }
                     },
                 transitionSpec = {
@@ -190,7 +184,7 @@ fun WaifuToolRunRow(
                             if (steps.size > 1) "，共${steps.size}步" else ""
                         when {
                             fromUserRequest -> "听你的，$brief^^"
-                            else -> waifuZhLine(plain, label)
+                            else -> brief
                         }
                     },
                 color = if (hasError) MaterialTheme.colorScheme.error else textColor,
