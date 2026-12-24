@@ -1,12 +1,14 @@
 package com.ai.assistance.operit.ui.features.chat.components.part.waifu
 
+import com.ai.assistance.operit.BuildConfig
+
 /**
  * 工具名 → 「正在做什么」的中文短句。
  *
  * 想改口吻直接改这里，不用动渲染代码；左侧 key 用工具名（不带 tool_ 前缀也认）。
  * 例：把 "search" 改成 "正在翻找资料…" 就会立刻生效。
  */
-val WaifuToolPhrases: Map<String, String> =
+private val NeutralWaifuToolPhrases: Map<String, String> =
     mapOf(
         // 通用
         "tool" to "{name}在忙，稍等",
@@ -47,6 +49,44 @@ val WaifuToolPhrases: Map<String, String> =
         "wait" to "等{name}一下",
         "sleep" to "让{name}缓一会儿",
     )
+
+private val SweetWaifuToolPhrases: Map<String, String> =
+    mapOf(
+        "tool" to "等我一下，马上好",
+        "memory" to "这个我得记住",
+        "memorize" to "这个我得记住",
+        "memory_write" to "这个我得记住",
+        "memory_read" to "翻翻你以前的事",
+        "recall" to "翻翻你以前的事",
+        "search" to "我去帮你打听",
+        "web_search" to "我去帮你打听",
+        "web" to "我去帮你打听",
+        "fetch" to "去看看那个网页",
+        "browse" to "去看看那个网页",
+        "screen" to "别动，让我看看你在干嘛",
+        "screenshot" to "截个屏，看看你在干嘛",
+        "ui" to "盯着你的屏幕看",
+        "click" to "替你点一下",
+        "swipe" to "替你划一下",
+        "input" to "替你打字",
+        "shell" to "我在后面鼓捣一下",
+        "terminal" to "我在后面鼓捣一下",
+        "file" to "翻翻你手机里的东西",
+        "read" to "翻开看看",
+        "write" to "给你写进去",
+        "list" to "看看都有什么",
+        "leto_island" to "去岛上转一圈",
+        "leto" to "去岛上转一圈",
+        "message" to "这就帮你发",
+        "send" to "这就帮你发",
+        "think" to "让我想想",
+        "wait" to "等我一会儿",
+        "sleep" to "让我缓一下",
+    )
+
+/** 专属版用宠一点的说法，通用版用中性的；两份表结构一致。 */
+val WaifuToolPhrases: Map<String, String> =
+    if (BuildConfig.GENERIC_EDITION) NeutralWaifuToolPhrases else SweetWaifuToolPhrases
 
 /** 工具名 → 中文名的内置对照表，显示成「短句（记忆库）」里的括号部分。 */
 val WaifuToolNames: Map<String, String> =

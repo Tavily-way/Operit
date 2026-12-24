@@ -408,10 +408,12 @@ android {
         applicationId = "com.ai.assistance.operit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 142
-        versionName = "1.14.81+142"
+        versionCode = 143
+        versionName = "1.14.82+143"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // 通用版（发给别人的包）关掉专属的甜话术
+        buildConfigField("boolean", "GENERIC_EDITION", "false")
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -454,6 +456,7 @@ android {
         // 通用包：同一套代码，换个包名发给别人，和自己这版能共存
         create("generic") {
             initWith(getByName("debug"))
+            buildConfigField("boolean", "GENERIC_EDITION", "true")
             applicationIdSuffix = ".echo.generic"
             versionNameSuffix = "-generic"
             matchingFallbacks += listOf("debug")
