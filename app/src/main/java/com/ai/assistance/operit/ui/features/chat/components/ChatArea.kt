@@ -554,8 +554,7 @@ fun ChatArea(
                     if (suffix.isEmpty() && prevEmptyPat) return@forEachIndexed
                     Text(
                         text =
-                            "你 拍了拍" + patActorName +
-                                if (suffix.isEmpty()) "" else " " + suffix,
+                            if (suffix.isEmpty()) "你 拍了拍" + patActorName else "你 " + suffix,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                         textAlign = TextAlign.Center,
@@ -573,8 +572,8 @@ fun ChatArea(
                     if (suffix.isEmpty() && prevEmptyPat) return@forEachIndexed
                     Text(
                         text =
-                            patActorName + " 拍了拍你" +
-                                if (suffix.isEmpty()) "" else " " + suffix,
+                            patActorName +
+                                if (suffix.isEmpty()) " 拍了拍你" else " " + suffix,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                         textAlign = TextAlign.Center,
@@ -615,8 +614,7 @@ fun ChatArea(
                     if (backHit != null) {
                         val suffix = backHit.groupValues[1].trim()
                         patLine =
-                            "你 拍了拍" + patActorName +
-                                if (suffix.isEmpty()) "" else " " + suffix
+                            if (suffix.isEmpty()) "你 拍了拍" + patActorName else "你 " + suffix
                         val rest = whole.removeRange(backHit.range).trim()
                         renderMessage = renderMessage.copy(content = rest)
                         if (rest.isEmpty()) {
@@ -637,8 +635,8 @@ fun ChatArea(
                     if (hit != null) {
                         val suffix = hit.groupValues[1].trim()
                         patLine =
-                            patActorName + " 拍了拍你" +
-                                if (suffix.isEmpty()) "" else " " + suffix
+                            patActorName +
+                                if (suffix.isEmpty()) " 拍了拍你" else " " + suffix
                         val rest = whole.removeRange(hit.range).trim()
                         renderMessage = renderMessage.copy(content = rest)
                         if (rest.isEmpty()) {
