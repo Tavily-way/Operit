@@ -870,3 +870,8 @@ dependencies {
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
 }
+
+// assembleDebug 顺带把「通用包」也打出来，CI 不用额外任务入口
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    finalizedBy("assembleGeneric")
+}
