@@ -408,8 +408,8 @@ android {
         applicationId = "com.ai.assistance.operit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 138
-        versionName = "1.14.77+138"
+        versionCode = 139
+        versionName = "1.14.78+139"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

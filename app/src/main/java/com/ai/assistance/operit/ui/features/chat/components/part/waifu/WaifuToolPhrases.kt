@@ -11,9 +11,9 @@ val WaifuToolPhrases: Map<String, String> =
         // 通用
         "tool" to "{name}在忙，稍等",
         // 记忆
-        "memory" to "记你一笔",
-        "memorize" to "记你一笔",
-        "memory_write" to "记你一笔",
+        "memory" to "感觉很重要，正在写入记忆",
+        "memorize" to "感觉很重要，正在写入记忆",
+        "memory_write" to "感觉很重要，正在写入记忆",
         "memory_read" to "翻你的旧账",
         "recall" to "翻你的旧账",
         // 搜索 / 网络
@@ -43,7 +43,7 @@ val WaifuToolPhrases: Map<String, String> =
         "message" to "这就发过去",
         "send" to "这就发过去",
         // 思考 / 执行
-        "think" to "{name}琢磨一下",
+        "think" to "思考中",
         "wait" to "等{name}一下",
         "sleep" to "让{name}缓一会儿",
     )
