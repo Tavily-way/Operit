@@ -1003,6 +1003,9 @@ class AIForegroundService : Service() {
         observeChatRuntimeStats()
         startWakeMonitoring()
         startExternalHttpMonitoring()
+        com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.ensureLoaded(
+            applicationContext
+        )
         startAutonomyLoop()
         AppLogger.d(TAG, "AI 前台服务已启动。")
     }

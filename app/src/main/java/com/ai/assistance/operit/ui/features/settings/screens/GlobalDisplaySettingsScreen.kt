@@ -68,6 +68,13 @@ fun GlobalDisplaySettingsScreen(
     val enableBackgroundKeepAlive by displayPreferencesManager.enableBackgroundKeepAlive.collectAsState(initial = false)
     val autonomyPreferences = remember { AutonomyPreferences.getInstance(context) }
     val autonomyEnabled by autonomyPreferences.enabled.collectAsState(initial = false)
+    val nativeThinkingEnabled by
+        com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.enabled.collectAsState(
+            initial = false
+        )
+    LaunchedEffect(Unit) {
+        com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.ensureLoaded(context)
+    }
     val enableExperimentalVirtualDisplay by displayPreferencesManager.enableExperimentalVirtualDisplay.collectAsState(initial = true)
     val hideRuntimeTaskView by displayPreferencesManager.hideRuntimeTaskView.collectAsState(initial = false)
     val globalUserName by displayPreferencesManager.globalUserName.collectAsState(initial = null)
@@ -580,6 +587,19 @@ fun GlobalDisplaySettingsScreen(
                         )
                         AIForegroundService.refreshBackgroundKeepAlive(context)
                     }
+                },
+                backgroundColor = componentBackgroundColor
+            )
+
+            DisplayToggleItem(
+                title = "显示模型真实思考",
+                subtitle = "关掉时，思考摘要那一行只显示插件让它自己写的中文。打开后，服务商的原始推理（多半是英文）也会写进同一行。",
+                checked = nativeThinkingEnabled,
+                onCheckedChange = { enabled ->
+                    com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.setEnabled(
+                        context,
+                        enabled
+                    )
                 },
                 backgroundColor = componentBackgroundColor
             )
