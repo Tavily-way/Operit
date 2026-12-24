@@ -32,6 +32,7 @@ import com.ai.assistance.operit.api.chat.AIForegroundService
 import com.ai.assistance.operit.core.tools.system.AndroidPermissionLevel
 import com.ai.assistance.operit.data.preferences.AndroidPermissionPreferences
 import com.ai.assistance.operit.data.preferences.ApiPreferences
+import com.ai.assistance.operit.data.preferences.AutonomyPreferences
 import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
 import com.ai.assistance.operit.data.preferences.RootCommandExecutionMode
 import com.ai.assistance.operit.data.preferences.ToolCollapseMode
@@ -65,6 +66,8 @@ fun GlobalDisplaySettingsScreen(
     val enableNavigationAnimation by displayPreferencesManager.enableNavigationAnimation.collectAsState(initial = true)
     val startWithNewChat by displayPreferencesManager.startWithNewChat.collectAsState(initial = false)
     val enableBackgroundKeepAlive by displayPreferencesManager.enableBackgroundKeepAlive.collectAsState(initial = false)
+    val autonomyPreferences = remember { AutonomyPreferences.getInstance(context) }
+    val autonomyEnabled by autonomyPreferences.enabled.collectAsState(initial = false)
     val enableExperimentalVirtualDisplay by displayPreferencesManager.enableExperimentalVirtualDisplay.collectAsState(initial = true)
     val hideRuntimeTaskView by displayPreferencesManager.hideRuntimeTaskView.collectAsState(initial = false)
     val globalUserName by displayPreferencesManager.globalUserName.collectAsState(initial = null)
@@ -577,6 +580,17 @@ fun GlobalDisplaySettingsScreen(
                         )
                         AIForegroundService.refreshBackgroundKeepAlive(context)
                     }
+                },
+                backgroundColor = componentBackgroundColor
+            )
+
+            DisplayToggleItem(
+                title = "自主模式",
+                subtitle = "没人找你的时候，每 20 分钟给它一次机会：可以说点什么、拍你一下、自己玩工具，也可以什么都不做。23:00-08:00 不打扰。",
+                checked = autonomyEnabled,
+                onCheckedChange = { enabled ->
+                    autonomyPreferences.setEnabled(enabled)
+                    AIForegroundService.refreshAutonomy(context)
                 },
                 backgroundColor = componentBackgroundColor
             )

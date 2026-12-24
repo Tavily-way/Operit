@@ -41,6 +41,9 @@ import com.ai.assistance.operit.core.application.ActivityLifecycleManager
 import com.ai.assistance.operit.core.application.ForegroundServiceCompat
 import com.ai.assistance.operit.data.preferences.ExternalHttpApiConfig
 import com.ai.assistance.operit.data.preferences.ExternalHttpApiPreferences
+import com.ai.assistance.operit.api.chat.autonomy.AutonomyRunner
+import com.ai.assistance.operit.data.preferences.AutonomyPreferences
+import java.util.Calendar
 import com.ai.assistance.operit.integrations.http.ExternalChatHttpServer
 import com.ai.assistance.operit.integrations.http.ExternalChatHttpState
 import com.ai.assistance.operit.services.FloatingChatService
@@ -466,6 +469,29 @@ class AIForegroundService : Service() {
                 }
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Failed to refresh background keep alive: ${e.message}", e)
+            }
+        }
+
+        /** 自主模式开关变化时调用：开着就把服务拉起来，否则服务空闲时自己会退。 */
+        fun refreshAutonomy(context: Context) {
+            val appContext = context.applicationContext
+            val enabled = AutonomyPreferences.getInstance(appContext).enabled.value
+            if (!enabled && !isRunning.get()) {
+                return
+            }
+            val intent = Intent(appContext, AIForegroundService::class.java).apply {
+                putExtra(EXTRA_STATE, STATE_IDLE)
+            }
+            try {
+                if (isRunning.get()) {
+                    appContext.startService(intent)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    appContext.startForegroundService(intent)
+                } else {
+                    appContext.startService(intent)
+                }
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "Failed to refresh autonomy: ${e.message}", e)
             }
         }
 
@@ -900,10 +926,43 @@ class AIForegroundService : Service() {
         }.getOrDefault(false)
     }
 
+    private var autonomyLoopStarted = false
+    private var lastAutonomyRunAt: Long = System.currentTimeMillis()
+
+    /**
+     * 自主模式：每分钟看一眼该不该给它一次机会。真正的决定权在模型那边，
+     * 这里只负责节奏、免打扰和「它正在忙着回别人就别插话」。
+     */
+    private fun startAutonomyLoop() {
+        if (autonomyLoopStarted) return
+        autonomyLoopStarted = true
+        serviceScope.launch {
+            while (true) {
+                delay(60_000L)
+                runCatching { maybeRunAutonomy() }
+                    .onFailure { AppLogger.e(TAG, "autonomy tick failed: ${it.message}", it) }
+            }
+        }
+    }
+
+    private suspend fun maybeRunAutonomy() {
+        val autonomy = AutonomyPreferences.getInstance(applicationContext)
+        if (!autonomy.enabled.value) return
+        if (isAiBusy) return
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        if (autonomy.isQuietNow(hour)) return
+        val intervalMs = autonomy.intervalMinutes.value * 60_000L
+        val now = System.currentTimeMillis()
+        if (now - lastAutonomyRunAt < intervalMs) return
+        lastAutonomyRunAt = now
+        AutonomyRunner.runOnce(applicationContext)
+    }
+
     private fun stopSelfIfIdle(ignoreAppForeground: Boolean = false) {
         val alwaysListeningEnabled = wakeListeningEnabled || isAlwaysListeningEnabledNow()
         val externalHttpEnabled = externalHttpStateFlow.value.isRunning || isExternalHttpEnabledNow()
-        if (isAiBusy || alwaysListeningEnabled || backgroundKeepAliveEnabled || externalHttpEnabled) {
+        val autonomyEnabled = AutonomyPreferences.getInstance(applicationContext).enabled.value
+        if (isAiBusy || alwaysListeningEnabled || backgroundKeepAliveEnabled || externalHttpEnabled || autonomyEnabled) {
             return
         }
         if (!ignoreAppForeground && ActivityLifecycleManager.getCurrentActivity() != null) {
@@ -944,6 +1003,7 @@ class AIForegroundService : Service() {
         observeChatRuntimeStats()
         startWakeMonitoring()
         startExternalHttpMonitoring()
+        startAutonomyLoop()
         AppLogger.d(TAG, "AI 前台服务已启动。")
     }
 

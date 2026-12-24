@@ -476,6 +476,17 @@ fun ChatArea(
             chatHistory.forEachIndexed { actualIndex, message ->
                 // 摘要以前被整条跳过，手动插入的也一起消失了。
                 // 现在渲染成一行可折叠的卡片：默认不占地方，想看的时候点开就是全文。
+                // 自主回合的提示词不是她说的话，不显示
+                if (message.sender == "user" &&
+                    message.displayMode == ChatMessageDisplayMode.HIDDEN_PLACEHOLDER &&
+                    message.content.contains("<autonomy>", ignoreCase = true)
+                ) {
+                    return@forEachIndexed
+                }
+                // 它自己决定这一次什么都不说
+                if (message.sender == "ai" && message.content.trim().startsWith("[[silent")) {
+                    return@forEachIndexed
+                }
                 if (message.sender == "summary") {
                     var summaryExpanded by remember(message.timestamp) { mutableStateOf(false) }
                     val summaryLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
@@ -615,7 +626,7 @@ fun ChatArea(
                             PetController.stripMarkers(
                                 message.content.replace("<!--SUMMARY-->", "").trimEnd()
                             )
-                        val withoutPat = cleaned.replace(PatMarkup, "").trim()
+                        val withoutPat = cleaned.replace(PatMarkup, "").replace(NextMarkup, "").trim()
                         if (withoutPat != message.content) message.copy(content = withoutPat) else message
                     } else {
                         message
@@ -1943,3 +1954,6 @@ private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boo
 
 /** 拍一拍标记：[[pat:后缀]]，后缀可为空。 */
 private val PatMarkup = Regex("\\[\\[pat:([^\\]]*)\\]\\]")
+
+/** 自主模式里它排的下次时间：[[next:45]]，只是给服务的信号，不给人看。 */
+private val NextMarkup = Regex("\\[\\[next:(\\d{1,3})\\]\\]")
