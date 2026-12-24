@@ -647,6 +647,7 @@ class ConversationService(
                     append(buildPatNoticeText(effectiveChatHistory, useEnglish))
                     append(buildCurrentTimeText(useEnglish))
                     append(buildThinkingLanguageRule(useEnglish))
+                    append(buildSpecialDaysDigest(useEnglish))
                     append(buildFinalGuardRules(useEnglish))
                     append(antiRepeatRulesText)
                 }
@@ -826,6 +827,35 @@ class ConversationService(
             "\n\n<thinking_language>\n你的内部思考、推理、心声，全部用简体中文写，不许用英文。Think in Simplified Chinese, not English. " +
                 "思考摘要里只要出现成句的英文，就算违规，必须重写成中文。\n</thinking_language>"
         }
+
+    /** 把记下的日子摆给他看，她问起日子、或者想主动提，都得有据可查。 */
+    private fun buildSpecialDaysDigest(useEnglish: Boolean): String {
+        val days =
+            try {
+                com.ai.assistance.operit.data.preferences.SpecialDayPreferences
+                    .getInstance(context)
+                    .current
+            } catch (e: Exception) {
+                emptyList()
+            }
+        if (days.isEmpty()) return ""
+        return buildString {
+            append("\n\n<special_days>\n")
+            append(
+                if (useEnglish) "Days you noted down (month-day, label, reminder hour):"
+                else "你记下的日子（月-日、称呼、提醒时间）："
+            )
+            days.forEach {
+                append("\n- " + String.format("%02d-%02d", it.month, it.day) + " " + it.label + " " + it.hour + "点")
+            }
+            append("\n")
+            append(
+                if (useEnglish) "To add or remove one, write [[day:MM-DD|label|hour]] / [[dayoff:label]]; never explain the mark."
+                else "要新记一个就写 [[day:月-日|称呼|几点]]，删掉就写 [[dayoff:称呼]]。这两个标记她看不见，不要解释。"
+            )
+            append("\n</special_days>")
+        }
+    }
 
     private fun buildFinalGuardRules(useEnglish: Boolean): String {
         return if (useEnglish) {

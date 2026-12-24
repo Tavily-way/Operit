@@ -654,7 +654,11 @@ fun ChatArea(
                         }
                     }
                     val strippedNext =
-                        renderMessage.content.replace(NextMarkup, "").replace(SilentMarkup, "").trim()
+                        renderMessage.content
+                            .replace(NextMarkup, "")
+                            .replace(SilentMarkup, "")
+                            .replace(DayMarkup, "")
+                            .trim()
                     if (strippedNext != renderMessage.content) {
                         renderMessage = renderMessage.copy(content = strippedNext)
                     }
@@ -712,6 +716,7 @@ fun ChatArea(
                                 .replace(PatMarkup, "")
                                 .replace(NextMarkup, "")
                                 .replace(SilentMarkup, "")
+                            .replace(DayMarkup, "")
                                 .trim()
                         if (withoutPat != message.content) message.copy(content = withoutPat) else message
                     } else {
@@ -719,6 +724,17 @@ fun ChatArea(
                     }
 
                 // 模型写 <pet:happy/> 这类标记时，让桌宠动一下/说一句（每条消息只处理一次）
+                // 他写 [[day:...]] 记日子时顺手落库（渲染时这个标记会被抹掉）
+                if (message.sender == "ai" && message.content.contains("[[day", ignoreCase = true)) {
+                    LaunchedEffect(message.timestamp, message.content.length) {
+                        com.ai.assistance.operit.data.preferences.SpecialDayMarkup.apply(
+                            com.ai.assistance.operit.data.preferences.SpecialDayPreferences
+                                .getInstance(contextForRead),
+                            message.content
+                        )
+                    }
+                }
+
                 if (message.sender == "ai" && message.content.contains("<pet:", ignoreCase = true)) {
                     LaunchedEffect(message.timestamp, message.content.length) {
                         PetController.consumeMarkers(message.content)
@@ -2071,3 +2087,7 @@ private val NextMarkup =
 /** 它这一轮决定不说话。 */
 private val SilentMarkup =
     Regex("\\[{1,2}\\s*silent\\s*\\]{0,2}", RegexOption.IGNORE_CASE)
+
+/** 他自己记事用的：[[day:01-08|她的生日|09]] / [[dayoff:她的生日]]，不该露在聊天里。 */
+private val DayMarkup =
+    Regex("\\[\\[\\s*day(?:off)?\\s*[:：][^\\]]{0,60}\\]{0,2}", RegexOption.IGNORE_CASE)

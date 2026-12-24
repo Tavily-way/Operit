@@ -68,6 +68,14 @@ fun GlobalDisplaySettingsScreen(
     val enableBackgroundKeepAlive by displayPreferencesManager.enableBackgroundKeepAlive.collectAsState(initial = false)
     val autonomyPreferences = remember { AutonomyPreferences.getInstance(context) }
     val autonomyEnabled by autonomyPreferences.enabled.collectAsState(initial = false)
+    val specialDayPrefs =
+        remember {
+            com.ai.assistance.operit.data.preferences.SpecialDayPreferences.getInstance(context)
+        }
+    val specialDays by specialDayPrefs.days.collectAsState(initial = emptyList())
+    var sdLabel by remember { mutableStateOf("") }
+    var sdDate by remember { mutableStateOf("") }
+    var sdHour by remember { mutableStateOf("") }
     val nativeThinkingEnabled by
         com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.enabled.collectAsState(
             initial = false
@@ -614,6 +622,115 @@ fun GlobalDisplaySettingsScreen(
                 },
                 backgroundColor = componentBackgroundColor
             )
+
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                colors = CardDefaults.cardColors(containerColor = componentBackgroundColor),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "特殊日子",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "生日、纪念日、想提醒你的事。他自己也能记；到那天他会主动开口，一天只提一次。",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                    )
+
+                    specialDays.forEach { day ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                        ) {
+                            Text(
+                                text =
+                                    String.format("%02d-%02d", day.month, day.day) +
+                                        "   " + day.label + "   " + day.hour + " 点",
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "删",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier =
+                                    Modifier
+                                        .clickable { specialDayPrefs.remove(day.id) }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    if (specialDays.isEmpty()) {
+                        Text(
+                            text = "还没记下任何日子",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = sdLabel,
+                            onValueChange = { sdLabel = it },
+                            label = { Text("叫什么", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1.3f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedTextField(
+                            value = sdDate,
+                            onValueChange = { sdDate = it },
+                            label = { Text("月-日", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedTextField(
+                            value = sdHour,
+                            onValueChange = { sdHour = it.filter { ch -> ch.isDigit() }.take(2) },
+                            label = { Text("点", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.width(62.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = {
+                                val raw = sdDate.trim().replace("月", "-").replace("/", "-").replace(".", "-")
+                                val parts = raw.split("-").filter { it.isNotBlank() }
+                                val month = parts.getOrNull(0)?.toIntOrNull()
+                                val day = parts.getOrNull(1)?.toIntOrNull()
+                                if (sdLabel.isNotBlank() && month != null && day != null) {
+                                    specialDayPrefs.add(
+                                        label = sdLabel,
+                                        month = month,
+                                        day = day,
+                                        hour = sdHour.toIntOrNull() ?: 9
+                                    )
+                                    sdLabel = ""
+                                    sdDate = ""
+                                    sdHour = ""
+                                }
+                            }
+                        ) { Text("加上") }
+                    }
+                }
+            }
 
             DisplayToggleItem(
                 title = stringResource(R.string.experimental_virtual_display),
