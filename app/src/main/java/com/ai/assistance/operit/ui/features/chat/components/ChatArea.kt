@@ -1045,7 +1045,8 @@ private fun MessageItem(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(top = 1.dp, start = 40.dp, end = 12.dp),
+                            .padding(top = 0.dp, start = 36.dp, end = 12.dp)
+                            .offset(y = (-2).dp),
                     horizontalArrangement = Arrangement.Start,
                 ) {
                     Text(
@@ -1061,7 +1062,8 @@ private fun MessageItem(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(top = 1.dp, start = 12.dp, end = 14.dp),
+                            .padding(top = 0.dp, start = 12.dp, end = 6.dp)
+                            .offset(y = (-2).dp),
                     horizontalArrangement = Arrangement.End,
                 ) {
                     Text(
