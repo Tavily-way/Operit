@@ -544,6 +544,25 @@ fun ChatArea(
                     }
                     return@forEachIndexed
                 }
+                // 她双击他头像拍的：整条只有 [[patback:后缀]] 时渲染成居中的一行
+                val patBackWholeMatch =
+                    PatBackLenientMarkup.matchEntire(message.content.trim())
+                if (message.sender == "ai" && patBackWholeMatch != null) {
+                    val suffix = patBackWholeMatch.groupValues[1].trim()
+                    Text(
+                        text =
+                            "你 拍了拍" + patActorName +
+                                if (suffix.isEmpty()) "" else " " + suffix,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp, horizontal = 12.dp),
+                    )
+                    return@forEachIndexed
+                }
                 // 拍一拍：整条消息就是一个 [[pat:后缀]] 标记时，渲染成居中的一行，不画气泡
                 val patWholeMatch = PatLenientMarkup.matchEntire(message.content.trim())
                 if (message.sender == "ai" && patWholeMatch != null) {
@@ -588,7 +607,29 @@ fun ChatArea(
                 var patLine: String? = null
                 if (renderMessage.sender == "ai") {
                     val whole = renderMessage.content
-                    val hit = PatLenientMarkup.find(whole)
+                    val backHit = PatBackLenientMarkup.find(whole)
+                    if (backHit != null) {
+                        val suffix = backHit.groupValues[1].trim()
+                        patLine =
+                            "你 拍了拍" + patActorName +
+                                if (suffix.isEmpty()) "" else " " + suffix
+                        val rest = whole.removeRange(backHit.range).trim()
+                        renderMessage = renderMessage.copy(content = rest)
+                        if (rest.isEmpty()) {
+                            Text(
+                                text = patLine!!,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                textAlign = TextAlign.Center,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp, horizontal = 12.dp),
+                            )
+                            return@forEachIndexed
+                        }
+                    }
+                    val hit = PatLenientMarkup.find(renderMessage.content)
                     if (hit != null) {
                         val suffix = hit.groupValues[1].trim()
                         patLine =
@@ -2003,6 +2044,10 @@ private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boo
 
 /** 拍一拍标记：[[pat:后缀]]，后缀可为空。 */
 private val PatMarkup = Regex("\\[\\[pat:([^\\]]*)\\]\\]")
+
+/** 她自己双击头像拍的：[[patback:后缀]]，方向是她拍他。 */
+private val PatBackLenientMarkup =
+    Regex("\\[{1,2}\\s*patback\\s*[:：]\\s*([^\\]\\n]{0,120})\\]{0,2}", RegexOption.IGNORE_CASE)
 
 /** 容错版：模型经常少写或漏写一层括号，整条只有一个拍一拍时也要认出来。 */
 private val PatLenientMarkup =

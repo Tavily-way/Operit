@@ -859,7 +859,8 @@ class ChatViewModel(private val context: Context) : ViewModel() {
                 val msg =
                     ChatMessage(
                         sender = "ai",
-                        content = "[[pat:" + suffix + "]]",
+                        // 她自己双击头像 → 是她去拍他，方向不能反
+                        content = "[[patback:" + suffix + "]]",
                         roleName = ""
                     )
                 com.ai.assistance.operit.data.repository.ChatHistoryManager
