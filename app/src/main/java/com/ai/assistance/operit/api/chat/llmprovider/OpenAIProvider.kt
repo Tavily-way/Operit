@@ -2912,7 +2912,8 @@ open class OpenAIProvider(
         state: StreamingState,
         emitter: StreamEmitter
     ) {
-        val hasReasoning = reasoningContent.isNotNullOrEmpty()
+        // 原生推理多为英文，一律不展示：思考摘要那一行留给插件让 AI 自己写的中文 <thinking>
+        val hasReasoning = false
         val hasRegular = regularContent.isNotNullOrEmpty()
 
         // 处理思考内容

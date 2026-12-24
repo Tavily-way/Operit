@@ -2170,7 +2170,7 @@ open class GeminiProvider(
 
                 if (text.isNotEmpty()) {
                     // 处理思考模式状态切换
-                    if (isThought && includeThoughtsInOutput && !responseState.isInThinkingMode) {
+                    if (isThought && includeThoughtsInOutput && false && !responseState.isInThinkingMode) {
                         // 开始思考模式
                         contentBuilder.append("<think>")
                         responseState.isInThinkingMode = true
@@ -2184,7 +2184,8 @@ open class GeminiProvider(
                     
                     // A disabled-thinking caller must not receive provider thought text, even if
                     // an intermediary ignores includeThoughts=false and sends thought parts anyway.
-                    if (!isThought || includeThoughtsInOutput) {
+                    // 思考部分一律不写进正文：那一行留给插件让 AI 自己写的中文 <thinking>
+                    if (!isThought) {
                         contentBuilder.append(text)
                     }
                     
