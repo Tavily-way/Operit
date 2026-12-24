@@ -544,11 +544,14 @@ fun ChatArea(
                     }
                     return@forEachIndexed
                 }
+                val prevEmptyPat = chatHistory.getOrNull(actualIndex - 1)?.let { isEmptyPatMessage(it) } ?: false
+
                 // 她双击他头像拍的：整条只有 [[patback:后缀]] 时渲染成居中的一行
                 val patBackWholeMatch =
                     PatBackLenientMarkup.matchEntire(message.content.trim())
                 if (message.sender == "ai" && patBackWholeMatch != null) {
                     val suffix = patBackWholeMatch.groupValues[1].trim()
+                    if (suffix.isEmpty() && prevEmptyPat) return@forEachIndexed
                     Text(
                         text =
                             "你 拍了拍" + patActorName +
@@ -559,7 +562,7 @@ fun ChatArea(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp, horizontal = 12.dp),
+                                .padding(vertical = 2.dp, horizontal = 12.dp),
                     )
                     return@forEachIndexed
                 }
@@ -567,6 +570,7 @@ fun ChatArea(
                 val patWholeMatch = PatLenientMarkup.matchEntire(message.content.trim())
                 if (message.sender == "ai" && patWholeMatch != null) {
                     val suffix = patWholeMatch.groupValues[1].trim()
+                    if (suffix.isEmpty() && prevEmptyPat) return@forEachIndexed
                     Text(
                         text =
                             patActorName + " 拍了拍你" +
@@ -577,7 +581,7 @@ fun ChatArea(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp, horizontal = 12.dp),
+                                .padding(vertical = 2.dp, horizontal = 12.dp),
                     )
                     return@forEachIndexed
                 }
@@ -624,7 +628,7 @@ fun ChatArea(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 6.dp, horizontal = 12.dp),
+                                        .padding(vertical = 2.dp, horizontal = 12.dp),
                             )
                             return@forEachIndexed
                         }
@@ -646,7 +650,7 @@ fun ChatArea(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 6.dp, horizontal = 12.dp),
+                                        .padding(vertical = 2.dp, horizontal = 12.dp),
                             )
                             return@forEachIndexed
                         }
@@ -2044,6 +2048,15 @@ private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boo
 
 /** 拍一拍标记：[[pat:后缀]]，后缀可为空。 */
 private val PatMarkup = Regex("\\[\\[pat:([^\\]]*)\\]\\]")
+
+/** 只有标记、没写动作的那种「干拍」，连着来好几次时只留一条。 */
+private fun isEmptyPatMessage(msg: ChatMessage): Boolean {
+    if (msg.sender != "ai") return false
+    val text = msg.content.trim()
+    PatBackLenientMarkup.matchEntire(text)?.let { return it.groupValues[1].trim().isEmpty() }
+    PatLenientMarkup.matchEntire(text)?.let { return it.groupValues[1].trim().isEmpty() }
+    return false
+}
 
 /** 她自己双击头像拍的：[[patback:后缀]]，方向是她拍他。 */
 private val PatBackLenientMarkup =
