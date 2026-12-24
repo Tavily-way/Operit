@@ -103,7 +103,7 @@ fun WaifuToolRunRow(
                             "听老婆的，" + plain + "^^"
                         } else {
                             waifuZhLine(
-                                plain,
+                                waifuLocalize(plain, roleName),
                                 WaifuPhraseStore.toolLabel(
                                     context,
                                     runningStep.target.ifBlank { runningStep.name },
@@ -185,9 +185,9 @@ fun WaifuToolRunRow(
                                 context,
                                 last?.target.orEmpty().ifBlank { last?.name.orEmpty() },
                             )
-                        val brief = plain
+                        val brief = waifuLocalize(plain, roleName)
                         when {
-                            fromUserRequest -> "听老婆的，$brief^^"
+                            fromUserRequest -> "听你的，$brief^^"
                             else -> waifuZhLine(plain, label)
                         }
                     },
@@ -339,7 +339,7 @@ private fun StepBlock(
         if (step.isError) {
             val reason = step.result.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
             Text(
-                text = if (reason.isBlank()) "这一步没成，老公再试试" else reason,
+                text = if (reason.isBlank()) WAIFU_STATUS_FAILED else reason,
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 10.sp,
                 fontStyle = FontStyle.Normal,

@@ -9,7 +9,7 @@ package com.ai.assistance.operit.ui.features.chat.components.part.waifu
 val WaifuToolPhrases: Map<String, String> =
     mapOf(
         // 通用
-        "tool" to "老公处理一下，稍等",
+        "tool" to "{name}处理一下，稍等",
         // 记忆
         "memory" to "往记忆库写一笔",
         "memorize" to "记进记忆库",
@@ -23,7 +23,7 @@ val WaifuToolPhrases: Map<String, String> =
         "fetch" to "打开网页看看",
         "browse" to "翻翻网页",
         // 屏幕 / 设备
-        "screen" to "看一眼宝宝的屏幕",
+        "screen" to "看一眼你的屏幕",
         "screenshot" to "截个屏看看",
         "ui" to "看看界面",
         "click" to "点一下",
@@ -43,9 +43,9 @@ val WaifuToolPhrases: Map<String, String> =
         "message" to "这就发过去",
         "send" to "这就发过去",
         // 思考 / 执行
-        "think" to "老公想一下",
-        "wait" to "等老公一下",
-        "sleep" to "等老公一会儿",
+        "think" to "{name}想一下",
+        "wait" to "等{name}一下",
+        "sleep" to "等{name}一会儿",
     )
 
 /** 工具名 → 中文名的内置对照表，显示成「短句（记忆库）」里的括号部分。 */
@@ -116,13 +116,17 @@ val WaifuParamNames: Map<String, String> =
     )
 
 /** 思考中的状态文案。 */
-const val WAIFU_STATUS_THINKING = "老公在听"
+const val WAIFU_STATUS_THINKING = "{name}在听"
 
 /** 全部工具跑完后的汇总文案前缀。 */
 fun waifuFinishedLabel(steps: Int): String = if (steps <= 0) "搞定" else "搞定，$steps 步"
 
 /** 出错的文案。 */
-const val WAIFU_STATUS_FAILED = "这一步没成，老公再试试"
+const val WAIFU_STATUS_FAILED = "这一步没成，再试试"
+
+/** 短句里的 {name} 换成角色卡上的名字；没设角色卡就叫「我」，不写死某个称呼。 */
+fun waifuLocalize(text: String, roleName: String): String =
+    if (text.contains("{name}")) text.replace("{name}", roleName.trim().ifBlank { "我" }) else text
 
 /** 动词 → 中文动作。 */
 private val WaifuVerbMap: Map<String, String> =

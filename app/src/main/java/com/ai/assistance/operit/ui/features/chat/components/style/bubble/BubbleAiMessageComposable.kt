@@ -651,7 +651,7 @@ fun BubbleAiMessageComposable(
     } else {
     Row(
         modifier = Modifier
-            .padding(horizontal = 0.dp, vertical = if (showBubbleHeader) 4.dp else 2.dp)
+            .padding(horizontal = 0.dp, vertical = if (showBubbleHeader) 2.dp else 1.dp)
             .then(sizeTrackingModifier)
             .alpha(alpha)
             .offset(y = offsetY.dp),

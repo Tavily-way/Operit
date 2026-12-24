@@ -472,7 +472,7 @@ fun ChatArea(
             val lastUserMessageIndex = chatHistory.indexOfLast { it.sender == "user" }
             val patActorName =
                 chatHistory.lastOrNull { it.sender == "ai" && it.roleName.isNotBlank() }?.roleName
-                    ?: "老公"
+                    ?: "他"
             chatHistory.forEachIndexed { actualIndex, message ->
                 // 摘要以前被整条跳过，手动插入的也一起消失了。
                 // 现在渲染成一行可折叠的卡片：默认不占地方，想看的时候点开就是全文。
@@ -605,6 +605,8 @@ fun ChatArea(
                 var renderMessage =
                     if (isToolStep) message.copy(content = mergedToolStepContent(chatHistory, actualIndex))
                     else message
+                // 首尾的空行会让气泡之间凭空拉开一大段，渲染前先切掉
+                renderMessage = renderMessage.copy(content = renderMessage.content.trim('\n'))
 
                 // 拍一拍、下次时间这类标记不许和正文或表情包挤在同一个气泡里
                 var patLine: String? = null
@@ -1164,7 +1166,7 @@ private fun MessageItem(
                             .fillMaxWidth()
                             .padding(top = 0.dp, start = 36.dp, end = 12.dp)
                             .offset(y = (-2).dp),
-                    horizontalArrangement = Arrangement.Start,
+                    horizontalArrangement = Arrangement.End,
                 ) {
                     Text(
                         text = aiReadState,

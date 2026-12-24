@@ -408,8 +408,8 @@ android {
         applicationId = "com.ai.assistance.operit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 136
-        versionName = "1.14.75+136"
+        versionCode = 137
+        versionName = "1.14.76+137"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -450,6 +450,13 @@ android {
                 signingConfigs.findByName("fixedDebug")
                     ?: signingConfigs.getByName("debug")
             resValue("string", "app_name", "Echo")
+        }
+        // 通用包：同一套代码，换个包名发给别人，和自己这版能共存
+        create("generic") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".echo.generic"
+            versionNameSuffix = "-generic"
+            matchingFallbacks += listOf("debug")
         }
         create("clone") {
             initWith(getByName("debug"))
