@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.rememberAsyncImagePainter
 import com.ai.assistance.operit.R
@@ -92,6 +93,8 @@ fun BubbleUserMessageComposable(
     showUserHeader: Boolean = true,
     // 组内最后一个气泡：右下加一个小尖角
     showTail: Boolean = false,
+    // 气泡左侧的已读/未读小字，像微信那样贴在同一行
+    readState: String? = null,
 ) {
     val context = LocalContext.current
     val isHiddenPlaceholder =
@@ -442,7 +445,16 @@ fun BubbleUserMessageComposable(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (!readState.isNullOrEmpty()) {
+                        Text(
+                            text = readState,
+                            fontSize = 9.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
                     if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(
                             imageStyle = effectiveBubbleImageStyle,

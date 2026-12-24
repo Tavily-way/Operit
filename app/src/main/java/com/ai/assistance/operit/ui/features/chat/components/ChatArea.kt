@@ -1033,6 +1033,7 @@ private fun MessageItem(
                         fromUserRequest = fromUserRequest,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
                         onAiAvatarDoubleTap = { onAppendPat?.invoke("") },
+                        userReadState = userReadState,
                         onEditSummary = { summaryMessage ->
                             onSelectMessageToEdit?.invoke(index, summaryMessage, "summary")
                         }
@@ -1051,23 +1052,6 @@ private fun MessageItem(
                 ) {
                     Text(
                         text = aiReadState,
-                        fontSize = 9.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                    )
-                }
-            }
-
-            if (message.sender == "user" && userReadState != null) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 0.dp, start = 12.dp, end = 6.dp)
-                            .offset(y = (-2).dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Text(
-                        text = userReadState,
                         fontSize = 9.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                     )

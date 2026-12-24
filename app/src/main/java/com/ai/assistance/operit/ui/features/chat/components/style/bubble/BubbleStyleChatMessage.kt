@@ -44,6 +44,8 @@ fun BubbleStyleChatMessage(
     enableDialogs: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
     onRoleAvatarLongPress: ((String) -> Unit)? = null,
     onAiAvatarDoubleTap: (() -> Unit)? = null,
+    // 她的最后一条消息：气泡左边显示已读/未读
+    userReadState: String? = null,
     onEditSummary: ((ChatMessage) -> Unit)? = null,
     // 同一次回复被拆成多条分段时，只有首条显示头像与角色名
     showAiHeader: Boolean = true,
@@ -68,6 +70,7 @@ fun BubbleStyleChatMessage(
                 enableDialogs = enableDialogs,
                 showUserHeader = showUserHeader,
                 showTail = showTail,
+                readState = userReadState,
             )
         }
         "ai" -> {
