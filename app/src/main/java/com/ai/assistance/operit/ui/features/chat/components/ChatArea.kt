@@ -580,9 +580,42 @@ fun ChatArea(
                 if (isToolStep && prevMessage != null && isToolStepMessage(prevMessage.content)) {
                     return@forEachIndexed
                 }
-                val renderMessage =
+                var renderMessage =
                     if (isToolStep) message.copy(content = mergedToolStepContent(chatHistory, actualIndex))
                     else message
+
+                // 拍一拍、下次时间这类标记不许和正文或表情包挤在同一个气泡里
+                var patLine: String? = null
+                if (renderMessage.sender == "ai") {
+                    val whole = renderMessage.content
+                    val hit = PatLenientMarkup.find(whole)
+                    if (hit != null) {
+                        val suffix = hit.groupValues[1].trim()
+                        patLine =
+                            patActorName + " 拍了拍你" +
+                                if (suffix.isEmpty()) "" else " " + suffix
+                        val rest = whole.removeRange(hit.range).trim()
+                        renderMessage = renderMessage.copy(content = rest)
+                        if (rest.isEmpty()) {
+                            Text(
+                                text = patLine!!,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                textAlign = TextAlign.Center,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp, horizontal = 12.dp),
+                            )
+                            return@forEachIndexed
+                        }
+                    }
+                    val strippedNext =
+                        renderMessage.content.replace(NextMarkup, "").replace(SilentMarkup, "").trim()
+                    if (strippedNext != renderMessage.content) {
+                        renderMessage = renderMessage.copy(content = strippedNext)
+                    }
+                }
 
                 val isGroupEnd =
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
@@ -679,6 +712,7 @@ fun ChatArea(
                                     null
                                 },
                             userReadState = userReadState,
+                            aiPatLine = patLine,
                             index = actualIndex,
                             currentChatId = currentChatId,
                             message = renderMessage,
@@ -860,6 +894,7 @@ fun ChatArea(
 private fun MessageItem(
     userReadState: String? = null,
     aiReadState: String? = null,
+    aiPatLine: String? = null,
     index: Int,
     currentChatId: String,
     message: ChatMessage,
@@ -985,6 +1020,18 @@ private fun MessageItem(
             ),
     ) {
         Column {
+            if (aiPatLine != null && aiPatLine.isNotBlank()) {
+                Text(
+                    text = aiPatLine,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 2.dp, start = 12.dp, end = 12.dp),
+                )
+            }
             when (chatStyle) {
                 ChatStyle.CURSOR -> {
                     CursorStyleChatMessage(
