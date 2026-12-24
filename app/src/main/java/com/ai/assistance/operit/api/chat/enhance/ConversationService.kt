@@ -644,6 +644,7 @@ class ConversationService(
                     if (activeCard != null) {
                         append(buildRoleCardRulesText(useEnglish))
                     }
+                    append(buildPatNoticeText(effectiveChatHistory, useEnglish))
                     append(buildCurrentTimeText(useEnglish))
                     append(buildFinalGuardRules(useEnglish))
                     append(antiRepeatRulesText)
@@ -786,6 +787,29 @@ class ConversationService(
             "\n\n<current_time>$stamp</current_time>\nThis is the real local time when this message was sent, refreshed every turn. For anything about morning or night, staying up, meals or the hour, use it and never guess."
         } else {
             "\n\n<current_time>$stamp</current_time>\n这是本条消息发出时的真实时间，每轮都会刷新。凡是涉及早中晚、熬夜、吃饭、几点了这类话题，一律以它为准，不要猜。"
+        }
+    }
+
+    /**
+     * 她双击头像拍了他之后，如果不告诉她这条，他下次开口就完全不知道刚才被拍过。
+     * 只在「最后一次她说话」之后有过拍一拍时才提；他已经回过一轮就不再重复提。
+     */
+    private fun buildPatNoticeText(history: List<PromptTurn>, useEnglish: Boolean): String {
+        if (history.isEmpty()) return ""
+        val lastUserIndex = history.indexOfLast { it.kind == PromptTurnKind.USER }
+        val lastPatIndex =
+            history.indexOfLast {
+                it.kind == PromptTurnKind.ASSISTANT && PatBackSignal.containsMatchIn(it.content)
+            }
+        if (lastPatIndex < 0 || lastPatIndex < lastUserIndex) return ""
+        return if (useEnglish) {
+            "\n\n<pat_notice>\nRight before this turn she double-tapped your avatar and patted you. "
+                .plus("The history entry whose whole content is a [[patback:...]] marker is HER pat, not something you said. ")
+                .plus("You may naturally acknowledge it in one short line (ask why her hand is cold, pat her back, etc). ")
+                .plus("Never explain or repeat the marker itself.\n</pat_notice>")
+        } else {
+            "\n\n<pat_notice>\n这次回话之前，她双击你的头像拍了拍你。历史里那条内容只有 [[patback:...]] 标记的记录是她拍的，不是你说的。"
+                .plus("可以自然地用一句话回应（问她手怎么凉的、回拍她一下都行），别解释这个标记，也别当作没发生。\n</pat_notice>")
         }
     }
 
@@ -1451,3 +1475,6 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         }
     }
 }
+
+/** 她自己拍他的标记，只在判断「有没有被拍」时用。 */
+private val PatBackSignal = Regex("\\[{1,2}\\s*patback\\s*[:：]", RegexOption.IGNORE_CASE)
