@@ -484,8 +484,13 @@ fun ChatArea(
                     return@forEachIndexed
                 }
                 // 它自己决定这一次什么都不说
-                if (message.sender == "ai" && message.content.trim().startsWith("[[silent")) {
-                    return@forEachIndexed
+                if (message.sender == "ai") {
+                    val whole = message.content.trim()
+                    if (SilentMarkup.matchEntire(whole) != null ||
+                        NextMarkup.matchEntire(whole) != null
+                    ) {
+                        return@forEachIndexed
+                    }
                 }
                 if (message.sender == "summary") {
                     var summaryExpanded by remember(message.timestamp) { mutableStateOf(false) }
@@ -540,7 +545,7 @@ fun ChatArea(
                     return@forEachIndexed
                 }
                 // 拍一拍：整条消息就是一个 [[pat:后缀]] 标记时，渲染成居中的一行，不画气泡
-                val patWholeMatch = PatMarkup.matchEntire(message.content.trim())
+                val patWholeMatch = PatLenientMarkup.matchEntire(message.content.trim())
                 if (message.sender == "ai" && patWholeMatch != null) {
                     val suffix = patWholeMatch.groupValues[1].trim()
                     Text(
@@ -626,7 +631,12 @@ fun ChatArea(
                             PetController.stripMarkers(
                                 message.content.replace("<!--SUMMARY-->", "").trimEnd()
                             )
-                        val withoutPat = cleaned.replace(PatMarkup, "").replace(NextMarkup, "").trim()
+                        val withoutPat =
+                            cleaned
+                                .replace(PatMarkup, "")
+                                .replace(NextMarkup, "")
+                                .replace(SilentMarkup, "")
+                                .trim()
                         if (withoutPat != message.content) message.copy(content = withoutPat) else message
                     } else {
                         message
@@ -1947,5 +1957,14 @@ private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boo
 /** 拍一拍标记：[[pat:后缀]]，后缀可为空。 */
 private val PatMarkup = Regex("\\[\\[pat:([^\\]]*)\\]\\]")
 
+/** 容错版：模型经常少写或漏写一层括号，整条只有一个拍一拍时也要认出来。 */
+private val PatLenientMarkup =
+    Regex("\\[{1,2}\\s*pat\\s*[:：]\\s*([^\\]\\n]{0,120})\\]{0,2}", RegexOption.IGNORE_CASE)
+
 /** 自主模式里它排的下次时间：[[next:45]]，只是给服务的信号，不给人看。 */
-private val NextMarkup = Regex("\\[\\[next:(\\d{1,3})\\]\\]")
+private val NextMarkup =
+    Regex("\\[{1,2}\\s*next\\s*[:：]\\s*(\\d{1,4})\\]{0,2}", RegexOption.IGNORE_CASE)
+
+/** 它这一轮决定不说话。 */
+private val SilentMarkup =
+    Regex("\\[{1,2}\\s*silent\\s*\\]{0,2}", RegexOption.IGNORE_CASE)
