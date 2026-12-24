@@ -1041,29 +1041,35 @@ private fun MessageItem(
             }
 
             if (message.sender == "ai" && aiReadState != null) {
-                Text(
-                    text = aiReadState,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
-                    textAlign = TextAlign.Start,
+                Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(top = 2.dp, start = 44.dp),
-                )
+                            .padding(top = 1.dp, start = 40.dp, end = 12.dp),
+                    horizontalArrangement = Arrangement.Start,
+                ) {
+                    Text(
+                        text = aiReadState,
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    )
+                }
             }
 
             if (message.sender == "user" && userReadState != null) {
-                Text(
-                    text = userReadState,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
-                    textAlign = TextAlign.End,
+                Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(top = 2.dp, end = 8.dp),
-                )
+                            .padding(top = 1.dp, start = 12.dp, end = 14.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Text(
+                        text = userReadState,
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                    )
+                }
             }
 
             if (message.sender == "ai" &&
