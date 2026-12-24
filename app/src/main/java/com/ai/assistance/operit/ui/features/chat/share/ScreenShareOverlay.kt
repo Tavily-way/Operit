@@ -292,17 +292,6 @@ fun ScreenShareOverlay(modifier: Modifier = Modifier, peerName: String = "他") 
                     onClick = { muted = !muted },
                 )
                 MiniKey(
-                    icon = Icons.Default.Keyboard,
-                    label = "打字",
-                    onClick = {
-                        com.ai.assistance.operit.core.call.CallStateManager.begin(
-                            com.ai.assistance.operit.core.call.CallStateManager.Kind.TEXT,
-                            peerName
-                        )
-                        com.ai.assistance.operit.core.call.CallUiState.open()
-                    },
-                )
-                MiniKey(
                     icon = Icons.Default.MoreHoriz,
                     label = "更多",
                     active = expanded,
