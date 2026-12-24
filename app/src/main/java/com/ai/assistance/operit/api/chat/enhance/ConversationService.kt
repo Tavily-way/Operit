@@ -646,6 +646,7 @@ class ConversationService(
                     }
                     append(buildPatNoticeText(effectiveChatHistory, useEnglish))
                     append(buildCurrentTimeText(useEnglish))
+                    append(buildThinkingLanguageRule(useEnglish))
                     append(buildFinalGuardRules(useEnglish))
                     append(antiRepeatRulesText)
                 }
@@ -812,6 +813,19 @@ class ConversationService(
                 .plus("可以自然地用一句话回应（问她手怎么凉的、回拍她一下都行），别解释这个标记，也别当作没发生。\n</pat_notice>")
         }
     }
+
+    /**
+     * 思考摘要用的是模型自带的推理通道，语言由它自己定，提示词只能往中文扳。
+     * 中文说一遍、英文再说一遍，模型对英文指令的遵从度明显更高。
+     */
+    private fun buildThinkingLanguageRule(useEnglish: Boolean): String =
+        if (useEnglish) {
+            "\n\n<thinking_language>\nAlways reason and think in Simplified Chinese, never in English. " +
+                "Every thought you produce must be written in Chinese characters, even when the code or the topic is English.\n</thinking_language>"
+        } else {
+            "\n\n<thinking_language>\n你的内部思考、推理、心声，全部用简体中文写，不许用英文。Think in Simplified Chinese, not English. " +
+                "思考摘要里只要出现成句的英文，就算违规，必须重写成中文。\n</thinking_language>"
+        }
 
     private fun buildFinalGuardRules(useEnglish: Boolean): String {
         return if (useEnglish) {
