@@ -294,8 +294,11 @@ private fun StepBlock(
                     buildString {
                         append(action)
                         if (primary.isNotBlank()) append("：").append(primary)
+                        // 人话里已经提过这个东西就不再括一遍，避免「看了看你的屏幕（屏幕）」
                         val zhName = WaifuPhraseStore.toolLabel(context, effectiveName)
-                        if (waifuIsZh(zhName)) append("（").append(zhName).append("）")
+                        if (waifuIsZh(zhName) && !action.contains(zhName)) {
+                            append("（").append(zhName).append("）")
+                        }
                     },
                 color = if (step.isError) MaterialTheme.colorScheme.error else subtleColor,
                 fontSize = 11.sp,
@@ -311,7 +314,11 @@ private fun StepBlock(
                 run {
                     val zhName = WaifuPhraseStore.toolLabel(context, effectiveName)
                     val meaning = waifuToolMeaning(effectiveName)
-                    if (waifuIsZh(zhName)) "工具：$zhName，$meaning" else meaning
+                    when {
+                        !waifuIsZh(zhName) -> meaning
+                        meaning.contains(zhName) -> meaning
+                        else -> "工具：$zhName，$meaning"
+                    }
                 },
             color = subtleColor.copy(alpha = 0.4f),
             fontSize = 10.sp,
