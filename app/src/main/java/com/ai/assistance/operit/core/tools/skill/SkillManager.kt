@@ -28,8 +28,7 @@ class SkillManager private constructor(private val context: Context) {
     private val skillLoadErrors = mutableMapOf<String, String>()
 
     private fun getSkillsRootDir(): File {
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val operitDir = File(downloadsDir, "Operit")
+        val operitDir = com.ai.assistance.operit.util.OperitPaths.operitRootDir()
         val skillsDir = File(operitDir, "skills")
         if (!skillsDir.exists()) {
             skillsDir.mkdirs()
