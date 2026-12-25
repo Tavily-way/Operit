@@ -92,14 +92,17 @@ import com.ai.assistance.operit.ui.main.components.LocalIsCurrentScreen
  */
 @Composable
 fun MemoryScreen() {
-    var showLocal by remember { mutableStateOf(false) }
+    // 通用版没有自己的 Serein 网关，默认直接进本地库，别让对方看到一个连不上的空页面。
+    var showLocal by remember {
+        mutableStateOf(com.ai.assistance.operit.BuildConfig.GENERIC_EDITION)
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         if (showLocal) {
             LocalMemoryScreen()
         } else {
             SereinMemoryScreen(onOpenLocal = { showLocal = true })
         }
-        if (showLocal) {
+        if (showLocal && !com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) {
             androidx.compose.material3.TextButton(
                 onClick = { showLocal = false },
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 40.dp, end = 6.dp)
