@@ -362,6 +362,20 @@ class AIToolHandler private constructor(private val context: Context) {
     /** Executes a tool directly */
     fun executeTool(tool: AITool): ToolResult {
         notifyToolCallRequested(tool)
+        // 通用版：清单里已经过滤过一遍，这里再挡一次，
+        // 防止插件 hook 或旧状态把不该跑的工具塞进来。
+        if (!GenericEditionToolGate.isAllowed(tool.name)) {
+            val blocked =
+                ToolResult(
+                    toolName = tool.name,
+                    success = false,
+                    result = StringResultData(""),
+                    error = GenericEditionToolGate.blockedMessage(tool.name)
+                )
+            notifyToolExecutionResult(tool, blocked)
+            notifyToolExecutionFinished(tool)
+            return blocked
+        }
         when (val interception = checkToolInterception(tool)) {
             AIToolHookDecision.Allow -> Unit
             is AIToolHookDecision.Block -> {
@@ -417,6 +431,17 @@ class AIToolHandler private constructor(private val context: Context) {
 
     /** Executes a tool and preserves intermediate streaming results when supported by the executor. */
     fun executeToolAndStream(tool: AITool): Flow<ToolResult> = flow {
+        if (!GenericEditionToolGate.isAllowed(tool.name)) {
+            emit(
+                ToolResult(
+                    toolName = tool.name,
+                    success = false,
+                    result = StringResultData(""),
+                    error = GenericEditionToolGate.blockedMessage(tool.name)
+                )
+            )
+            return@flow
+        }
         notifyToolCallRequested(tool)
         when (val interception = checkToolInterception(tool)) {
             AIToolHookDecision.Allow -> Unit

@@ -27,6 +27,7 @@ import com.ai.assistance.operit.core.chat.hooks.toPromptTurns
 import com.ai.assistance.operit.core.chat.hooks.toRoleContentPairs
 import com.ai.assistance.operit.core.application.ActivityLifecycleManager
 import com.ai.assistance.operit.core.tools.AIToolHandler
+import com.ai.assistance.operit.core.tools.GenericEditionToolGate
 import com.ai.assistance.operit.core.tools.StringResultData
 import com.ai.assistance.operit.core.tools.climode.CliToolModeSupport
 import com.ai.assistance.operit.core.tools.climode.ToolExposureMode
@@ -103,24 +104,6 @@ class EnhancedAIService private constructor(private val context: Context) {
     companion object {
         private const val TAG = "EnhancedAIService"
 
-        /** 通用版只放这些：看屏幕、点一点、翻记忆。省 token，也不依赖别人的插件。 */
-        private val GENERIC_EDITION_TOOLS: Set<String> =
-            setOf(
-                "capture_screenshot",
-                "tap",
-                "swipe",
-                "long_press",
-                "press_key",
-                "set_input_text",
-                "open_file",
-                "start_app",
-                "device_info",
-                "get_notifications",
-                "query_memory",
-                "get_memory_by_title",
-                "create_memory",
-                "update_memory",
-            )
 
         @Volatile private var INSTANCE: EnhancedAIService? = null
 
@@ -3123,13 +3106,18 @@ class EnhancedAIService private constructor(private val context: Context) {
                 )
             }
 
-            val hookedTools = applyToolPromptComposeHooksToAvailableTools(
-                availableTools = selectedTools,
-                chatId = chatId,
-                functionType = functionType,
-                promptFunctionType = promptFunctionType,
-                useEnglish = isEnglish
-            )
+            // 通用版不走 hook：MCP / 沙盒包 / 技能想往里塞工具也塞不进来。
+            val hookedTools = if (com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) {
+                selectedTools
+            } else {
+                applyToolPromptComposeHooksToAvailableTools(
+                    availableTools = selectedTools,
+                    chatId = chatId,
+                    functionType = functionType,
+                    promptFunctionType = promptFunctionType,
+                    useEnglish = isEnglish
+                )
+            }
 
             if (hookedTools.isEmpty()) {
                 AppLogger.d(TAG, "根据当前工具开关，未选择任何Tool Call工具")
@@ -3139,7 +3127,7 @@ class EnhancedAIService private constructor(private val context: Context) {
             // 通用版：工具固定成最小集（看屏幕 + 翻记忆），别人的插件一律不进来。
             // 一来不知道对方装了什么插件，二来工具清单每轮都要重发，越少越省钱。
             if (com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) {
-                val genericTools = hookedTools.filter { it.name in GENERIC_EDITION_TOOLS }
+                val genericTools = hookedTools.filter { GenericEditionToolGate.isAllowed(it.name) }
                 AppLogger.d(TAG, "通用版工具已固定为最小集: ${genericTools.map { it.name }}")
                 return genericTools.ifEmpty { null }
             }
