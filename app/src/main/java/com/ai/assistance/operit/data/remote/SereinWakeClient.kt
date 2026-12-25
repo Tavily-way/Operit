@@ -19,10 +19,10 @@ object SereinWakeClient {
     // 通用版是发给别人的包，绝不能连我自己的记忆网关，否则对方一开记忆库就是我和小克的全部记忆。
     private val BASE =
         if (com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) ""
-        else "http://43.142.193.184:9000/q7Tx9Kw2Rn4Bp8Zf6Mv3Hy5Cd1Ls0Jug/wake"
+        else "http://43.142.193.184:9000/Vb7nQ2xL9mK4tR8sW1yZ6pDc3fH0gJ5a/wake"
     private val KEY =
         if (com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) ""
-        else "q7Tx9Kw2Rn4Bp8Zf6Mv3Hy5Cd1Ls0Jug"
+        else "Vb7nQ2xL9mK4tR8sW1yZ6pDc3fH0gJ5a"
 
     /** 卡片（记忆条目）摘要 */
     data class Card(
