@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.rememberAsyncImagePainter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.data.model.ChatMessage
 import com.ai.assistance.operit.data.model.ChatMessageDisplayMode
@@ -147,6 +149,29 @@ fun BubbleUserMessageComposable(
     val trailingAttachments = parseResult.trailingAttachments
     val replyInfo = parseResult.replyInfo
     val imageLinks = parseResult.imageLinks
+    // 图片在后台线程从池子里取出来解码，别压组合线程
+    val imageLinkIds = remember(imageLinks) { imageLinks.map { it.id } }
+    var imageLinkBitmaps by remember(imageLinkIds) { mutableStateOf<Map<String, Bitmap>>(emptyMap()) }
+    LaunchedEffect(imageLinkIds) {
+        imageLinkBitmaps =
+            if (imageLinkIds.isEmpty()) {
+                emptyMap()
+            } else {
+                withContext(Dispatchers.IO) {
+                    imageLinkIds
+                        .mapNotNull { id ->
+                            val data = ImagePoolManager.getImage(id) ?: return@mapNotNull null
+                            val bitmap =
+                                runCatching {
+                                    ImageBitmapLimiter.decodeDownsampledBitmap(
+                                        Base64.decode(data.base64, Base64.DEFAULT)
+                                    )
+                                }.getOrNull()
+                            if (bitmap != null) id to bitmap else null
+                        }.toMap()
+                }
+            }
+    }
     val proxySenderName = if (isHiddenPlaceholder) null else parseResult.proxySenderName
 
     val isProxySender = !proxySenderName.isNullOrBlank()
@@ -275,13 +300,25 @@ fun BubbleUserMessageComposable(
 
         // Display image links from pool（多图像微信合并发送：叠成一张卡，左右滑）
         // 图片附件和 pool 里的图合并成一条，都按图片显示，不再出「文件名」小条
-        val attachmentBitmaps =
+        // 图片附件在后台线程解码：Base64 + 位图解码放在组合线程里，一发图就卡
+        val attachmentKey =
             remember(trailingAttachments) {
-                trailingAttachments
-                    .filter { it.type.startsWith("image/", ignoreCase = true) }
-                    .map { decodeAttachmentBitmap(it.content) }
+                trailingAttachments.joinToString("|") { it.id }
             }
-        val bitmaps = imageLinks.map { it.bitmap } + attachmentBitmaps
+        var attachmentBitmaps by remember(attachmentKey) { mutableStateOf<List<Bitmap?>>(emptyList()) }
+        LaunchedEffect(attachmentKey) {
+            val images = trailingAttachments.filter { it.type.startsWith("image/", ignoreCase = true) }
+            attachmentBitmaps =
+                if (images.isEmpty()) {
+                    emptyList()
+                } else {
+                    withContext(Dispatchers.IO) { images.map { decodeAttachmentBitmap(it.content) } }
+                }
+        }
+        val bitmaps =
+            remember(imageLinkBitmaps, attachmentBitmaps) {
+                imageLinkIds.map { imageLinkBitmaps[it] } + attachmentBitmaps
+            }
         if (bitmaps.isNotEmpty()) {
             if (bitmaps.size == 1) {
                 // 单图：不套白卡，直接按原图比例显示
@@ -866,19 +903,10 @@ private fun parseMessageContent(context: android.content.Context, content: Strin
     }
 
     // Extract image link tags and load from pool
+    // 只收集 id，位图解码交给 UI 在后台做：在主线程 Base64 + 解码，一滚动就卡
     val imageLinks = mutableListOf<ImageLinkData>()
     MediaLinkParser.extractImageLinkIds(cleanedContent).forEach { id ->
-        val imageData = ImagePoolManager.getImage(id)
-        val bitmap = imageData?.let {
-            try {
-                val bytes = Base64.decode(it.base64, Base64.DEFAULT)
-                ImageBitmapLimiter.decodeDownsampledBitmap(bytes)
-            } catch (e: Exception) {
-                AppLogger.e("BubbleUserMessage", "Failed to decode image: $id", e)
-                null
-            }
-        }
-        imageLinks.add(ImageLinkData(id, bitmap))
+        imageLinks.add(ImageLinkData(id, null))
     }
     cleanedContent = MediaLinkParser.removeImageLinks(cleanedContent).trim()
 
@@ -1187,7 +1215,14 @@ private fun decodeAttachmentBitmap(content: String): Bitmap? {
     if (raw.isEmpty()) return null
     return try {
         if (raw.startsWith("/") || raw.startsWith("file://")) {
-            android.graphics.BitmapFactory.decodeFile(raw.removePrefix("file://"))
+            val path = raw.removePrefix("file://")
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(path, bounds)
+            val opts =
+                android.graphics.BitmapFactory.Options().apply {
+                    inSampleSize = attachmentSampleSize(bounds.outWidth, bounds.outHeight)
+                }
+            android.graphics.BitmapFactory.decodeFile(path, opts)
         } else {
             val payload = raw.substringAfter("base64,", raw)
             ImageBitmapLimiter.decodeDownsampledBitmap(Base64.decode(payload, Base64.DEFAULT))
@@ -1195,4 +1230,15 @@ private fun decodeAttachmentBitmap(content: String): Bitmap? {
     } catch (e: Exception) {
         null
     }
+}
+
+/** 手边没有下采样工具类时，按目标 720px 自己算个 inSampleSize。 */
+private fun attachmentSampleSize(width: Int, height: Int): Int {
+    if (width <= 0 || height <= 0) return 1
+    var sample = 1
+    val longEdge = maxOf(width, height)
+    while (longEdge / (sample * 2) >= 720) {
+        sample *= 2
+    }
+    return sample
 }

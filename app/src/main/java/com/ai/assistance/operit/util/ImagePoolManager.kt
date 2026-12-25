@@ -50,7 +50,7 @@ object ImagePoolManager {
         )
 
     // 聊天里的图片必须一直能看，不再按数量淘汰、也不再删盘
-    var maxPoolSize = Int.MAX_VALUE
+    var maxPoolSize = 80
         set(value) {
             if (value > 0) {
                 field = value
@@ -85,7 +85,7 @@ object ImagePoolManager {
         object : LinkedHashMap<String, ImageData>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: Map.Entry<String, ImageData>?): Boolean {
                 // 只淘汰内存里的解码结果，磁盘上的原图永久保留，消息里的图不会「已过期」
-                return false
+                return size > maxPoolSize
             }
         }
 
@@ -105,10 +105,10 @@ object ImagePoolManager {
         cacheDir = targetDir
 
         if (shouldResetCache) {
+            // 只清内存缓存。磁盘上的原图永久保留，冷启动后旧消息里的图照样能看，
+            // 启动时也不用再扫盘删几万个文件，进 App 不会卡。
             imagePool.clear()
-            clearDiskCache()
             hasResetCacheOnInitialize = true
-            AppLogger.d(TAG, "启动时已清空旧图片池缓存")
         }
 
         if (preloadNow) {
@@ -197,14 +197,12 @@ object ImagePoolManager {
                 imagePool[id] = normalized
                 saveToDisk(id, normalized)
             }
-            AppLogger.d(TAG, "从内存缓存获取图片: $id")
             return normalized
         }
 
         val imageData = loadFromDisk(id)
         if (imageData != null) {
             val normalized = normalizeImageDataMimeTypeIfNeeded(id, imageData)
-            AppLogger.d(TAG, "从磁盘缓存加载图片到内存: $id")
             imagePool[id] = normalized
             if (normalized !== imageData) {
                 saveToDisk(id, normalized)
@@ -432,6 +430,12 @@ object ImagePoolManager {
 
     private fun normalizeImageDataMimeTypeIfNeeded(id: String, imageData: ImageData): ImageData {
         if (!imageData.mimeType.startsWith("image/", ignoreCase = true)) {
+            return imageData
+        }
+        // 原来这里会把整张图 Base64 解开再嗅探魔数：一张 2MB 的图就是 2MB 大数组，
+        // 而这段代码跑在组合/滚动路径上，图一多直接卡死。存储时已经按真实编码写过
+        // mime，这里不再做全量校验。
+        if (imageData.base64.length > 4096) {
             return imageData
         }
         val bytes = try {
