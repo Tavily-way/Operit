@@ -49,7 +49,8 @@ object ImagePoolManager {
             maxLongEdge = DEFAULT_MAX_LONG_EDGE
         )
 
-    var maxPoolSize = 20
+    // 聊天里的图片必须一直能看，不再按数量淘汰、也不再删盘
+    var maxPoolSize = Int.MAX_VALUE
         set(value) {
             if (value > 0) {
                 field = value
@@ -83,12 +84,8 @@ object ImagePoolManager {
     private val imagePool =
         object : LinkedHashMap<String, ImageData>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: Map.Entry<String, ImageData>?): Boolean {
-                val shouldRemove = size > maxPoolSize
-                if (shouldRemove && eldest != null) {
-                    AppLogger.d(TAG, "池子已满，移除最旧的图片: ${eldest.key}")
-                    deleteFromDisk(eldest.key)
-                }
-                return shouldRemove
+                // 只淘汰内存里的解码结果，磁盘上的原图永久保留，消息里的图不会「已过期」
+                return false
             }
         }
 

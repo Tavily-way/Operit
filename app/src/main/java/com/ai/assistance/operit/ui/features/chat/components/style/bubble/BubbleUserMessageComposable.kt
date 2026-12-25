@@ -274,11 +274,29 @@ fun BubbleUserMessageComposable(
         }
 
         // Display image links from pool（多图像微信合并发送：叠成一张卡，左右滑）
-        if (imageLinks.isNotEmpty()) {
-            val bitmaps = imageLinks.map { it.bitmap }
+        // 图片附件和 pool 里的图合并成一条，都按图片显示，不再出「文件名」小条
+        val attachmentBitmaps =
+            remember(trailingAttachments) {
+                trailingAttachments
+                    .filter { it.type.startsWith("image/", ignoreCase = true) }
+                    .map { decodeAttachmentBitmap(it.content) }
+            }
+        val bitmaps = imageLinks.map { it.bitmap } + attachmentBitmaps
+        if (bitmaps.isNotEmpty()) {
             if (bitmaps.size == 1) {
                 // 单图：不套白卡，直接按原图比例显示
-                bitmaps.first()?.let { bitmap ->
+                val only = bitmaps.first()
+                if (only == null) {
+                    // 图确实没了才留个空位，一个字都不写
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(width = 160.dp, height = 200.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.Black.copy(alpha = 0.06f)),
+                    )
+                } else {
+                    val bitmap = only
                     Image(
                         bitmap = bitmap.asImageBitmap(),
                         contentDescription = context.getString(R.string.user_uploaded_image),
@@ -330,28 +348,13 @@ fun BubbleUserMessageComposable(
                                 )
                             } else {
                                 Box(
-                                    modifier = Modifier.fillMaxSize().padding(8.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = context.getString(R.string.image_expired),
-                                        color = textColor,
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.06f)),
+                                )
                             }
                         }
-                        Text(
-                            text = "${pagerState.currentPage + 1}/${bitmaps.size}",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(8.dp)
-                                    .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp),
-                        )
                     }
                 }
             }
@@ -367,7 +370,9 @@ fun BubbleUserMessageComposable(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                trailingAttachments.forEach { attachment ->
+                trailingAttachments
+                    .filterNot { it.type.startsWith("image/", ignoreCase = true) }
+                    .forEach { attachment ->
                     AttachmentTag(
                         attachment = attachment,
                         textColor = textColor,
@@ -392,7 +397,10 @@ fun BubbleUserMessageComposable(
         }
 
         // 只发了图片没说字：不留气泡，只留图
-        val imageOnly = textContent.isBlank() && imageLinks.isNotEmpty() && trailingAttachments.isEmpty()
+        val imageOnly =
+            textContent.isBlank() &&
+                bitmaps.isNotEmpty() &&
+                trailingAttachments.none { !it.type.startsWith("image/", ignoreCase = true) }
 
         // Message bubble
         if (bubbleWideLayoutEnabled && USE_WIDE_USER_LAYOUT) {
@@ -1170,5 +1178,21 @@ private fun AttachmentTag(
                 modifier = Modifier.widthIn(max = 120.dp)
             )
         }
+    }
+}
+
+/** 图片附件里的内容可能是 base64，也可能是本地路径，两种都试。 */
+private fun decodeAttachmentBitmap(content: String): Bitmap? {
+    val raw = content.trim()
+    if (raw.isEmpty()) return null
+    return try {
+        if (raw.startsWith("/") || raw.startsWith("file://")) {
+            android.graphics.BitmapFactory.decodeFile(raw.removePrefix("file://"))
+        } else {
+            val payload = raw.substringAfter("base64,", raw)
+            ImageBitmapLimiter.decodeDownsampledBitmap(Base64.decode(payload, Base64.DEFAULT))
+        }
+    } catch (e: Exception) {
+        null
     }
 }
