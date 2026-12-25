@@ -55,7 +55,7 @@ private data class OperitVersion(
     }
 
     companion object {
-        private val VERSION_PATTERN = Regex("^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+(\\d+))?$")
+        private val VERSION_PATTERN = Regex("^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+(\\d+))?(?:-[0-9A-Za-z.-]+)?$")
 
         fun parse(value: String): OperitVersion {
             val normalized = value.trim()
