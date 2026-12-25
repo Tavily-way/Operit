@@ -831,6 +831,7 @@ fun ChatArea(
                             showAiAvatar = showAiAvatarHere,
                             showAiName = isFirstTextInGroup,
                             showInlineRoleName = isGroupStart,
+                            avatarEveryMessage = showAvatarEveryMessage,
                         )
                     }
                 }
@@ -1015,6 +1016,7 @@ private fun MessageItem(
     showInlineRoleName: Boolean = false,
     showTail: Boolean = false,
     fromUserRequest: Boolean = false,
+    avatarEveryMessage: Boolean = false,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     var showMessageInfoDialog by remember { mutableStateOf(false) }
@@ -1143,10 +1145,10 @@ private fun MessageItem(
                         onDeleteMessage = onDeleteMessage,
                         index = index,
                         enableDialogs = enableDialogs,
-                        showAiHeader = showAiAvatar || showAvatarEveryMessage,
+                        showAiHeader = showAiAvatar || avatarEveryMessage,
                         showAiName = showAiName,
                         showInlineRoleName = showInlineRoleName,
-                        showUserHeader = isGroupStart || showAvatarEveryMessage,
+                        showUserHeader = isGroupStart || avatarEveryMessage,
                         showTail = showTail,
                         fromUserRequest = fromUserRequest,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
