@@ -395,47 +395,44 @@ fun BubbleUserMessageComposable(
             }
         }
 
-        // Display trailing attachments above the message bubble
-        if (trailingAttachments.isNotEmpty()) {
-            // Display attachment row above the bubble
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+        // 文件（非图片）单独占一个气泡，像微信那样，不再贴在文字气泡上方当附件条
+        val fileAttachments =
+            remember(trailingAttachments) {
+                trailingAttachments.filterNot { it.type.startsWith("image/", ignoreCase = true) }
+            }
+        if (fileAttachments.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp, start = 32.dp),
+                horizontalAlignment = Alignment.End,
             ) {
-                trailingAttachments
-                    .filterNot { it.type.startsWith("image/", ignoreCase = true) }
-                    .forEach { attachment ->
-                    AttachmentTag(
+                fileAttachments.forEach { attachment ->
+                    FileAttachmentBubble(
                         attachment = attachment,
-                        textColor = textColor,
-                        backgroundColor = backgroundColor,
                         enabled = enableDialogs,
-                        onClick = { attachmentData ->
-                            if (!enableDialogs) return@AttachmentTag
-                            selectedChatAttachment.value =
-                                ChatAttachment(
-                                    id = attachmentData.id,
-                                    filename = attachmentData.filename,
-                                    mimeType = attachmentData.type,
-                                    size = attachmentData.size,
-                                    content = attachmentData.content
-                                )
-                            showContentPreview.value = true
-                        }
+                        onClick = {
+                            if (enableDialogs) {
+                                selectedChatAttachment.value =
+                                    ChatAttachment(
+                                        id = attachment.id,
+                                        filename = attachment.filename,
+                                        mimeType = attachment.type,
+                                        size = attachment.size,
+                                        content = attachment.content
+                                    )
+                                showContentPreview.value = true
+                            }
+                        },
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
             }
         }
 
         // 只发了图片没说字：不留气泡，只留图
+        // 没有文字、只有图或文件：不留空气泡（文件卡/图本身就是那条消息）
         val imageOnly =
             textContent.isBlank() &&
-                bitmaps.isNotEmpty() &&
-                trailingAttachments.none { !it.type.startsWith("image/", ignoreCase = true) }
+                (bitmaps.isNotEmpty() || fileAttachments.isNotEmpty())
 
         // Message bubble
         if (bubbleWideLayoutEnabled && USE_WIDE_USER_LAYOUT) {
@@ -1227,6 +1224,118 @@ private fun decodeAttachmentBitmap(content: String): Bitmap? {
         }
     } catch (e: Exception) {
         null
+    }
+}
+
+/** 微信式文件卡：左边类型图标（带类型字样），右边文件名 + 「大小 · 类型 文件」。 */
+@Composable
+private fun FileAttachmentBubble(
+    attachment: AttachmentData,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = fileTypeLabel(attachment.type, attachment.filename)
+    Row(
+        modifier =
+            Modifier
+                .widthIn(max = 264.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                .clickable(enabled = enabled) { onClick() }
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(fileTypeAccent(attachment.type, attachment.filename)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = fileTypeIcon(attachment.type, attachment.filename),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(17.dp),
+            )
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 7.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(
+                text = attachment.filename.ifBlank { "文件" },
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = formatFileSize(attachment.size) + " · " + label + " 文件",
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                fontSize = 11.sp,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private val FILE_AUDIO_LABELS = setOf("M4A", "MP3", "WAV", "AAC", "FLAC", "OGG", "AMR", "AUDIO")
+private val FILE_ARCHIVE_LABELS = setOf("ZIP", "RAR", "7Z", "TAR", "GZ", "APK")
+private val FILE_CODE_LABELS = setOf("KT", "JAVA", "PY", "JS", "TS", "JSON", "XML", "HTML", "SH")
+
+private fun fileTypeLabel(mimeType: String, filename: String): String {
+    val ext = filename.substringAfterLast('.', "").uppercase()
+    if (ext.isNotEmpty() && ext.length <= 4) return ext
+    return when {
+        mimeType.startsWith("audio/", ignoreCase = true) -> "音频"
+        mimeType.startsWith("video/", ignoreCase = true) -> "视频"
+        mimeType.contains("pdf", ignoreCase = true) -> "PDF"
+        mimeType.contains("zip", ignoreCase = true) -> "ZIP"
+        mimeType.startsWith("text/", ignoreCase = true) -> "TXT"
+        else -> "文件"
+    }
+}
+
+private fun fileTypeIcon(mimeType: String, filename: String): ImageVector {
+    val label = fileTypeLabel(mimeType, filename)
+    return when {
+        label in FILE_AUDIO_LABELS || mimeType.startsWith("audio/", ignoreCase = true) -> Icons.Filled.PlayArrow
+        label in FILE_CODE_LABELS -> Icons.Filled.Code
+        else -> Icons.Filled.Description
+    }
+}
+
+private fun fileTypeAccent(mimeType: String, filename: String): Color {
+    val label = fileTypeLabel(mimeType, filename)
+    return when {
+        label in FILE_AUDIO_LABELS || mimeType.startsWith("audio/", ignoreCase = true) -> Color(0xFFB07CF0)
+        label in FILE_ARCHIVE_LABELS -> Color(0xFFE8A33D)
+        label in FILE_CODE_LABELS -> Color(0xFF5FA8F5)
+        label == "PDF" -> Color(0xFFE2604E)
+        label == "DOC" || label == "DOCX" -> Color(0xFF4A86E8)
+        label == "XLS" || label == "XLSX" || label == "CSV" -> Color(0xFF3F9B63)
+        label == "PPT" || label == "PPTX" -> Color(0xFFE2763C)
+        else -> Color(0xFF8C8C94)
+    }
+}
+
+private fun formatFileSize(size: Long): String {
+    if (size <= 0L) return "未知大小"
+    val kb = size / 1024.0
+    return when {
+        kb < 1 -> "$size B"
+        kb < 1024 -> "${kb.toInt()} KB"
+        else -> String.format(java.util.Locale.US, "%.1f MB", kb / 1024.0)
     }
 }
 
