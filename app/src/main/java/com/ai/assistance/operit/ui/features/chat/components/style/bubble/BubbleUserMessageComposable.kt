@@ -409,6 +409,19 @@ fun BubbleUserMessageComposable(
                     FileAttachmentBubble(
                         attachment = attachment,
                         enabled = enableDialogs,
+                        textColor = effectiveTextColor,
+                        shape =
+                            if (bubbleRoundedCornersEnabled) {
+                                RoundedCornerShape(14.dp)
+                            } else {
+                                RoundedCornerShape(0.dp)
+                            },
+                        containerColor = effectiveBackgroundColor,
+                        waterGlassOn = waterGlassEnabled,
+                        liquidGlassOn = liquidGlassEnabled,
+                        glassElevation = glassElevation,
+                        glassBlur = glassBlur,
+                        glassOverlay = glassOverlay,
                         onClick = {
                             if (enableDialogs) {
                                 selectedChatAttachment.value =
@@ -1232,15 +1245,52 @@ private fun decodeAttachmentBitmap(content: String): Bitmap? {
 private fun FileAttachmentBubble(
     attachment: AttachmentData,
     enabled: Boolean,
+    textColor: Color,
+    shape: RoundedCornerShape,
+    containerColor: Color,
+    waterGlassOn: Boolean,
+    liquidGlassOn: Boolean,
+    glassElevation: Float,
+    glassBlur: Float,
+    glassOverlay: Float,
     onClick: () -> Unit,
 ) {
     val label = fileTypeLabel(attachment.type, attachment.filename)
-    Row(
+    // 材质跟气泡保持一致：气泡是磨砂这就是磨砂，气泡是玻璃这就是玻璃
+    Surface(
         modifier =
             Modifier
                 .widthIn(max = 264.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                .waterGlass(
+                    enabled = waterGlassOn,
+                    shape = shape,
+                    containerColor = containerColor,
+                    shadowElevation = glassElevation.dp,
+                    borderWidth = 0.7.dp,
+                    overlayAlphaBoost = (glassOverlay * 0.8f),
+                )
+                .liquidGlass(
+                    enabled = liquidGlassOn,
+                    shape = shape,
+                    containerColor = containerColor,
+                    shadowElevation = glassElevation.dp,
+                    borderWidth = 0.28.dp,
+                    blurRadius = glassBlur.dp,
+                    overlayAlphaBoost = glassOverlay,
+                    enableLens = false,
+                ),
+        shape = shape,
+        color =
+            if (liquidGlassOn || waterGlassOn) {
+                Color.Transparent
+            } else {
+                containerColor
+            },
+        tonalElevation = if (liquidGlassOn || waterGlassOn) 0.dp else 2.dp,
+    ) {
+    Row(
+        modifier =
+            Modifier
                 .clickable(enabled = enabled) { onClick() }
                 .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1272,7 +1322,7 @@ private fun FileAttachmentBubble(
         Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = attachment.filename.ifBlank { "文件" },
-                color = MaterialTheme.colorScheme.onSurface,
+                color = textColor,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
@@ -1281,11 +1331,12 @@ private fun FileAttachmentBubble(
             Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = formatFileSize(attachment.size) + " · " + label + " 文件",
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                color = textColor.copy(alpha = 0.55f),
                 fontSize = 11.sp,
                 maxLines = 1,
             )
         }
+    }
     }
 }
 
