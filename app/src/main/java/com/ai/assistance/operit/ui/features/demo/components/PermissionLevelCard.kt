@@ -54,6 +54,9 @@ import com.ai.assistance.operit.data.preferences.androidPermissionPreferences
 import com.ai.assistance.operit.util.AppLogger
 import kotlinx.coroutines.launch
 
+import com.ai.assistance.operit.ui.theme.AppGlassStyle
+import com.ai.assistance.operit.ui.theme.LocalAppGlassStyle
+import com.ai.assistance.operit.ui.theme.appGlass
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 fun PermissionLevelCard(
@@ -132,12 +135,22 @@ fun PermissionLevelCard(
         }
     }
 
+    val glassEnabled = LocalAppGlassStyle.current != AppGlassStyle.OFF
+    val cardShape = RoundedCornerShape(16.dp)
     Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
+                    .appGlass(
+                        enabled = glassEnabled,
+                        shape = cardShape,
+                        tint = MaterialTheme.colorScheme.surface,
+                        elevation = 8.dp,
+                    ),
+            shape = cardShape,
             colors =
                     CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
+                            containerColor = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.surface,
                     )
     ) {
         Column(

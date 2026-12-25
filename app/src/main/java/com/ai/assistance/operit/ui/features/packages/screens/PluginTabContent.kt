@@ -51,6 +51,10 @@ import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
+import androidx.compose.ui.graphics.Color
+import com.ai.assistance.operit.ui.theme.AppGlassStyle
+import com.ai.assistance.operit.ui.theme.LocalAppGlassStyle
+import com.ai.assistance.operit.ui.theme.appGlass
 @Composable
 fun PluginTabContent(
     plugins: Map<String, PackageManager.ToolPkgContainerDetails>,
@@ -173,20 +177,30 @@ fun PluginTabContent(
                                 MaterialTheme.colorScheme.surface
                             },
                         ) {
+                            val itemGlassEnabled = LocalAppGlassStyle.current != AppGlassStyle.OFF
+                            val itemShape = RoundedCornerShape(12.dp)
                             Card(
                                 onClick = { onPluginClick(packageName) },
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .appGlass(
+                                        enabled = itemGlassEnabled && !isDragging,
+                                        shape = itemShape,
+                                        tint = MaterialTheme.colorScheme.surface,
+                                        elevation = 6.dp,
+                                    )
                                     .longPressDraggableHandle(),
                                 colors =
                                     CardDefaults.cardColors(
                                         containerColor = if (isDragging) {
                                             MaterialTheme.colorScheme.surfaceVariant
+                                        } else if (itemGlassEnabled) {
+                                            Color.Transparent
                                         } else {
                                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                                         }
                                     ),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = itemShape
                             ) {
                                 Row(
                                     modifier = Modifier
