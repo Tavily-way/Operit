@@ -615,6 +615,8 @@ fun BubbleAiMessageComposable(
                                         shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
                                         overlayAlphaBoost = (glassOverlay * 0.8f),
+                                        blurRadius = glassBlur.dp,
+                                        borderAlpha = glassBorder,
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled,
@@ -855,6 +857,8 @@ fun BubbleAiMessageComposable(
                                         shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
                                         overlayAlphaBoost = (glassOverlay * 0.8f),
+                                        blurRadius = glassBlur.dp,
+                                        borderAlpha = glassBorder,
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled,

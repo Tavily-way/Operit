@@ -422,6 +422,7 @@ fun BubbleUserMessageComposable(
                         glassElevation = glassElevation,
                         glassBlur = glassBlur,
                         glassOverlay = glassOverlay,
+                        glassBorder = glassBorder,
                         onClick = {
                             if (enableDialogs) {
                                 selectedChatAttachment.value =
@@ -557,6 +558,8 @@ fun BubbleUserMessageComposable(
                                         shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
                                         overlayAlphaBoost = (glassOverlay * 0.8f),
+                                        blurRadius = glassBlur.dp,
+                                        borderAlpha = glassBorder,
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled && !imageOnly,
@@ -708,6 +711,8 @@ fun BubbleUserMessageComposable(
                                         shadowElevation = glassElevation.dp,
                                         borderWidth = 0.7.dp,
                                         overlayAlphaBoost = (glassOverlay * 0.8f),
+                                        blurRadius = glassBlur.dp,
+                                        borderAlpha = glassBorder,
                                     )
                                     .liquidGlass(
                                         enabled = liquidGlassEnabled && !imageOnly,
@@ -1247,6 +1252,7 @@ private fun FileAttachmentBubble(
     glassElevation: Float,
     glassBlur: Float,
     glassOverlay: Float,
+    glassBorder: Float,
     onClick: () -> Unit,
 ) {
     val label = fileTypeLabel(attachment.type, attachment.filename)
@@ -1262,6 +1268,8 @@ private fun FileAttachmentBubble(
                     shadowElevation = glassElevation.dp,
                     borderWidth = 0.7.dp,
                     overlayAlphaBoost = (glassOverlay * 0.8f),
+                    blurRadius = glassBlur.dp,
+                    borderAlpha = glassBorder,
                 )
                 .liquidGlass(
                     enabled = liquidGlassOn,
