@@ -1159,23 +1159,6 @@ private fun MessageItem(
                 }
             }
 
-            if (message.sender == "ai" && aiReadState != null) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 0.dp, start = 36.dp, end = 12.dp)
-                            .offset(y = (-2).dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    Text(
-                        text = aiReadState,
-                        fontSize = 9.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                    )
-                }
-            }
-
             if (message.sender == "ai" &&
                 (
                     message.variantCount > 1 ||

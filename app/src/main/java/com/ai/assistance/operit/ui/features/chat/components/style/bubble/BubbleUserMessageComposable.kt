@@ -518,14 +518,8 @@ fun BubbleUserMessageComposable(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!readState.isNullOrEmpty()) {
-                        Text(
-                            text = readState,
-                            fontSize = 9.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
-                            modifier = Modifier.padding(end = 6.dp),
-                        )
-                    }
+                    // 已读小字已按需求去掉
+
                     if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(
                             imageStyle = effectiveBubbleImageStyle,

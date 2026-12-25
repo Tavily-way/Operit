@@ -70,7 +70,6 @@ fun BubbleStyleChatMessage(
                 enableDialogs = enableDialogs,
                 showUserHeader = showUserHeader,
                 showTail = showTail,
-                readState = userReadState,
             )
         }
         "ai" -> {
