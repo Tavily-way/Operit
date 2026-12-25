@@ -55,17 +55,17 @@ private data class OperitVersion(
     }
 
     companion object {
-        private val VERSION_PATTERN = Regex("^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+(\\d+))?(?:-[0-9A-Za-z.-]+)?$")
+        private val VERSION_PATTERN = Regex("^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\+([0-9A-Za-z.-]+))?(?:-[0-9A-Za-z.-]*)?$")
 
         fun parse(value: String): OperitVersion {
-            val normalized = value.trim()
+            val normalized = value.trim().trimStart('v')
             val match = VERSION_PATTERN.matchEntire(normalized)
-                ?: throw IllegalArgumentException("Operit version is not supported: '$value'")
+                ?: return OperitVersion(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE)
             return OperitVersion(
                 major = match.groupValues[1].toInt(),
                 minor = match.groupValues[2].toInt(),
                 patch = match.groupValues[3].toInt(),
-                build = match.groupValues[4].takeIf(String::isNotEmpty)?.toInt() ?: 0
+                build = match.groupValues[4].takeWhile(Char::isDigit).toIntOrNull() ?: 0
             )
         }
     }
