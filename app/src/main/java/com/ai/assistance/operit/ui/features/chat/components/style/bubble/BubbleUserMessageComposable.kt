@@ -7,6 +7,9 @@ import android.util.Base64
 import com.ai.assistance.operit.util.AppLogger
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -270,73 +273,85 @@ fun BubbleUserMessageComposable(
             }
         }
 
-        // Display image links from pool（多图并排，像微信那样合并成一块）
+        // Display image links from pool（多图像微信合并发送：叠成一张卡，左右滑）
         if (imageLinks.isNotEmpty()) {
-            val count = imageLinks.size
-            val columns = when {
-                count <= 1 -> 1
-                count == 2 -> 2
-                count == 3 -> 3
-                count == 4 -> 2
-                else -> 3
-            }
-            val cellSize = when {
-                count == 1 -> 168.dp
-                count == 2 -> 104.dp
-                count == 3 -> 86.dp
-                count == 4 -> 104.dp
-                else -> 76.dp
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        bottom = 4.dp,
-                        start = 32.dp
-                    ),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                horizontalAlignment = Alignment.End
-            ) {
-                imageLinks.chunked(columns).forEach { rowLinks ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            val bitmaps = imageLinks.map { it.bitmap }
+            if (bitmaps.size == 1) {
+                // 单图：不套白卡，直接按原图比例显示
+                bitmaps.first()?.let { bitmap ->
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = context.getString(R.string.user_uploaded_image),
+                        modifier =
+                            Modifier
+                                .widthIn(max = 200.dp)
+                                .heightIn(max = 260.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable(enabled = enableDialogs) {
+                                    selectedImageBitmap.value = bitmap
+                                    showImagePreview.value = true
+                                },
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+            } else {
+                val pagerState = rememberPagerState(pageCount = { bitmaps.size })
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 4.dp, start = 32.dp),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(width = 196.dp, height = 232.dp)
+                                .clip(RoundedCornerShape(10.dp)),
                     ) {
-                        rowLinks.forEach { imageLink ->
-                            imageLink.bitmap?.let { bitmap ->
-                                Card(
-                                    modifier = Modifier
-                                        .size(cellSize)
-                                        .clickable(enabled = enableDialogs) {
-                                            selectedImageBitmap.value = bitmap
-                                            showImagePreview.value = true
-                                        },
-                                    shape = RoundedCornerShape(10.dp),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                            pageSpacing = 0.dp,
+                        ) { page ->
+                            val bmp = bitmaps[page]
+                            if (bmp != null) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = context.getString(R.string.user_uploaded_image),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .clickable(enabled = enableDialogs) {
+                                                selectedImageBitmap.value = bmp
+                                                showImagePreview.value = true
+                                            },
+                                    contentScale = ContentScale.Crop,
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Image(
-                                        bitmap = bitmap.asImageBitmap(),
-                                        contentDescription = context.getString(R.string.user_uploaded_image),
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
+                                    Text(
+                                        text = context.getString(R.string.image_expired),
+                                        color = textColor,
+                                        style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
-                            } ?: run {
-                                // 图片已过期，显示为附件标签
-                                AttachmentTag(
-                                    attachment = AttachmentData(
-                                        id = imageLink.id,
-                                        filename = context.getString(R.string.image_expired),
-                                        type = "image/*",
-                                        size = 0L,
-                                        content = ""
-                                    ),
-                                    textColor = textColor,
-                                    backgroundColor = backgroundColor,
-                                    enabled = enableDialogs
-                                )
                             }
                         }
+                        Text(
+                            text = "${pagerState.currentPage + 1}/${bitmaps.size}",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp)
+                                    .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(9.dp))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                        )
                     }
                 }
             }
@@ -375,6 +390,9 @@ fun BubbleUserMessageComposable(
                 }
             }
         }
+
+        // 只发了图片没说字：不留气泡，只留图
+        val imageOnly = textContent.isBlank() && imageLinks.isNotEmpty() && trailingAttachments.isEmpty()
 
         // Message bubble
         if (bubbleWideLayoutEnabled && USE_WIDE_USER_LAYOUT) {
@@ -486,7 +504,7 @@ fun BubbleUserMessageComposable(
                             modifier =
                                 bubbleModifier
                                     .waterGlass(
-                                        enabled = waterGlassEnabled,
+                                        enabled = waterGlassEnabled && !imageOnly,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
                                         shadowElevation = glassElevation.dp,
@@ -494,7 +512,7 @@ fun BubbleUserMessageComposable(
                                         overlayAlphaBoost = (glassOverlay * 0.8f),
                                     )
                                     .liquidGlass(
-                                        enabled = liquidGlassEnabled,
+                                        enabled = liquidGlassEnabled && !imageOnly,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
                                         shadowElevation = glassElevation.dp,
@@ -505,13 +523,13 @@ fun BubbleUserMessageComposable(
                                     ),
                             shape = bubbleShape,
                             color =
-                                if (liquidGlassEnabled || waterGlassEnabled) {
+                                if (imageOnly || liquidGlassEnabled || waterGlassEnabled) {
                                     Color.Transparent
                                 } else {
                                     effectiveBackgroundColor
                                 },
                             tonalElevation =
-                                if (liquidGlassEnabled || waterGlassEnabled || isHiddenPlaceholder) {
+                                if (imageOnly || liquidGlassEnabled || waterGlassEnabled || isHiddenPlaceholder) {
                                     0.dp
                                 } else {
                                     2.dp
@@ -604,7 +622,7 @@ fun BubbleUserMessageComposable(
                     val bubbleModifier =
                         Modifier
                             .widthIn(max = if (isHiddenPlaceholder) minOf(maxBubbleWidth, 320.dp) else maxBubbleWidth)
-                            .defaultMinSize(minHeight = 32.dp)
+                            .then(if (imageOnly) Modifier else Modifier.defaultMinSize(minHeight = 32.dp))
 
                     if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(
@@ -637,7 +655,7 @@ fun BubbleUserMessageComposable(
                             modifier =
                                 bubbleModifier
                                     .waterGlass(
-                                        enabled = waterGlassEnabled,
+                                        enabled = waterGlassEnabled && !imageOnly,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
                                         shadowElevation = glassElevation.dp,
@@ -645,7 +663,7 @@ fun BubbleUserMessageComposable(
                                         overlayAlphaBoost = (glassOverlay * 0.8f),
                                     )
                                     .liquidGlass(
-                                        enabled = liquidGlassEnabled,
+                                        enabled = liquidGlassEnabled && !imageOnly,
                                         shape = bubbleShape,
                                         containerColor = effectiveBackgroundColor,
                                         shadowElevation = glassElevation.dp,
@@ -656,13 +674,13 @@ fun BubbleUserMessageComposable(
                                     ),
                             shape = bubbleShape,
                             color =
-                                if (liquidGlassEnabled || waterGlassEnabled) {
+                                if (imageOnly || liquidGlassEnabled || waterGlassEnabled) {
                                     Color.Transparent
                                 } else {
                                     effectiveBackgroundColor
                                 },
                             tonalElevation =
-                                if (liquidGlassEnabled || waterGlassEnabled || isHiddenPlaceholder) {
+                                if (imageOnly || liquidGlassEnabled || waterGlassEnabled || isHiddenPlaceholder) {
                                     0.dp
                                 } else {
                                     2.dp
