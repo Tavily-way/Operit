@@ -57,11 +57,12 @@ object GenericEditionToolGate {
             "worldbook_tools_fixed:",
         )
 
-    /** 专属版永远放行；通用版只放行白名单。 */
-    fun isAllowed(toolName: String): Boolean =
-        !BuildConfig.GENERIC_EDITION ||
-            toolName in ALLOWED_TOOLS ||
-            ALLOWED_TOOL_PREFIXES.any { toolName.startsWith(it) }
+    /**
+     * 和原版一致：不拦任何工具。
+     * 白名单以前是为了给通用版省钱，现在按她的要求撤掉——原版本来也是全发。
+     * 真正要收的时候把下面的 true 改回白名单判断即可。
+     */
+    fun isAllowed(toolName: String): Boolean = true
 
     /** 被闸门挡下时回给模型的话，简短，别浪费 token。 */
     fun blockedMessage(toolName: String): String =

@@ -623,6 +623,8 @@ class ConversationService(
 
                 // 构建最终的系统提示词
                 val finalSystemPrompt = buildString {
+                    // 工具状态那行字排在整段提示词最前面：夹在中间时便宜的模型经常直接忽略
+                    append(buildTopToolStatusRule(useEnglish))
                     append(avatarMoodRulesText)
                     append(systemPrompt)
                     if (proxyRolePrompt.isNotEmpty()) {
@@ -854,6 +856,25 @@ class ConversationService(
                 else "要新记一个就写 [[day:月-日|称呼|几点]]，删掉就写 [[dayoff:称呼]]。这两个标记她看不见，不要解释。"
             )
             append("\n</special_days>")
+        }
+    }
+
+    /**
+     * 最前置的工具状态规则：每次调用工具都要自己写一句人话。
+     * 放在提示词第一段，是因为塞在末尾的规则便宜的模型经常直接跳过去。
+     */
+    private fun buildTopToolStatusRule(useEnglish: Boolean): String {
+        val head = "\n\n<tool_status priority=\"highest\">\n"
+        return if (useEnglish) {
+            head +
+                "Every single tool call MUST carry a status_text attribute: one short line, 8-14 Chinese characters, in your own voice, saying what you are doing right now (e.g. 查岗中，看你在干嘛). " +
+                "Read the tool English name and its own description first, then say it the way a person talks. Never copy the English name, never paraphrase the description, never write filler. " +
+                "This line is the only thing the chat UI shows.\n</tool_status>"
+        } else {
+            head +
+                "每次调用工具，都必须在工具标签里写 status_text：用你自己的一句话，8 到 14 个字，说你现在到底在干什么（例如「查岗中，看你在干嘛」「翻翻你以前说过的话」）。" +
+                "写之前先看懂这个工具的英文名和它自带的说明，再用平常说话的口吻讲成人话。别照搬英文工具名，别抄说明原文，别写「正在处理」「执行中」这种空话。\n" +
+                "这行字是聊天界面唯一会显示给人看的内容，不写就只剩一句干巴巴的默认话。\n</tool_status>"
         }
     }
 
