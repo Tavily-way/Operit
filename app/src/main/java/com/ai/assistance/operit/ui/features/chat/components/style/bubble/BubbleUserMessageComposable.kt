@@ -406,37 +406,55 @@ fun BubbleUserMessageComposable(
                 horizontalAlignment = Alignment.End,
             ) {
                 fileAttachments.forEach { attachment ->
-                    FileAttachmentBubble(
-                        attachment = attachment,
-                        enabled = enableDialogs,
-                        textColor = effectiveTextColor,
-                        shape =
-                            if (bubbleRoundedCornersEnabled) {
-                                RoundedCornerShape(14.dp)
-                            } else {
-                                RoundedCornerShape(0.dp)
-                            },
-                        containerColor = effectiveBackgroundColor,
-                        waterGlassOn = waterGlassEnabled,
-                        liquidGlassOn = liquidGlassEnabled,
-                        glassElevation = glassElevation,
-                        glassBlur = glassBlur,
-                        glassOverlay = glassOverlay,
-                        glassBorder = glassBorder,
-                        onClick = {
-                            if (enableDialogs) {
-                                selectedChatAttachment.value =
-                                    ChatAttachment(
-                                        id = attachment.id,
-                                        filename = attachment.filename,
-                                        mimeType = attachment.type,
-                                        size = attachment.size,
-                                        content = attachment.content
-                                    )
-                                showContentPreview.value = true
-                            }
-                        },
-                    )
+                    val onAttachmentClick: () -> Unit = {
+                        if (enableDialogs) {
+                            selectedChatAttachment.value =
+                                ChatAttachment(
+                                    id = attachment.id,
+                                    filename = attachment.filename,
+                                    mimeType = attachment.type,
+                                    size = attachment.size,
+                                    content = attachment.content
+                                )
+                            showContentPreview.value = true
+                        }
+                    }
+                    if (isAutoAttachedFile(attachment)) {
+                        // 插件/工具自己带进来的：只给一行小标签
+                        CompactFileTag(
+                            attachment = attachment,
+                            enabled = enableDialogs,
+                            textColor = effectiveTextColor,
+                            containerColor = effectiveBackgroundColor,
+                            waterGlassOn = waterGlassEnabled,
+                            liquidGlassOn = liquidGlassEnabled,
+                            glassElevation = glassElevation,
+                            glassBlur = glassBlur,
+                            glassOverlay = glassOverlay,
+                            glassBorder = glassBorder,
+                            onClick = onAttachmentClick,
+                        )
+                    } else {
+                        FileAttachmentBubble(
+                            attachment = attachment,
+                            enabled = enableDialogs,
+                            textColor = effectiveTextColor,
+                            shape =
+                                if (bubbleRoundedCornersEnabled) {
+                                    RoundedCornerShape(14.dp)
+                                } else {
+                                    RoundedCornerShape(0.dp)
+                                },
+                            containerColor = effectiveBackgroundColor,
+                            waterGlassOn = waterGlassEnabled,
+                            liquidGlassOn = liquidGlassEnabled,
+                            glassElevation = glassElevation,
+                            glassBlur = glassBlur,
+                            glassOverlay = glassOverlay,
+                            glassBorder = glassBorder,
+                            onClick = onAttachmentClick,
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
@@ -1260,7 +1278,7 @@ private fun FileAttachmentBubble(
     Surface(
         modifier =
             Modifier
-                .widthIn(max = 238.dp)
+                .widthIn(max = 264.dp)
                 .waterGlass(
                     enabled = waterGlassOn,
                     shape = shape,
@@ -1290,56 +1308,145 @@ private fun FileAttachmentBubble(
             },
         tonalElevation = if (liquidGlassOn || waterGlassOn) 0.dp else 2.dp,
     ) {
-    Row(
-        modifier =
-            Modifier
-                .clickable(enabled = enabled) { onClick() }
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
+        Row(
             modifier =
                 Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(fileTypeAccent(attachment.type, attachment.filename)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                    .clickable(enabled = enabled) { onClick() }
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier =
+                    Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(fileTypeAccent(attachment.type, attachment.filename)),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = fileTypeIcon(attachment.type, attachment.filename),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(17.dp),
+                )
+                Text(
+                    text = label,
+                    color = Color.White,
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = attachment.filename.ifBlank { "文件" },
+                    color = textColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = formatFileSize(attachment.size) + " · " + label + " 文件",
+                    color = textColor.copy(alpha = 0.55f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 插件/工具自己塞进对话里的文件：只留一行小标签，跟气泡一个材质，但别占屏幕。
+ */
+@Composable
+private fun CompactFileTag(
+    attachment: AttachmentData,
+    enabled: Boolean,
+    textColor: Color,
+    containerColor: Color,
+    waterGlassOn: Boolean,
+    liquidGlassOn: Boolean,
+    glassElevation: Float,
+    glassBlur: Float,
+    glassOverlay: Float,
+    glassBorder: Float,
+    onClick: () -> Unit,
+) {
+    val tagShape = RoundedCornerShape(11.dp)
+    Surface(
+        modifier =
+            Modifier
+                .widthIn(max = 190.dp)
+                .waterGlass(
+                    enabled = waterGlassOn,
+                    shape = tagShape,
+                    containerColor = containerColor,
+                    shadowElevation = (glassElevation * 0.4f).dp,
+                    borderWidth = 0.7.dp,
+                    overlayAlphaBoost = (glassOverlay * 0.8f),
+                    blurRadius = glassBlur.dp,
+                    borderAlpha = glassBorder,
+                )
+                .liquidGlass(
+                    enabled = liquidGlassOn,
+                    shape = tagShape,
+                    containerColor = containerColor,
+                    shadowElevation = (glassElevation * 0.4f).dp,
+                    borderWidth = 0.28.dp,
+                    blurRadius = glassBlur.dp,
+                    overlayAlphaBoost = glassOverlay,
+                    enableLens = false,
+                ),
+        shape = tagShape,
+        color =
+            if (liquidGlassOn || waterGlassOn) {
+                Color.Transparent
+            } else {
+                containerColor.copy(alpha = 0.5f)
+            },
+        tonalElevation = if (liquidGlassOn || waterGlassOn) 0.dp else 1.dp,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .clickable(enabled = enabled) { onClick() }
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = fileTypeIcon(attachment.type, attachment.filename),
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(14.dp),
+                tint = fileTypeAccent(attachment.type, attachment.filename),
+                modifier = Modifier.size(12.dp),
             )
-            Text(
-                text = label,
-                color = Color.White,
-                fontSize = 6.5f.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = attachment.filename.ifBlank { "文件" },
-                color = textColor,
-                fontSize = 12.5f.sp,
-                fontWeight = FontWeight.Medium,
+                color = textColor.copy(alpha = 0.85f),
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = formatFileSize(attachment.size) + " · " + label + " 文件",
-                color = textColor.copy(alpha = 0.55f),
-                fontSize = 10f.sp,
-                maxLines = 1,
-            )
         }
     }
-    }
+}
+
+/**
+ * 这个附件是不是插件/工具自己带进来的。
+ * 她在输入框里主动挑的文件，id 一般是 content:// 或 media_pool:，走大卡片；
+ * 指向本地绝对路径或 file:// 的，基本都是工作区/插件塞进来的，只给一行小标签。
+ */
+private fun isAutoAttachedFile(attachment: AttachmentData): Boolean {
+    val id = attachment.id
+    if (attachment.type == "application/vnd.workspace-context+xml") return true
+    if (attachment.type == "text/json" && attachment.filename == "screen_content.json") return true
+    if (id.startsWith("content://") || id.startsWith("media_pool:")) return false
+    return id.startsWith("/") || id.startsWith("file://")
 }
 
 private val FILE_AUDIO_LABELS = setOf("M4A", "MP3", "WAV", "AAC", "FLAC", "OGG", "AMR", "AUDIO")
