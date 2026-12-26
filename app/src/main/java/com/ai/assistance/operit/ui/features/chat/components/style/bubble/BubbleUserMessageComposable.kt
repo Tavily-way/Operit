@@ -58,6 +58,9 @@ import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.ui.features.chat.components.attachments.AttachmentViewerDialog
 import com.ai.assistance.operit.ui.features.chat.components.attachments.ChatAttachment
 import com.ai.assistance.operit.ui.features.chat.components.style.common.HiddenUserMessagePlaceholderContent
+import com.ai.assistance.operit.ui.features.chat.components.LinkPreviewDialog
+import com.ai.assistance.operit.ui.features.chat.components.linkcard.LinkCardExtractor
+import com.ai.assistance.operit.ui.features.chat.components.linkcard.LinkCardStrip
 import com.ai.assistance.operit.api.chat.llmprovider.MediaLinkParser
 import com.ai.assistance.operit.util.ImageBitmapLimiter
 import com.ai.assistance.operit.util.ImagePoolManager
@@ -144,6 +147,13 @@ fun BubbleUserMessageComposable(
             }
         }
     val textContent = parseResult.processedText
+    // 用户自己发的链接也出卡片（之前只给 AI 消息做了）
+    var userLinkPreview by remember { mutableStateOf<String?>(null) }
+    userLinkPreview?.let { url ->
+        if (enableDialogs) {
+            LinkPreviewDialog(url = url, onDismiss = { userLinkPreview = null })
+        }
+    }
     val trailingAttachments = parseResult.trailingAttachments
     val replyInfo = parseResult.replyInfo
     val imageLinks = parseResult.imageLinks
@@ -565,10 +575,12 @@ fun BubbleUserMessageComposable(
                                     subtitleColor = effectiveTextColor.copy(alpha = 0.72f),
                                 )
                             } else {
-                                Text(
+                                UserMessageTextWithCards(
                                     text = textContent,
-                                    color = effectiveTextColor,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    textColor = effectiveTextColor,
+                                    enabled = enableDialogs,
+                                    glassEnabled = liquidGlassEnabled || waterGlassEnabled,
+                                    onOpen = { userLinkPreview = it },
                                 )
                             }
                         }
@@ -626,8 +638,12 @@ fun BubbleUserMessageComposable(
                                     )
                                 }
                             } else {
-                                Text(
+                                UserMessageTextWithCards(
                                     text = textContent,
+                                    textColor = effectiveTextColor,
+                                    enabled = enableDialogs,
+                                    glassEnabled = liquidGlassEnabled || waterGlassEnabled,
+                                    onOpen = { userLinkPreview = it },
                                     modifier =
                                         Modifier.padding(
                                             start = bubbleContentPaddingLeft.dp,
@@ -635,8 +651,6 @@ fun BubbleUserMessageComposable(
                                             end = bubbleContentPaddingRight.dp,
                                             bottom = 4.dp,
                                         ),
-                                    color = effectiveTextColor,
-                                    style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
                         }
@@ -718,10 +732,12 @@ fun BubbleUserMessageComposable(
                                     subtitleColor = effectiveTextColor.copy(alpha = 0.72f),
                                 )
                             } else {
-                                Text(
+                                UserMessageTextWithCards(
                                     text = textContent,
-                                    color = effectiveTextColor,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    textColor = effectiveTextColor,
+                                    enabled = enableDialogs,
+                                    glassEnabled = liquidGlassEnabled || waterGlassEnabled,
+                                    onOpen = { userLinkPreview = it },
                                 )
                             }
                         }
@@ -779,8 +795,12 @@ fun BubbleUserMessageComposable(
                                     )
                                 }
                             } else {
-                                Text(
+                                UserMessageTextWithCards(
                                     text = textContent,
+                                    textColor = effectiveTextColor,
+                                    enabled = enableDialogs,
+                                    glassEnabled = liquidGlassEnabled || waterGlassEnabled,
+                                    onOpen = { userLinkPreview = it },
                                     modifier =
                                         Modifier.padding(
                                             start = bubbleContentPaddingLeft.dp,
@@ -788,8 +808,6 @@ fun BubbleUserMessageComposable(
                                             end = bubbleContentPaddingRight.dp,
                                             bottom = 4.dp,
                                         ),
-                                    color = effectiveTextColor,
-                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                         }
@@ -1515,4 +1533,44 @@ private fun attachmentSampleSize(width: Int, height: Int): Int {
         sample *= 2
     }
     return sample
+}
+
+
+/**
+ * 用户气泡里的文字：带链接时在下面挂一条链接卡片，没链接就原样一行字。
+ * 保留原来的 textColor / typography，不改变原有排版。
+ */
+@Composable
+private fun UserMessageTextWithCards(
+    text: String,
+    textColor: Color,
+    enabled: Boolean,
+    glassEnabled: Boolean,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val urls = remember(text) { LinkCardExtractor.extract(text) }
+    if (urls.isEmpty()) {
+        Text(
+            text = text,
+            modifier = modifier,
+            color = textColor,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    } else {
+        Column(modifier = modifier) {
+            Text(
+                text = text,
+                color = textColor,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            LinkCardStrip(
+                urls = urls,
+                enabled = enabled,
+                glassEnabled = glassEnabled,
+                onOpen = onOpen,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
 }
