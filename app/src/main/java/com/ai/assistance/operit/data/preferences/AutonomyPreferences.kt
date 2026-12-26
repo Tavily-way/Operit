@@ -42,6 +42,14 @@ class AutonomyPreferences private constructor(context: Context) {
         prefs.edit().putInt(KEY_NEXT_DELAY, minutes.coerceIn(1, 720)).apply()
     }
 
+    /** 她本人刚说过话：自主回合要等她自己安静下来，别在她等着回话时插一句。 */
+    fun markUserSpoke() {
+        prefs.edit().putLong(KEY_LAST_USER_AT, System.currentTimeMillis()).apply()
+    }
+
+    fun millisSinceUserSpoke(): Long =
+        System.currentTimeMillis() - prefs.getLong(KEY_LAST_USER_AT, 0L)
+
     /** 夜里不打扰：23:00 - 08:00。 */
     fun isQuietNow(hourOfDay: Int): Boolean = hourOfDay >= QUIET_START || hourOfDay < QUIET_END
 
@@ -55,6 +63,7 @@ class AutonomyPreferences private constructor(context: Context) {
         private const val KEY_ENABLED = "enabled"
         private const val KEY_INTERVAL = "interval_minutes"
         private const val KEY_NEXT_DELAY = "next_delay_minutes"
+        private const val KEY_LAST_USER_AT = "last_user_spoke_at"
         private const val DEFAULT_INTERVAL = 20
         private const val QUIET_START = 23
         private const val QUIET_END = 8

@@ -926,6 +926,9 @@ class AIForegroundService : Service() {
         }.getOrDefault(false)
     }
 
+    /** 她最后一条消息之后，至少安静这么久，自主回合才会考虑开口。 */
+    private val USER_IDLE_BEFORE_AUTONOMY_MS = 10 * 60_000L
+
     private var autonomyLoopStarted = false
     private var lastAutonomyRunAt: Long = System.currentTimeMillis()
 
@@ -949,6 +952,8 @@ class AIForegroundService : Service() {
         val autonomy = AutonomyPreferences.getInstance(applicationContext)
         if (!autonomy.enabled.value) return
         if (isAiBusy) return
+        // 她刚说过话就先别插嘴：等她自己安静 10 分钟，免得两条消息撞在一起
+        if (autonomy.millisSinceUserSpoke() < USER_IDLE_BEFORE_AUTONOMY_MS) return
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         if (autonomy.isQuietNow(hour)) return
         val intervalMs = autonomy.intervalMinutes.value * 60_000L

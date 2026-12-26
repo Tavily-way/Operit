@@ -337,6 +337,12 @@ class MessageCoordinationDelegate(
         turnOptions: ChatTurnOptions = ChatTurnOptions(),
         preferActiveRoleCard: Boolean = false,
     ) {
+        // 她本人开口了，记一笔：自主回合会跟着往后让
+        runCatching {
+            com.ai.assistance.operit.data.preferences.AutonomyPreferences
+                .getInstance(context)
+                .markUserSpoke()
+        }
         // 仅在没有指定 chatId 的情况下，才需要确保有当前对话
         if (chatIdOverride.isNullOrBlank() && chatHistoryDelegate.currentChatId.value == null) {
             AppLogger.d(TAG, "当前没有活跃对话，自动创建新对话")

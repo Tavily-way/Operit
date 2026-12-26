@@ -68,6 +68,7 @@ fun GlobalDisplaySettingsScreen(
     val enableBackgroundKeepAlive by displayPreferencesManager.enableBackgroundKeepAlive.collectAsState(initial = false)
     val autonomyPreferences = remember { AutonomyPreferences.getInstance(context) }
     val autonomyEnabled by autonomyPreferences.enabled.collectAsState(initial = false)
+    val autonomyInterval by autonomyPreferences.intervalMinutes.collectAsState(initial = 20)
     val specialDayPrefs =
         remember {
             com.ai.assistance.operit.data.preferences.SpecialDayPreferences.getInstance(context)
@@ -614,7 +615,7 @@ fun GlobalDisplaySettingsScreen(
 
             DisplayToggleItem(
                 title = "自主模式",
-                subtitle = "没人找你的时候，每 20 分钟给它一次机会：可以说点什么、拍你一下、自己玩工具，也可以什么都不做。23:00-08:00 不打扰。",
+                subtitle = "没人找你的时候，每 $autonomyInterval 分钟给它一次机会：可以说点什么、拍你一下、自己玩工具，也可以什么都不做。你刚说过话的 10 分钟内它会等着，23:00-08:00 不打扰。",
                 checked = autonomyEnabled,
                 onCheckedChange = { enabled ->
                     autonomyPreferences.setEnabled(enabled)
@@ -622,6 +623,37 @@ fun GlobalDisplaySettingsScreen(
                 },
                 backgroundColor = componentBackgroundColor
             )
+
+            if (autonomyEnabled) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = componentBackgroundColor),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "自主模式间隔：$autonomyInterval 分钟",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "往左拖勤一点，往右拖懒一点。它自己也能用 [[next:分钟]] 把下一次往后挪。",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Slider(
+                            value = autonomyInterval.toFloat(),
+                            onValueChange = {
+                                autonomyPreferences.setIntervalMinutes(it.roundToInt())
+                            },
+                            valueRange = 5f..240f,
+                            steps = 46
+                        )
+                    }
+                }
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
