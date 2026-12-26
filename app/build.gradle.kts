@@ -408,8 +408,8 @@ android {
         applicationId = "com.ai.assistance.operit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 181
-        versionName = "1.14.119+181"
+        versionCode = 182
+        versionName = "1.14.121+182"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 通用版（发给别人的包）关掉专属的甜话术

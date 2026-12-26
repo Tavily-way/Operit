@@ -2118,7 +2118,14 @@ class MessageProcessingDelegate(
                 finalMessage.copy(
                     content = segment,
                     contentStream = null,
-                    timestamp = ChatMessageTimestampAllocator.next(),
+                    // 第一段沿用流式期间那条消息的 timestamp：流式时已经按完整内容落过一条，
+                    // 这里再给首段分配新的 timestamp，就会多出一条一模一样的完整回复。
+                    timestamp =
+                        if (index == 0) {
+                            finalMessage.timestamp
+                        } else {
+                            ChatMessageTimestampAllocator.next()
+                        },
                     inputTokens = if (isLast) finalMessage.inputTokens else 0L,
                     outputTokens = if (isLast) finalMessage.outputTokens else 0L,
                     cachedInputTokens = if (isLast) finalMessage.cachedInputTokens else 0L,
