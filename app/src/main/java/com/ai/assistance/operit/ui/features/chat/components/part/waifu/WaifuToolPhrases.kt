@@ -13,11 +13,11 @@ private val NeutralWaifuToolPhrases: Map<String, String> =
         // 通用
         "tool" to "{name}在忙，稍等",
         // 记忆
-        "memory" to "感觉很重要，正在写入记忆",
-        "memorize" to "感觉很重要，正在写入记忆",
-        "memory_write" to "感觉很重要，正在写入记忆",
-        "memory_read" to "翻你的旧账",
-        "recall" to "翻你的旧账",
+        "memory" to "记一下这个",
+        "memorize" to "记一下这个",
+        "memory_write" to "记一下这个",
+        "memory_read" to "查一下记忆",
+        "recall" to "查一下记忆",
         // 搜索 / 网络
         "search" to "去外面打听",
         "web_search" to "去外面打听",

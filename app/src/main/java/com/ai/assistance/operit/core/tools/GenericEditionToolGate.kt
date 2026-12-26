@@ -13,7 +13,10 @@ import com.ai.assistance.operit.BuildConfig
  */
 object GenericEditionToolGate {
 
-    /** 通用版只放这些：看屏幕、点一点、翻记忆。 */
+    /**
+     * 通用版只放这些：看屏幕、点一点。
+     * 记忆类工具一律不给——通用版不该有任何翻记忆的动作，既省钱也不让人误会。
+     */
     val ALLOWED_TOOLS: Set<String> =
         setOf(
             // 屏幕 / 交互
@@ -27,11 +30,6 @@ object GenericEditionToolGate {
             "start_app",
             "device_info",
             "get_notifications",
-            // 记忆
-            "query_memory",
-            "get_memory_by_title",
-            "create_memory",
-            "update_memory",
         )
 
     val isGenericEdition: Boolean

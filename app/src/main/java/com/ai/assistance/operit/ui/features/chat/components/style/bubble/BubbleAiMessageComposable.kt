@@ -123,6 +123,10 @@ fun BubbleAiMessageComposable(
                 .replace(Regex("(?s)<tool[\\s\\S]*?</tool>"), "")
                 .replace(Regex("<tool_result[^>]*/>"), "")
                 .replace(Regex("<tool[^>]*/>"), "")
+                // 流式过程中标签还没闭合：也一起剔掉，否则整条被判成普通消息，
+                // 工具块就会掉回气泡里的老式卡片（露出英文工具名）
+                .replace(Regex("(?s)<tool_result\\b[^>]*>.*$"), "")
+                .replace(Regex("(?s)<tool\\b[^>]*>.*$"), "")
                 .trim()
         }
     val hasToolBlock = remember(message.content) { message.content.contains("<tool") }
