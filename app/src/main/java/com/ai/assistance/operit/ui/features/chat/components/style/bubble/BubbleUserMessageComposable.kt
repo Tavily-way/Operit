@@ -398,7 +398,11 @@ fun BubbleUserMessageComposable(
         // 文件（非图片）单独占一个气泡，像微信那样，不再贴在文字气泡上方当附件条
         val fileAttachments =
             remember(trailingAttachments) {
-                trailingAttachments.filterNot { it.type.startsWith("image/", ignoreCase = true) }
+                trailingAttachments
+                    .filterNot { it.type.startsWith("image/", ignoreCase = true) }
+                    // 插件/工具自己塞进来的（工作区上下文、屏幕快照之类）不显示，
+                    // 只有她自己从「+」里挑的文件才露出来
+                    .filterNot { isAutoAttachedFile(it) }
             }
         if (fileAttachments.isNotEmpty()) {
             Column(
@@ -464,7 +468,10 @@ fun BubbleUserMessageComposable(
         // 没有文字、只有图或文件：不留空气泡（文件卡/图本身就是那条消息）
         val imageOnly =
             textContent.isBlank() &&
-                (bitmaps.isNotEmpty() || fileAttachments.isNotEmpty())
+                (bitmaps.isNotEmpty() ||
+                    fileAttachments.isNotEmpty() ||
+                    // 被隐藏掉的插件附件也算「有东西」，不然会留一个空气泡
+                    trailingAttachments.any { isAutoAttachedFile(it) })
 
         // Message bubble
         if (bubbleWideLayoutEnabled && USE_WIDE_USER_LAYOUT) {
