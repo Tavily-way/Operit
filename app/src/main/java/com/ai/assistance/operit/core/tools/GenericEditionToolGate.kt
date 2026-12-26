@@ -47,9 +47,21 @@ object GenericEditionToolGate {
     val isGenericEdition: Boolean
         get() = BuildConfig.GENERIC_EDITION
 
+    /**
+     * 世界书这类插件工具的名字是「包名:工具名」，逐个列不现实，
+     * 按包名放进来：通用版也得能导入、编辑世界书。
+     */
+    private val ALLOWED_TOOL_PREFIXES =
+        listOf(
+            "worldbook_tools:",
+            "worldbook_tools_fixed:",
+        )
+
     /** 专属版永远放行；通用版只放行白名单。 */
     fun isAllowed(toolName: String): Boolean =
-        !BuildConfig.GENERIC_EDITION || toolName in ALLOWED_TOOLS
+        !BuildConfig.GENERIC_EDITION ||
+            toolName in ALLOWED_TOOLS ||
+            ALLOWED_TOOL_PREFIXES.any { toolName.startsWith(it) }
 
     /** 被闸门挡下时回给模型的话，简短，别浪费 token。 */
     fun blockedMessage(toolName: String): String =
