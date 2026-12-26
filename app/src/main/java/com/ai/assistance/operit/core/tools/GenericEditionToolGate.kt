@@ -30,6 +30,18 @@ object GenericEditionToolGate {
             "start_app",
             "device_info",
             "get_notifications",
+            // 角色卡 / 世界书：通用版也得能建卡、换卡、导入 SillyTavern 卡，
+            // 不然对方连自己的角色都导不进来
+            "list_character_cards",
+            "list_character_cards_settings",
+            "get_character_card",
+            "create_character_card",
+            "update_character_card",
+            "delete_character_card",
+            "set_active_character_card",
+            "clear_active_character_card",
+            "import_character_card_from_tavern_json",
+            "export_character_card_to_tavern_json",
         )
 
     val isGenericEdition: Boolean
