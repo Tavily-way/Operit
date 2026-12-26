@@ -402,7 +402,7 @@ fun BubbleUserMessageComposable(
             }
         if (fileAttachments.isNotEmpty()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp, start = 32.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp, start = 32.dp),
                 horizontalAlignment = Alignment.End,
             ) {
                 fileAttachments.forEach { attachment ->
@@ -437,7 +437,7 @@ fun BubbleUserMessageComposable(
                             }
                         },
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
         }
@@ -1260,7 +1260,7 @@ private fun FileAttachmentBubble(
     Surface(
         modifier =
             Modifier
-                .widthIn(max = 264.dp)
+                .widthIn(max = 238.dp)
                 .waterGlass(
                     enabled = waterGlassOn,
                     shape = shape,
@@ -1294,14 +1294,14 @@ private fun FileAttachmentBubble(
         modifier =
             Modifier
                 .clickable(enabled = enabled) { onClick() }
-                .padding(horizontal = 12.dp, vertical = 11.dp),
+                .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
             modifier =
                 Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(fileTypeAccent(attachment.type, attachment.filename)),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -1310,31 +1310,31 @@ private fun FileAttachmentBubble(
                 imageVector = fileTypeIcon(attachment.type, attachment.filename),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(17.dp),
+                modifier = Modifier.size(14.dp),
             )
             Text(
                 text = label,
                 color = Color.White,
-                fontSize = 7.sp,
+                fontSize = 6.5f.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(
                 text = attachment.filename.ifBlank { "文件" },
                 color = textColor,
-                fontSize = 14.sp,
+                fontSize = 12.5f.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = formatFileSize(attachment.size) + " · " + label + " 文件",
                 color = textColor.copy(alpha = 0.55f),
-                fontSize = 11.sp,
+                fontSize = 10f.sp,
                 maxLines = 1,
             )
         }
