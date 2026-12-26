@@ -1475,8 +1475,25 @@ private fun isAutoAttachedFile(attachment: AttachmentData): Boolean {
     if (attachment.filename.startsWith("Time:")) return true
     if (attachment.filename in AUTO_ATTACHED_LEGACY_NAMES) return true
     if (id.startsWith("content://") || id.startsWith("media_pool:")) return false
-    return id.startsWith("/") || id.startsWith("file://")
+    // 绝对路径不能一律当成插件塞的：她自己从下载/相册挑的文件也是绝对路径。
+    // 只认 App 自己那几个工作目录，别的地方来的都当她自己发的，照常显示。
+    if (id.startsWith("/") || id.startsWith("file://")) {
+        return AUTO_ATTACHED_PATH_MARKERS.any { id.contains(it) }
+    }
+    return false
 }
+
+/** 插件/工具塞文件时固定落在这几个目录里（见 OperitPaths）。 */
+private val AUTO_ATTACHED_PATH_MARKERS =
+    listOf(
+        "/cleanOnExit/",
+        "/workspace/",
+        "/plugins/",
+        "/bridge/",
+        "/exports/",
+        "/cache/",
+        "/files/",
+    )
 
 private val AUTO_ATTACHED_LEGACY_NAMES =
     setOf(
