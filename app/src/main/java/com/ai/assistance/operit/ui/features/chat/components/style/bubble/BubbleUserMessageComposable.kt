@@ -405,14 +405,30 @@ fun BubbleUserMessageComposable(
             }
         }
 
+        // 这条消息里她到底打了字没有：把所有附件标签剥掉再看还剩什么
+        val messagePlainText =
+            remember(message.content) {
+                ChatMarkupRegex.workspaceAttachmentTag
+                    .replace(
+                        ChatMarkupRegex.attachmentSelfClosingTag.replace(
+                            ChatMarkupRegex.attachmentTag.replace(message.content, ""),
+                            ""
+                        ),
+                        ""
+                    )
+                    .trim()
+            }
         // 文件（非图片）单独占一个气泡，像微信那样，不再贴在文字气泡上方当附件条
         val fileAttachments =
-            remember(trailingAttachments) {
+            remember(trailingAttachments, messagePlainText) {
                 trailingAttachments
                     .filterNot { it.type.startsWith("image/", ignoreCase = true) }
-                    // 插件/工具自己塞进来的（工作区上下文、屏幕快照之类）不显示，
-                    // 只有她自己从「+」里挑的文件才露出来
-                    .filterNot { isAutoAttachedFile(it) }
+                    // 两条判据：点名的那几个插件文件一定藏；其余只要她这条消息里一个字都没打、
+                    // 附件又不是她从选择器里挑的，也当插件塞的藏掉。她打了字就一律照常显示。
+                    .filterNot { attachment ->
+                        isAutoAttachedFile(attachment) ||
+                            (messagePlainText.isEmpty() && !isPickedByUser(attachment))
+                    }
             }
         if (fileAttachments.isNotEmpty()) {
             Column(
@@ -481,7 +497,11 @@ fun BubbleUserMessageComposable(
                 (bitmaps.isNotEmpty() ||
                     fileAttachments.isNotEmpty() ||
                     // 被隐藏掉的插件附件也算「有东西」，不然会留一个空气泡
-                    trailingAttachments.any { isAutoAttachedFile(it) })
+                    trailingAttachments.any { attachment ->
+                        !attachment.type.startsWith("image/", ignoreCase = true) &&
+                            (isAutoAttachedFile(attachment) ||
+                                (messagePlainText.isEmpty() && !isPickedByUser(attachment)))
+                    })
 
         // Message bubble
         if (bubbleWideLayoutEnabled && USE_WIDE_USER_LAYOUT) {
@@ -1466,6 +1486,12 @@ private fun CompactFileTag(
  * 她在输入框里主动挑的文件，id 一般是 content:// 或 media_pool:，走大卡片；
  * 指向本地绝对路径或 file:// 的，基本都是工作区/插件塞进来的，只给一行小标签。
  */
+/** 她通过「+」或相册挑的文件：URI 型来源，一律当她自己发的。 */
+private fun isPickedByUser(attachment: AttachmentData): Boolean {
+    val id = attachment.id
+    return id.startsWith("content://") || id.startsWith("media_pool:")
+}
+
 private fun isAutoAttachedFile(attachment: AttachmentData): Boolean {
     val id = attachment.id
     val name = attachment.filename.lowercase()
