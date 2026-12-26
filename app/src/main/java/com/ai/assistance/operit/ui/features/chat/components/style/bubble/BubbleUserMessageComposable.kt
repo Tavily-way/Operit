@@ -1470,9 +1470,22 @@ private fun isAutoAttachedFile(attachment: AttachmentData): Boolean {
     val id = attachment.id
     if (attachment.type == "application/vnd.workspace-context+xml") return true
     if (attachment.type == "text/json" && attachment.filename == "screen_content.json") return true
+    // message_insert 这类插件每轮塞进来的时间/电量包，文件名带 Time: 前缀，id 带下面这些前缀
+    if (id.startsWith("message_insert_extra_")) return true
+    if (attachment.filename.startsWith("Time:")) return true
+    if (attachment.filename in AUTO_ATTACHED_LEGACY_NAMES) return true
     if (id.startsWith("content://") || id.startsWith("media_pool:")) return false
     return id.startsWith("/") || id.startsWith("file://")
 }
+
+private val AUTO_ATTACHED_LEGACY_NAMES =
+    setOf(
+        "extra_info_time.txt",
+        "extra_info_battery.txt",
+        "extra_info_weather.txt",
+        "extra_info_location.txt",
+        "extra_info_notifications.txt",
+    )
 
 private val FILE_AUDIO_LABELS = setOf("M4A", "MP3", "WAV", "AAC", "FLAC", "OGG", "AMR", "AUDIO")
 private val FILE_ARCHIVE_LABELS = setOf("ZIP", "RAR", "7Z", "TAR", "GZ", "APK")

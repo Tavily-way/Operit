@@ -127,9 +127,15 @@ fun BubbleAiMessageComposable(
                 // 工具块就会掉回气泡里的老式卡片（露出英文工具名）
                 .replace(Regex("(?s)<tool_result\\b[^>]*>.*$"), "")
                 .replace(Regex("(?s)<tool\\b[^>]*>.*$"), "")
+                // 模型自己吐的 DSML 文本调用也剥掉，否则整段竖线标记会露在气泡里
+                .replace(Regex("(?s)<\\s*[|｜]{0,3}\\s*DSML[\\s\\S]*$"), "")
                 .trim()
         }
-    val hasToolBlock = remember(message.content) { message.content.contains("<tool") }
+    val hasToolBlock =
+        remember(message.content) {
+            message.content.contains("<tool") ||
+                message.content.contains("DSML", ignoreCase = true)
+        }
     val hasThinkBlock = remember(message.content) { message.content.contains("<think") }
     val isOnlyStructuredBlocks =
         strippedStructured.isEmpty() && (hasToolBlock || hasThinkBlock)

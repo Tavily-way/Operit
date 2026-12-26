@@ -199,6 +199,69 @@ object ChatMarkupRegex {
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
     )
 
+    // DeepSeek 一类模型会自己吐 <|DSML|invoke name="x"> 这种文本工具调用，
+    // 跟本项目的 <tool name="x"><param .../></tool> 对不上，这里先翻成人话再说。
+    private const val DSML_OPEN = """<\s*[|｜]{0,3}\s*DSML\s*[|｜]{0,3}\s*"""
+    private const val DSML_CLOSE = """</\s*[|｜]{0,3}\s*DSML\s*[|｜]{0,3}\s*"""
+
+    val dsmlInvokePattern = Regex(
+        DSML_OPEN + """invoke\s+name\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)""" +
+            DSML_CLOSE + """invoke\s*>""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    )
+
+    val dsmlParamPattern = Regex(
+        DSML_OPEN + """parameter\s+name\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)""" +
+            DSML_CLOSE + """parameter\s*>""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    )
+
+    private val dsmlCallsBlockPattern = Regex(
+        DSML_OPEN + """(?:tool_calls|calls|function_calls)\s*>[\s\S]*?""" +
+            DSML_CLOSE + """(?:tool_calls|calls|function_calls)\s*>""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+    )
+
+    private val dsmlLeftoverPattern = Regex(
+        """<\s*[|｜]{0,3}\s*DSML\s*[|｜]{0,3}\s*[^>]*>""",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun containsDsmlMarkup(content: String): Boolean =
+        content.contains("DSML", ignoreCase = true)
+
+    /** 把 DSML 文本调用翻成标准 <tool>/<param>；翻译不了的残留标记直接抹掉，免得露在聊天里。 */
+    fun normalizeDsmlToolCalls(content: String): String {
+        if (!containsDsmlMarkup(content)) return content
+        var out = content
+        dsmlInvokePattern.findAll(content).forEach { match ->
+            val name = match.groupValues[1]
+            val body = match.groupValues[2]
+            val params = StringBuilder()
+            dsmlParamPattern.findAll(body).forEach { param ->
+                params.append("<param name=\"")
+                params.append(escapeDsml(param.groupValues[1]))
+                params.append("\">")
+                params.append(escapeDsml(param.groupValues[2].trim()))
+                params.append("</param>")
+            }
+            out = out.replace(
+                match.value,
+                "<tool name=\"" + escapeDsml(name) + "\">" + params + "</tool>"
+            )
+        }
+        out = dsmlCallsBlockPattern.replace(out, "")
+        out = dsmlLeftoverPattern.replace(out, "")
+        return out.trim()
+    }
+
+    private fun escapeDsml(value: String): String =
+        value
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+
     fun isToolTagName(tagName: String?): Boolean {
         return tagName?.let { toolTagNameRegex.matches(it) } == true
     }
