@@ -55,6 +55,13 @@ fun BubbleStyleChatMessage(
     fromUserRequest: Boolean = false,
     showUserHeader: Boolean = true,
 ) {
+    // AI 气泡左右内边距统一取较大值：历史配置里左右不一致时，单行短句会明显偏左
+    val aiContentPadding =
+        if (bubbleAiContentPaddingLeft > bubbleAiContentPaddingRight) {
+            bubbleAiContentPaddingLeft
+        } else {
+            bubbleAiContentPaddingRight
+        }
     when (message.sender) {
         "user" -> {
             BubbleUserMessageComposable(
@@ -81,8 +88,8 @@ fun BubbleStyleChatMessage(
                 enableWaterGlass = aiMessageWaterGlassEnabled,
                 bubbleImageStyle = aiBubbleImageStyle,
                 bubbleRoundedCornersEnabled = bubbleAiRoundedCornersEnabled,
-                bubbleContentPaddingLeft = bubbleAiContentPaddingLeft,
-                bubbleContentPaddingRight = bubbleAiContentPaddingRight,
+                bubbleContentPaddingLeft = aiContentPadding,
+                bubbleContentPaddingRight = aiContentPadding,
                 initialThinkingExpanded = initialThinkingExpanded,
                 allowExpandedThinkingFullHeight = allowExpandedThinkingFullHeight,
                 expandThinkToolsGroups = expandThinkToolsGroups,
