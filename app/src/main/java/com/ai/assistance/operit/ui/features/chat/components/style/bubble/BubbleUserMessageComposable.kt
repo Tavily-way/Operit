@@ -1476,14 +1476,14 @@ private fun isAutoAttachedFile(attachment: AttachmentData): Boolean {
     if (attachment.type == "text/json" && name == "screen_content.json") return true
     if (id.startsWith("message_insert_extra_")) return true
     if (name.startsWith("time:")) return true
-    if (name.endsWith("bridge_context.txt")) return true
-    if (name.endsWith("_context.txt")) return true
-    if (name in AUTO_ATTACHED_LEGACY_NAMES) return true
+    // 只认这几个确切的插件文件名，绝不按后缀泛匹配：她自己的 txt 叫什么都得显示
+    if (name in AUTO_ATTACHED_EXACT_NAMES) return true
     return false
 }
 
-private val AUTO_ATTACHED_LEGACY_NAMES =
+private val AUTO_ATTACHED_EXACT_NAMES =
     setOf(
+        "snowluma_bridge_context.txt",
         "extra_info_time.txt",
         "extra_info_battery.txt",
         "extra_info_weather.txt",
