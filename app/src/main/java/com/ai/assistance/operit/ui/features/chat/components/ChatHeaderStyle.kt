@@ -97,7 +97,7 @@ private fun capsuleTintBoost(style: String): Float {
 }
 
 /**
- * 玻璃的面：左上角一片柔光，右下角两团极淡的青紫折射。
+ * 玻璃的面：左上角柔光，右下角两团极淡的中性反光（不掺青紫，免得看着发绿发紫）。
  * 只靠模糊和描边做出来的是塑料；这层光斑才是玻璃真正被认出来的地方。
  */
 private fun Modifier.glassSheen(intensity: Float = 1f): Modifier =
@@ -124,7 +124,7 @@ private fun Modifier.glassSheen(intensity: Float = 1f): Modifier =
                                 Brush.radialGradient(
                                         colors =
                                                 listOf(
-                                                        Color(0xFF7FE3D4).copy(alpha = 0.15f * intensity),
+                                                        Color.White.copy(alpha = 0.13f * intensity),
                                                         Color.Transparent
                                                 ),
                                         center = Offset(size.width * 0.82f, size.height * 0.88f),
@@ -138,7 +138,7 @@ private fun Modifier.glassSheen(intensity: Float = 1f): Modifier =
                                 Brush.radialGradient(
                                         colors =
                                                 listOf(
-                                                        Color(0xFFB6A4FF).copy(alpha = 0.13f * intensity),
+                                                        Color.White.copy(alpha = 0.09f * intensity),
                                                         Color.Transparent
                                                 ),
                                         center = Offset(size.width * 0.97f, size.height * 0.30f),

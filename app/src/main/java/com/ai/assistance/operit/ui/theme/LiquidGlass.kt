@@ -103,7 +103,7 @@ fun Modifier.liquidGlass(
                 lens(
                     refractionHeight = 12.dp.toPx(),
                     refractionAmount = 18.dp.toPx(),
-                    chromaticAberration = true,
+                    chromaticAberration = false,
                 )
             }
         },
