@@ -39,6 +39,8 @@ import com.ai.assistance.operit.ui.features.chat.components.part.ThinkToolsXmlNo
 import com.ai.assistance.operit.ui.features.chat.components.part.WaifuToolStepRow
 import com.ai.assistance.operit.ui.features.chat.components.part.waifu.WaifuToolRunRow
 import com.ai.assistance.operit.ui.features.chat.components.LinkPreviewDialog
+import com.ai.assistance.operit.ui.features.chat.components.linkcard.LinkCardExtractor
+import com.ai.assistance.operit.ui.features.chat.components.linkcard.LinkCardStrip
 import com.ai.assistance.operit.util.markdown.toCharStream
 import com.ai.assistance.operit.data.preferences.UserPreferencesManager
 import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
@@ -834,9 +836,34 @@ fun BubbleAiMessageComposable(
                         }
                     }
 
+                    val renderWithCards: @Composable () -> Unit = {
+                        val cardUrls =
+                            remember(message.content) {
+                                LinkCardExtractor.extract(message.content)
+                            }
+                        if (cardUrls.isEmpty()) {
+                            renderContent()
+                        } else {
+                            Column {
+                                renderContent()
+                                LinkCardStrip(
+                                    urls = cardUrls,
+                                    enabled = enableDialogs,
+                                    glassEnabled = liquidGlassEnabled || waterGlassEnabled,
+                                    onOpen = rememberedOnLinkClick,
+                                    modifier =
+                                        Modifier.padding(
+                                            start = contentPadStart,
+                                            end = contentPadEnd,
+                                            bottom = contentPadBottom,
+                                        ),
+                                )
+                            }
+                        }
+                    }
                     if (isInlineOnlyMessage) {
                         // 纯思考消息不画气泡背景，避免出现一个占满宽度的大对话框
-                        renderContent()
+                        renderWithCards()
                     } else if (effectiveBubbleImageStyle != null) {
                         BubbleImageBackgroundSurface(
                             imageStyle = effectiveBubbleImageStyle,
@@ -844,7 +871,7 @@ fun BubbleAiMessageComposable(
                             modifier = bubbleModifier,
                             contentPadding = PaddingValues(0.dp),
                         ) {
-                            renderContent()
+                            renderWithCards()
                         }
                     } else {
                         Surface(
@@ -884,7 +911,7 @@ fun BubbleAiMessageComposable(
                                     2.dp
                                 }
                         ) {
-                            renderContent()
+                            renderWithCards()
                         }
                     }
                 }
