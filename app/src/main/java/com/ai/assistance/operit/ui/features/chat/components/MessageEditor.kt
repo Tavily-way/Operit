@@ -103,6 +103,17 @@ fun parseMessageContentForEditor(content: String): List<ParsedMessagePart> {
     return parts
 }
 
+/**
+ * 思考链标签：think / thinking。
+ * 这类片段在消息编辑面板里只保留折叠标题，不给展开、不给编辑入口，
+ * 免得把 AI 的思考链原文铺在界面上（气泡里本来就是一行折叠的「思考摘要」）。
+ * 原文仍留在 parts 里，保存时按原样重组回去。
+ */
+private fun ParsedMessagePart.isThinkChainPart(): Boolean {
+    val name = tag?.trim()?.lowercase() ?: return false
+    return name == "think" || name == "thinking"
+}
+
 fun recomposeMessageFromParts(parts: List<ParsedMessagePart>): String {
     return parts.joinToString(separator = "") { part ->
         if (part.type == PartType.TEXT) {
@@ -284,15 +295,25 @@ fun MessageEditor(
                                         }
                                     }
                                     PartType.XML -> {
-                                        XmlTagItem(
-                                            part = part,
-                                            onClick = { partToEdit = index to part },
-                                            onDelete = {
-                                                val updatedParts = partsState.toMutableList()
-                                                updatedParts.removeAt(index)
-                                                partsState = updatedParts
-                                            }
-                                        )
+                                        if (part.isThinkChainPart()) {
+                                            ThinkChainCollapsedRow(
+                                                onDelete = {
+                                                    val updatedParts = partsState.toMutableList()
+                                                    updatedParts.removeAt(index)
+                                                    partsState = updatedParts
+                                                }
+                                            )
+                                        } else {
+                                            XmlTagItem(
+                                                part = part,
+                                                onClick = { partToEdit = index to part },
+                                                onDelete = {
+                                                    val updatedParts = partsState.toMutableList()
+                                                    updatedParts.removeAt(index)
+                                                    partsState = updatedParts
+                                                }
+                                            )
+                                        }
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
                                 }
@@ -447,6 +468,61 @@ fun MessageEditor(
                 showCreateTagDialog = false
             }
         )
+    }
+}
+
+/**
+ * 思考链在消息编辑面板里的折叠行：只有标题，没有展开箭头、没有编辑入口。
+ * 点不开、看不到内容，删掉就把整段思考链从这条消息里去掉。
+ */
+@Composable
+private fun ThinkChainCollapsedRow(
+    onDelete: () -> Unit
+) {
+    val context = LocalContext.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Outlined.Code,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = context.getString(R.string.thinking_summary),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "已折叠，不在这里展开",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
+            }
+
+            ActionIconButton(
+                icon = Icons.Default.Delete,
+                contentDescription = context.getString(R.string.delete),
+                onClick = onDelete
+            )
+        }
     }
 }
 
