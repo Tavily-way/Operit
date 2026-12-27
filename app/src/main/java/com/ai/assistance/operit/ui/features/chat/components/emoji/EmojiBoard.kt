@@ -113,8 +113,11 @@ private suspend fun copyToCache(context: Context, doc: DocumentFile): String? =
 
             // 静态图压一压：长边缩到 512 再存 PNG，1MB 多的图能掉到几十 KB
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            // 注意：inJustDecodeBounds 模式下 decodeStream 一定返回 null，
+            // 这里只能用它读宽高，不能把返回值当成成败判断，否则每张都判失败
             context.contentResolver.openInputStream(doc.uri)?.use {
                 BitmapFactory.decodeStream(it, null, bounds)
+                Unit
             } ?: return@runCatching null
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
 
