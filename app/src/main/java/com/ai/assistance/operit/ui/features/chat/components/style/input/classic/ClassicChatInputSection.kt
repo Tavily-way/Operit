@@ -19,6 +19,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import com.ai.assistance.operit.ui.features.chat.components.emoji.EmojiBoardDialog
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -122,6 +124,7 @@ fun ClassicChatInputSection(
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
+    val showEmojiBoard = remember { mutableStateOf(false) }
     val context = LocalContext.current
     val isProcessing =
         isLoading ||
@@ -593,6 +596,26 @@ fun ClassicChatInputSection(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
+                // 表情包按钮：点开是收藏的表情，按标签分组，点一张就加到输入框
+                Box(
+                    modifier =
+                    Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(enabled = true, onClick = { showEmojiBoard.value = true }),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.EmojiEmotions,
+                        contentDescription = "表情包",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
                 // Attachment button (+ 按钮) - 确保圆形
 
                 Box(
@@ -783,6 +806,15 @@ fun ClassicChatInputSection(
                 userQuery = userMessage.text,
                 onDismiss = { setShowAttachmentPanel(false) }
             )
+
+            if (showEmojiBoard.value) {
+                EmojiBoardDialog(
+                    onDismiss = { showEmojiBoard.value = false },
+                    onPick = { filePath ->
+                        onAttachmentRequest(filePath)
+                    }
+                )
+            }
 
             if (showFullscreenInput.value) {
                 FullscreenInputDialog(
