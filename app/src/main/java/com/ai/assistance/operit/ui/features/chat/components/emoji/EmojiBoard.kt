@@ -9,6 +9,12 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -160,7 +166,8 @@ private fun queryDisplayName(context: Context, uri: Uri): String? =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EmojiBoardDialog(
+fun EmojiBoardPanel(
+    visible: Boolean,
     onDismiss: () -> Unit,
     onPick: (filePath: String) -> Unit
 ) {
@@ -252,19 +259,36 @@ fun EmojiBoardDialog(
         loading = false
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    AnimatedVisibility(
+        visible = visible,
+        enter =
+            expandVertically(animationSpec = tween(200), expandFrom = Alignment.Bottom) +
+                fadeIn(),
+        exit =
+            shrinkVertically(animationSpec = tween(200), shrinkTowards = Alignment.Bottom) +
+                fadeOut()
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.72f),
-            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 2.dp
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxWidth().height(360.dp)) {
+                // 顶部指示条，跟附件面板一个样子
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(32.dp)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(1.5.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+                    )
+                }
                 // 顶栏
                 Row(
                     modifier = Modifier
@@ -364,7 +388,7 @@ fun EmojiBoardDialog(
                     )
                 }
 
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     when {
                         root == null ->
                             Column(

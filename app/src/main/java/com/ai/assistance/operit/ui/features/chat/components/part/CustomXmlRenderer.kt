@@ -1054,13 +1054,35 @@ class CustomXmlRenderer(
         // 思考全文：底部面板展示，不占用气泡空间
         if (showThinkSheet) {
             val sheetGlassOn = bubbleGlassWater || bubbleGlassLiquid
+            // 玻璃/磨砂要通透，sheet 本身就得透明；但要把玻璃收成一块卡，
+            // 把手显式画出来，四周留白，才既有抽屉形状又有气泡材质
             ModalBottomSheet(
                 onDismissRequest = { showThinkSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor =
                     if (sheetGlassOn) Color.Transparent else MaterialTheme.colorScheme.surface,
+                dragHandle = {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp, bottom = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .width(40.dp)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.30f)
+                                    )
+                        )
+                    }
+                },
             ) {
-                val sheetShape = RoundedCornerShape(22.dp)
+                val sheetShape = RoundedCornerShape(26.dp)
                 val sheetGlassModifier =
                     when {
                         bubbleGlassWater ->
@@ -1068,14 +1090,14 @@ class CustomXmlRenderer(
                                 enabled = true,
                                 shape = sheetShape,
                                 containerColor = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 6.dp,
+                                shadowElevation = 10.dp,
                             )
                         bubbleGlassLiquid ->
                             Modifier.liquidGlass(
                                 enabled = true,
                                 shape = sheetShape,
                                 containerColor = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 6.dp,
+                                shadowElevation = 10.dp,
                             )
                         else -> Modifier
                     }
@@ -1083,9 +1105,10 @@ class CustomXmlRenderer(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(bottom = 32.dp)
-                            .then(sheetGlassModifier),
+                            .padding(horizontal = 10.dp)
+                            .padding(bottom = 12.dp)
+                            .then(sheetGlassModifier)
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.thinking_summary),
