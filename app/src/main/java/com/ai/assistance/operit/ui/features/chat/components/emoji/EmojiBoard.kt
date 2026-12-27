@@ -99,7 +99,7 @@ private suspend fun copyToCache(context: Context, doc: DocumentFile, tag: String
             // 文件名带上标签前缀：模型拿到附件时看得到文件名，能从名字判断这是哪一类表情
             val safeTag = tag?.trim()?.takeIf { it.isNotBlank() } ?: UNCATEGORIZED
             val ext = rawName.substringAfterLast('.', "png").lowercase()
-            val name = "${safeTag}_${System.currentTimeMillis()}.$ext"
+            val name = "emoji_${safeTag}_${System.currentTimeMillis()}.$ext"
             val outDir = File(context.cacheDir, "emoji_out").apply { mkdirs() }
             val out = File(outDir, name)
             context.contentResolver.openInputStream(doc.uri)?.use { input ->

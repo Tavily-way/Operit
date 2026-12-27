@@ -323,6 +323,16 @@ fun BubbleUserMessageComposable(
                     withContext(Dispatchers.IO) { images.map { decodeAttachmentBitmap(it.content) } }
                 }
         }
+        // 表情包（从表情面板发的）用小尺寸显示，不按大图铺开
+        val emojiOnly =
+            remember(trailingAttachments, imageLinkIds) {
+                val imgs =
+                    trailingAttachments.filter {
+                        it.type.startsWith("image/", ignoreCase = true)
+                    }
+                imgs.isNotEmpty() && imageLinkIds.isEmpty() &&
+                    imgs.all { it.filename.startsWith("emoji_") }
+            }
         val bitmaps =
             remember(imageLinkBitmaps, attachmentBitmaps) {
                 imageLinkIds.map { imageLinkBitmaps[it] } + attachmentBitmaps
@@ -347,8 +357,13 @@ fun BubbleUserMessageComposable(
                         contentDescription = context.getString(R.string.user_uploaded_image),
                         modifier =
                             Modifier
-                                .widthIn(max = 200.dp)
-                                .heightIn(max = 260.dp)
+                                .then(
+                                    if (emojiOnly) {
+                                        Modifier.sizeIn(maxWidth = 140.dp, maxHeight = 140.dp)
+                                    } else {
+                                        Modifier.widthIn(max = 200.dp).heightIn(max = 260.dp)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable(enabled = enableDialogs) {
                                     selectedImageBitmap.value = bitmap
@@ -369,7 +384,13 @@ fun BubbleUserMessageComposable(
                     Box(
                         modifier =
                             Modifier
-                                .size(width = 196.dp, height = 232.dp)
+                                .then(
+                                    if (emojiOnly) {
+                                        Modifier.size(width = 140.dp, height = 140.dp)
+                                    } else {
+                                        Modifier.size(width = 196.dp, height = 232.dp)
+                                    }
+                                )
                                 .clip(RoundedCornerShape(10.dp)),
                     ) {
                         HorizontalPager(
