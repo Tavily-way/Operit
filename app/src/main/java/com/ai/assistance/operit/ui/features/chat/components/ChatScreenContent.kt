@@ -1154,7 +1154,9 @@ fun ChatScreenContent(
                     editingMessageIndex.value = null
                     editingMessageContent.value = ""
                 },
-                showResendButton = editingMessageType == "user"
+                showResendButton = editingMessageType == "user",
+                bubbleGlassWater = bubbleAiBubbleWaterGlass,
+                bubbleGlassLiquid = bubbleAiBubbleLiquidGlass
             )
         }
 

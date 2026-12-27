@@ -46,6 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ai.assistance.operit.R
+import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
+import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
+import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.waterGlass
 
 /**
  * 消息编辑器组件，用于编辑包含XML标签的消息
@@ -131,7 +135,10 @@ fun MessageEditor(
     onCancel: () -> Unit,
     onSave: () -> Unit,
     onResend: () -> Unit,
-    showResendButton: Boolean
+    showResendButton: Boolean,
+    // 跟随聊天气泡的玻璃/磨砂设置：AI 气泡开玻璃，编辑面板里的思考摘要行也开
+    bubbleGlassWater: Boolean = false,
+    bubbleGlassLiquid: Boolean = false
 ) {
     val context = LocalContext.current
     val initialParts = remember(editingMessageContent.value) {
@@ -298,6 +305,8 @@ fun MessageEditor(
                                         if (part.isThinkChainPart()) {
                                             ThinkChainCollapsedRow(
                                                 part = part,
+                                                glassWater = bubbleGlassWater,
+                                                glassLiquid = bubbleGlassLiquid,
                                                 onDelete = {
                                                     val updatedParts = partsState.toMutableList()
                                                     updatedParts.removeAt(index)
@@ -480,22 +489,51 @@ fun MessageEditor(
 @Composable
 private fun ThinkChainCollapsedRow(
     part: ParsedMessagePart,
+    glassWater: Boolean = false,
+    glassLiquid: Boolean = false,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    val glassShape = RoundedCornerShape(14.dp)
+    val waterEnabled = glassWater && isWaterGlassSupported()
+    val liquidEnabled = !waterEnabled && glassLiquid && isLiquidGlassSupported()
+    val glassEnabled = waterEnabled || liquidEnabled
+    val glassColor = MaterialTheme.colorScheme.surfaceVariant
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
         animationSpec = tween(durationMillis = 200),
         label = "thinkRowArrow"
     )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    val glassModifier =
+        when {
+            waterEnabled ->
+                Modifier.fillMaxWidth().waterGlass(
+                    enabled = true,
+                    shape = glassShape,
+                    containerColor = glassColor,
+                    shadowElevation = 6.dp,
+                )
+            liquidEnabled ->
+                Modifier.fillMaxWidth().liquidGlass(
+                    enabled = true,
+                    shape = glassShape,
+                    containerColor = glassColor,
+                    shadowElevation = 6.dp,
+                )
+            else -> Modifier.fillMaxWidth()
+        }
+
+    Column(
+        modifier =
+            if (glassEnabled) {
+                glassModifier.clip(glassShape)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(glassColor.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            }
     ) {
         Column {
             Row(
