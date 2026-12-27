@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.waterGlass
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Search
@@ -66,6 +68,9 @@ class CustomXmlRenderer(
     private val initialThinkingExpanded: Boolean = false,
     private val allowExpandedThinkingFullHeight: Boolean = false,
     private val enableDialogs: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
+    // 思考全文的底部面板要跟随气泡的玻璃设置（磨砂 / 玻璃），不写死成一块实心白板
+    private val bubbleGlassWater: Boolean = false,
+    private val bubbleGlassLiquid: Boolean = false,
     private val fallback: XmlContentRenderer = DefaultXmlRenderer()
 ) : XmlContentRenderer {
     // 定义渲染器能够处理的内置标签集合
@@ -1048,16 +1053,39 @@ class CustomXmlRenderer(
 
         // 思考全文：底部面板展示，不占用气泡空间
         if (showThinkSheet) {
+            val sheetGlassOn = bubbleGlassWater || bubbleGlassLiquid
             ModalBottomSheet(
                 onDismissRequest = { showThinkSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor =
+                    if (sheetGlassOn) Color.Transparent else MaterialTheme.colorScheme.surface,
             ) {
+                val sheetShape = RoundedCornerShape(22.dp)
+                val sheetGlassModifier =
+                    when {
+                        bubbleGlassWater ->
+                            Modifier.waterGlass(
+                                enabled = true,
+                                shape = sheetShape,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 6.dp,
+                            )
+                        bubbleGlassLiquid ->
+                            Modifier.liquidGlass(
+                                enabled = true,
+                                shape = sheetShape,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 6.dp,
+                            )
+                        else -> Modifier
+                    }
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = 32.dp),
+                            .padding(bottom = 32.dp)
+                            .then(sheetGlassModifier),
                 ) {
                     Text(
                         text = stringResource(id = R.string.thinking_summary),

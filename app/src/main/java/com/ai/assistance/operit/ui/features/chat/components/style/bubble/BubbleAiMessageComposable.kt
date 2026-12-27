@@ -282,14 +282,20 @@ fun BubbleAiMessageComposable(
         showStatusTags,
         initialThinkingExpanded,
         allowExpandedThinkingFullHeight,
-        enableDialogs
+        enableDialogs,
+        enableWaterGlass,
+        enableLiquidGlass
     ) {
         CustomXmlRenderer(
             showThinkingProcess = effectiveShowThinkingProcess,
             showStatusTags = showStatusTags,
             initialThinkingExpanded = initialThinkingExpanded,
             allowExpandedThinkingFullHeight = allowExpandedThinkingFullHeight,
-            enableDialogs = enableDialogs
+            enableDialogs = enableDialogs,
+            bubbleGlassWater = enableWaterGlass && isWaterGlassSupported(),
+            bubbleGlassLiquid =
+                !(enableWaterGlass && isWaterGlassSupported()) &&
+                    enableLiquidGlass && isLiquidGlassSupported()
         )
     }
 
