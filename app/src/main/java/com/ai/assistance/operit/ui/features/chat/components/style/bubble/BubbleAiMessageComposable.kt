@@ -614,7 +614,9 @@ fun BubbleAiMessageComposable(
                             modifier = bubbleModifier,
                             contentPadding = PaddingValues(0.dp),
                         ) {
-                            renderContent()
+                            Box(modifier = Modifier.wrapContentHeight(Alignment.CenterVertically)) {
+                                renderContent()
+                            }
                         }
                     } else {
                         Surface(
@@ -654,7 +656,11 @@ fun BubbleAiMessageComposable(
                                     2.dp
                                 },
                         ) {
-                            renderContent()
+                            // 气泡有最小高度，单行短句会在里面贴着上沿，看起来像往上飘；
+                            // wrapContentHeight 让内容在最小高度里垂直居中。
+                            Box(modifier = Modifier.wrapContentHeight(Alignment.CenterVertically)) {
+                                renderContent()
+                            }
                         }
                     }
                 }
@@ -881,7 +887,9 @@ fun BubbleAiMessageComposable(
                             modifier = bubbleModifier,
                             contentPadding = PaddingValues(0.dp),
                         ) {
-                            renderWithCards()
+                            Box(modifier = Modifier.wrapContentHeight(Alignment.CenterVertically)) {
+                                renderWithCards()
+                            }
                         }
                     } else {
                         Surface(
@@ -921,7 +929,9 @@ fun BubbleAiMessageComposable(
                                     2.dp
                                 }
                         ) {
-                            renderWithCards()
+                            Box(modifier = Modifier.wrapContentHeight(Alignment.CenterVertically)) {
+                                renderWithCards()
+                            }
                         }
                     }
                 }
