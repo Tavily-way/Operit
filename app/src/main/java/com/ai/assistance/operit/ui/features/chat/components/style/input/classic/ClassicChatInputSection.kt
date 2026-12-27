@@ -20,7 +20,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.outlined.EmojiEmotions
-import com.ai.assistance.operit.ui.features.chat.components.emoji.EmojiBoardDialog
+import com.ai.assistance.operit.ui.features.chat.components.emoji.EmojiBoardPanel
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -603,7 +603,14 @@ fun ClassicChatInputSection(
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable(enabled = true, onClick = { showEmojiBoard.value = true }),
+                        .clickable(
+                            enabled = true,
+                            onClick = {
+                                val willOpen = !showEmojiBoard.value
+                                showEmojiBoard.value = willOpen
+                                if (willOpen) setShowAttachmentPanel(false)
+                            }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -807,14 +814,13 @@ fun ClassicChatInputSection(
                 onDismiss = { setShowAttachmentPanel(false) }
             )
 
-            if (showEmojiBoard.value) {
-                EmojiBoardDialog(
-                    onDismiss = { showEmojiBoard.value = false },
-                    onPick = { filePath ->
-                        onAttachmentRequest(filePath)
-                    }
-                )
-            }
+            EmojiBoardPanel(
+                visible = showEmojiBoard.value,
+                onDismiss = { showEmojiBoard.value = false },
+                onPick = { filePath ->
+                    onAttachmentRequest(filePath)
+                }
+            )
 
             if (showFullscreenInput.value) {
                 FullscreenInputDialog(
