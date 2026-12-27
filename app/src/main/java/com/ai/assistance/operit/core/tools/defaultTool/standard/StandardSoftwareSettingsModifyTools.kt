@@ -406,9 +406,11 @@ class StandardSoftwareSettingsModifyTools(private val context: Context) {
             }
 
         val timeoutSec = ((waitMs + 999L) / 1000L).coerceAtLeast(1L)
+        // 一次性引擎：自带线程 + QuickJS 运行时，跑完必须 destroy，否则每次跑脚本漏一条线程。
+        val sandboxEngine = JsEngine(context)
         return try {
             val result =
-                JsEngine(context).executeScriptCode(
+                sandboxEngine.executeScriptCode(
                     script = scriptText,
                     params = parsedParams,
                     envOverrides = envOverrides,
@@ -432,6 +434,8 @@ class StandardSoftwareSettingsModifyTools(private val context: Context) {
             )
         } catch (e: Exception) {
             buildFailure(e.message ?: "Sandbox script execution failed")
+        } finally {
+            runCatching { sandboxEngine.destroy() }
         }
     }
 
