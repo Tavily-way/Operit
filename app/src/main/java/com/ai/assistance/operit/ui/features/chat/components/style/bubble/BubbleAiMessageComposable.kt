@@ -137,10 +137,28 @@ fun BubbleAiMessageComposable(
                 message.content.contains("DSML", ignoreCase = true)
         }
     val hasThinkBlock = remember(message.content) { message.content.contains("<think") }
+    // 正文被吞进思考块时（模型只写了 think、外面一个字没留，或者流式里 <think> 忘了闭合），
+    // 这一条以前会被判成“纯思考消息”，只显示成一行折叠的思考摘要，外面看起来就是个空气泡。
+    // 这里把思考块里的文字取出来兜底当正文，宁可摘要和正文重复，也不让气泡空着。
+    val thinkFallbackText =
+        remember(message.content, strippedStructured) {
+            if (strippedStructured.isNotEmpty() || !hasThinkBlock) {
+                ""
+            } else {
+                Regex("(?s)<think(?:ing)?[^>]*>([\\s\\S]*?)(?:</think(?:ing)?>|$)")
+                    .findAll(message.content)
+                    .map { it.groupValues[1].trim() }
+                    .filter { it.isNotEmpty() }
+                    .joinToString("\n")
+                    .trim()
+            }
+        }
     val isOnlyStructuredBlocks =
         strippedStructured.isEmpty() && (hasToolBlock || hasThinkBlock)
     // 纯思考消息（整条内容只有 think/thinking 块）不画气泡背景，只留紧凑的一行
     val isThinkingOnlyMessage = isOnlyStructuredBlocks && !hasToolBlock
+    // 正文被吞掉但思考块里有字：当作正常气泡渲染，别再让外面空着
+    val isThinkFallbackBody = isThinkingOnlyMessage && thinkFallbackText.isNotEmpty()
     // 纯工具步骤消息（含 think + tool 混合分段）同样不套气泡
     val isToolStepByMode =
         message.displayMode == com.ai.assistance.operit.data.model.ChatMessageDisplayMode.TOOL_STEP
@@ -148,7 +166,7 @@ fun BubbleAiMessageComposable(
     // 心声消息保持“无气泡”的紧凑内联样式；
     // 工具调用改成独立的“头像 + 深色半透明气泡”结构，见下面的 isToolStepMessage 分支
     val isToolStepMessage = isToolOnlyMessage
-    val isInlineOnlyMessage = isThinkingOnlyMessage
+    val isInlineOnlyMessage = isThinkingOnlyMessage && !isThinkFallbackBody
     val showBubbleHeader = showHeader || isToolStepMessage
     val context = LocalContext.current
     val preferencesManager = remember { UserPreferencesManager.getInstance(context) }
@@ -325,7 +343,7 @@ fun BubbleAiMessageComposable(
 
     MaterialTheme(typography = bubbleTypography) {
         ProvideAiMarkdownTextLayoutSettings {
-        if (isThinkingOnlyMessage) {
+        if (isThinkingOnlyMessage && !isThinkFallbackBody) {
             // 心声：头像与思考摘要标题同一行对齐，正文起点与标题一致，展开/折叠时头像不动
             val thinkAvatarModifier =
                 Modifier
@@ -560,7 +578,9 @@ fun BubbleAiMessageComposable(
                     val widePadBottom = if (isInlineOnlyMessage) 1.dp else 2.dp
                     val renderContent: @Composable () -> Unit = {
                         key(message.timestamp) {
-                            val stream = rememberRevisableTextStream(message.contentStream)
+                            val rawStream = rememberRevisableTextStream(message.contentStream)
+                            // 正文被吞进思考块的那条不走流式，直接用兜底文字画
+                            val stream = if (isThinkFallbackBody) null else rawStream
                             if (stream != null) {
                                 val charStream = remember(stream) { stream.toCharStream() }
                                 StreamMarkdownRenderer(
@@ -583,7 +603,7 @@ fun BubbleAiMessageComposable(
                                 )
                             } else {
                                 StreamMarkdownRenderer(
-                                    content = message.content,
+                                    content = if (isThinkFallbackBody) thinkFallbackText else message.content,
                                     textColor = textColor,
                                     backgroundColor = backgroundColor,
                                     onLinkClick = rememberedOnLinkClick,
@@ -806,7 +826,9 @@ fun BubbleAiMessageComposable(
                         // 使用 message.timestamp 作为 key，确保在重组期间，
                         // 只要是同一条消息，StreamMarkdownRenderer就不会被销毁和重建。
                         key(message.timestamp) {
-                            val stream = rememberRevisableTextStream(message.contentStream)
+                            val rawStream = rememberRevisableTextStream(message.contentStream)
+                            // 正文被吞进思考块的那条不走流式，直接用兜底文字画
+                            val stream = if (isThinkFallbackBody) null else rawStream
                             if (stream != null) {
                                 val charStream = remember(stream) { stream.toCharStream() }
                                 StreamMarkdownRenderer(
@@ -831,7 +853,7 @@ fun BubbleAiMessageComposable(
                                 // 对于已完成的静态消息，使用 content 参数的渲染器以支持Markdown
                                 // 共享相同的state，避免重新计算nodes等状态
                                 StreamMarkdownRenderer(
-                                    content = message.content,
+                                    content = if (isThinkFallbackBody) thinkFallbackText else message.content,
                                     textColor = textColor,
                                     backgroundColor = backgroundColor,
                                     onLinkClick = rememberedOnLinkClick,
