@@ -297,6 +297,7 @@ fun MessageEditor(
                                     PartType.XML -> {
                                         if (part.isThinkChainPart()) {
                                             ThinkChainCollapsedRow(
+                                                part = part,
                                                 onDelete = {
                                                     val updatedParts = partsState.toMutableList()
                                                     updatedParts.removeAt(index)
@@ -472,14 +473,22 @@ fun MessageEditor(
 }
 
 /**
- * 思考链在消息编辑面板里的折叠行：只有标题，没有展开箭头、没有编辑入口。
- * 点不开、看不到内容，删掉就把整段思考链从这条消息里去掉。
+ * 思考链在消息编辑面板里的折叠行：跟气泡里那行「思考摘要」同一个形态。
+ * 默认收起，点标题展开就能看内容（限高滚动，不铺满整个面板）；
+ * 不提供标签编辑入口，删掉就把整段思考链从这条消息里去掉。
  */
 @Composable
 private fun ThinkChainCollapsedRow(
+    part: ParsedMessagePart,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "thinkRowArrow"
+    )
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -488,40 +497,62 @@ private fun ThinkChainCollapsedRow(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Outlined.Code,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .rotate(rotation)
+                        .size(20.dp)
+                )
 
-            Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = context.getString(R.string.thinking_summary),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = "已折叠，不在这里展开",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+
+                ActionIconButton(
+                    icon = Icons.Default.Delete,
+                    contentDescription = context.getString(R.string.delete),
+                    onClick = onDelete
                 )
             }
 
-            ActionIconButton(
-                icon = Icons.Default.Delete,
-                contentDescription = context.getString(R.string.delete),
-                onClick = onDelete
-            )
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(animationSpec = tween(150)) + expandVertically(animationSpec = tween(150)),
+                exit = fadeOut(animationSpec = tween(150)) + shrinkVertically(animationSpec = tween(150))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+                ) {
+                    Text(
+                        text = part.content,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
         }
     }
 }
