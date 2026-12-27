@@ -159,8 +159,9 @@ fun BubbleAiMessageComposable(
         strippedStructured.isEmpty() && (hasToolBlock || hasThinkBlock)
     // 纯思考消息（整条内容只有 think/thinking 块）不画气泡背景，只留紧凑的一行
     val isThinkingOnlyMessage = isOnlyStructuredBlocks && !hasToolBlock
-    // 正文被吞掉但思考块里有字：当作正常气泡渲染，别再让外面空着
-    val isThinkFallbackBody = isThinkingOnlyMessage && thinkFallbackText.isNotEmpty()
+    // 思考内容不许当正文铺进气泡：以前那条“思考块里有字就兜底成正文”的逻辑会让她
+    // 看到整段内心独白被当成回复气泡展示。思考只走折叠行，点开看全文。
+    val isThinkFallbackBody = false
     // 纯工具步骤消息（含 think + tool 混合分段）同样不套气泡
     val isToolStepByMode =
         message.displayMode == com.ai.assistance.operit.data.model.ChatMessageDisplayMode.TOOL_STEP
@@ -168,6 +169,36 @@ fun BubbleAiMessageComposable(
     // 心声消息保持“无气泡”的紧凑内联样式；
     // 工具调用改成独立的“头像 + 深色半透明气泡”结构，见下面的 isToolStepMessage 分支
     val isToolStepMessage = isToolOnlyMessage
+    // 正文里夹着工具调用或思考块（非 waifu 分段的情况）：把它们剥出来单独一行放在气泡外面，
+    // 正文照常进气泡。思考与工具都不许被当成正文铺进气泡。
+    val closedThinkRegex =
+        remember { Regex("(?is)<think(?:ing)?\\b[^>]*>[\\s\\S]*?</think(?:ing)?\\s*>") }
+    val inlineToolBlocks =
+        remember(message.content) {
+            Regex("(?is)<tool_result\\b[^>]*>[\\s\\S]*?</tool_result\\s*>")
+                .findAll(message.content).joinToString("\n") { it.value } +
+                Regex("(?is)<tool\\b[^>]*>[\\s\\S]*?</tool\\s*>")
+                    .findAll(message.content).joinToString("\n") { it.value }
+        }
+    val inlineThinkBlocks =
+        remember(message.content) {
+            closedThinkRegex.findAll(message.content).joinToString("\n") { it.value }
+        }
+    val inlineBodyText =
+        remember(message.content) {
+            message.content
+                .replace(Regex("(?is)<tool_result\\b[^>]*>[\\s\\S]*?</tool_result\\s*>"), "")
+                .replace(Regex("(?is)<tool\\b[^>]*>[\\s\\S]*?</tool\\s*>"), "")
+                .replace(closedThinkRegex, "")
+                .replace(Regex("(?s)<tool_result\\b[^>]*>.*$"), "")
+                .replace(Regex("(?s)<tool\\b[^>]*>.*$"), "")
+                .trim()
+        }
+    val hasInlineStructuredInBubble =
+        (inlineToolBlocks.isNotEmpty() || inlineThinkBlocks.isNotEmpty()) &&
+            inlineBodyText.isNotEmpty() &&
+            !isToolStepMessage &&
+            !isThinkingOnlyMessage
     val isInlineOnlyMessage = isThinkingOnlyMessage && !isThinkFallbackBody
     val showBubbleHeader = showHeader || isToolStepMessage
     val context = LocalContext.current
@@ -413,6 +444,88 @@ fun BubbleAiMessageComposable(
                         }
                     }
                 }
+            }
+        } else if (hasInlineStructuredInBubble) {
+            // 工具调用挪到气泡外面单独一行，正文照常出气泡（跟 waifu 模式看到的一样）
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
+                            .alpha(alpha),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Spacer(modifier = Modifier.width(44.dp))
+                    Box(modifier = Modifier.weight(1f, fill = false)) {
+                        WaifuToolRunRow(
+                            content = inlineToolBlocks,
+                            baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                            roleName = message.roleName,
+                            showRoleName = showInlineRoleName,
+                            fromUserRequest = fromUserRequest,
+                        )
+                    }
+                }
+                if (inlineThinkBlocks.isNotEmpty() && effectiveShowThinkingProcess) {
+                    // 思考链同样挂在气泡外面，只显示折叠行，点开还是底部面板
+                    val inlineThinkState = remember(message.timestamp) { StreamMarkdownRendererState() }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = 4.dp, end = 10.dp, top = 1.dp, bottom = 1.dp)
+                                .alpha(alpha),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Spacer(modifier = Modifier.width(44.dp))
+                        Box(modifier = Modifier.weight(1f, fill = false)) {
+                            StreamMarkdownRenderer(
+                                content = inlineThinkBlocks,
+                                textColor = textColor,
+                                backgroundColor = Color.Transparent,
+                                onLinkClick = onLinkClick,
+                                xmlRenderer = xmlRenderer,
+                                nodeGrouper = nodeGrouper,
+                                enableDialogs = enableDialogs,
+                                modifier = Modifier.padding(start = 0.dp, top = 4.dp, end = 2.dp, bottom = 2.dp),
+                                state = inlineThinkState,
+                            )
+                        }
+                    }
+                }
+                BubbleAiMessageComposable(
+                    message =
+                        message.copy(
+                            content = inlineBodyText,
+                            contentStream = null,
+                            displayMode =
+                                com.ai.assistance.operit.data.model.ChatMessageDisplayMode.NORMAL,
+                        ),
+                    backgroundColor = backgroundColor,
+                    textColor = textColor,
+                    enableLiquidGlass = enableLiquidGlass,
+                    enableWaterGlass = enableWaterGlass,
+                    bubbleImageStyle = bubbleImageStyle,
+                    bubbleRoundedCornersEnabled = bubbleRoundedCornersEnabled,
+                    bubbleContentPaddingLeft = bubbleContentPaddingLeft,
+                    bubbleContentPaddingRight = bubbleContentPaddingRight,
+                    initialThinkingExpanded = initialThinkingExpanded,
+                    allowExpandedThinkingFullHeight = allowExpandedThinkingFullHeight,
+                    expandThinkToolsGroups = expandThinkToolsGroups,
+                    forceShowThinkingProcess = forceShowThinkingProcess,
+                    onLinkClick = onLinkClick,
+                    isHidden = isHidden,
+                    heightMemory = null,
+                    enableDialogs = enableDialogs,
+                    onAvatarLongPressMention = onAvatarLongPressMention,
+                    onAvatarDoubleTap = onAvatarDoubleTap,
+                    showHeader = showHeader,
+                    showNameOnly = showNameOnly,
+                    showTail = showTail,
+                    showInlineRoleName = showInlineRoleName,
+                    fromUserRequest = fromUserRequest,
+                )
             }
         } else if (isToolStepMessage || (hasToolBlock && isOnlyStructuredBlocks)) {
             // 工具调用：一行式小字，无卡片背景/边框/阴影，和气泡左缘对齐，点击展开细节
