@@ -92,12 +92,16 @@ private fun isImage(name: String?): Boolean {
 }
 
 /** 把 SAF 里的表情复制到缓存，返回一个真实文件路径，给附件链路用。 */
-private suspend fun copyToCache(context: Context, doc: DocumentFile): String? =
+private suspend fun copyToCache(context: Context, doc: DocumentFile, tag: String?): String? =
     withContext(Dispatchers.IO) {
         runCatching {
-            val name = doc.name ?: "emoji_${System.currentTimeMillis()}"
+            val rawName = doc.name ?: "emoji_${System.currentTimeMillis()}"
+            // 文件名带上标签前缀：模型拿到附件时看得到文件名，能从名字判断这是哪一类表情
+            val safeTag = tag?.trim()?.takeIf { it.isNotBlank() } ?: UNCATEGORIZED
+            val ext = rawName.substringAfterLast('.', "png").lowercase()
+            val name = "${safeTag}_${System.currentTimeMillis()}.$ext"
             val outDir = File(context.cacheDir, "emoji_out").apply { mkdirs() }
-            val out = File(outDir, "${System.currentTimeMillis()}_$name")
+            val out = File(outDir, name)
             context.contentResolver.openInputStream(doc.uri)?.use { input ->
                 out.outputStream().use { output -> input.copyTo(output) }
             } ?: return@runCatching null
@@ -380,7 +384,7 @@ fun EmojiBoardDialog(
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                                             .clickable {
                                                 scope.launch {
-                                                    val path = copyToCache(context, img)
+                                                    val path = copyToCache(context, img, currentTag?.name ?: root?.name)
                                                     if (path == null) {
                                                         hint = "这张发不出来，换一张试试"
                                                     } else {
