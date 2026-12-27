@@ -118,7 +118,7 @@ fun BubbleAiMessageComposable(
     val strippedStructured =
         remember(message.content) {
             message.content
-                .replace(Regex("(?s)<think[^>]*>[\\s\\S]*?</think(?:ing)?>"), "")
+                .replace(Regex("(?is)<\\s*think[^>]*>[\\s\\S]*?</\\s*think(?:ing)?\\s*>"), "")
                 .replace(Regex("(?s)<tool_result[\\s\\S]*?</tool_result>"), "")
                 .replace(Regex("(?s)<tool[\\s\\S]*?</tool>"), "")
                 .replace(Regex("<tool_result[^>]*/>"), "")
@@ -136,7 +136,8 @@ fun BubbleAiMessageComposable(
             message.content.contains("<tool") ||
                 message.content.contains("DSML", ignoreCase = true)
         }
-    val hasThinkBlock = remember(message.content) { message.content.contains("<think") }
+    val hasThinkBlock =
+        remember(message.content) { message.content.contains("<think", ignoreCase = true) }
     // 正文被吞进思考块时（模型只写了 think、外面一个字没留，或者流式里 <think> 忘了闭合），
     // 这一条以前会被判成“纯思考消息”，只显示成一行折叠的思考摘要，外面看起来就是个空气泡。
     // 这里把思考块里的文字取出来兜底当正文，宁可摘要和正文重复，也不让气泡空着。
@@ -145,11 +146,12 @@ fun BubbleAiMessageComposable(
             if (strippedStructured.isNotEmpty() || !hasThinkBlock) {
                 ""
             } else {
-                Regex("(?s)<think(?:ing)?[^>]*>([\\s\\S]*?)(?:</think(?:ing)?>|$)")
+                Regex("(?is)<\\s*think(?:ing)?[^>]*>([\\s\\S]*?)(?:</\\s*think(?:ing)?\\s*>|$)")
                     .findAll(message.content)
                     .map { it.groupValues[1].trim() }
                     .filter { it.isNotEmpty() }
                     .joinToString("\n")
+                    .replace(Regex("(?i)</?\\s*think(?:ing)?\\s*[^>]{0,80}>"), "")
                     .trim()
             }
         }

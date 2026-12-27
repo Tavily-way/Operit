@@ -106,10 +106,19 @@ internal fun buildQuickJsCompatScript(): String =
 
             function scheduleTimer(callback, delay, repeat, args) {
                 var timerId = timerState.nextId++;
+                // 记下这个定时器是从哪个脚本注册的，出问题时能沿着栈点出插件。
+                var origin = '';
+                try {
+                    var stackText = new Error().stack || '';
+                    origin = String(stackText).split('\n').slice(1, 4).join(' | ');
+                } catch (_originError) {
+                    origin = '';
+                }
                 timerState.entries[timerId] = {
                     callback: normalizeTimerCallback(callback),
                     args: args || [],
-                    repeat: !!repeat
+                    repeat: !!repeat,
+                    origin: origin
                 };
                 if (!root.NativeInterface || typeof root.NativeInterface.scheduleTimer !== 'function') {
                     throw new Error('NativeInterface.scheduleTimer is unavailable');
@@ -131,6 +140,9 @@ internal fun buildQuickJsCompatScript(): String =
                 if (!entry.repeat) {
                     delete timerState.entries[normalizedId];
                 }
+                // 计时：单个定时器回调长时间占着线程，往往就是它在无界拼接字符串。
+                var startedAt = Date.now();
+                var lastCost = 0;
                 try {
                     return entry.callback.apply(root, entry.args || []);
                 } catch (error) {
@@ -138,6 +150,21 @@ internal fun buildQuickJsCompatScript(): String =
                         root.reportDetailedError(error, 'Timer callback');
                     } else if (root.console && typeof root.console.error === 'function') {
                         root.console.error(String(error && error.message ? error.message : error));
+                    }
+                } finally {
+                    lastCost = Date.now() - startedAt;
+                    if (lastCost > 1000) {
+                        var now = Date.now();
+                        var lastReport = Number(entry.lastSlowReport || 0);
+                        if (now - lastReport > 30000) {
+                            entry.lastSlowReport = now;
+                            if (root.console && typeof root.console.warn === 'function') {
+                                root.console.warn(
+                                    '[timer] ' + (entry.repeat ? 'setInterval' : 'setTimeout') +
+                                    ' 单次耗时 ' + lastCost + 'ms, origin=' + (entry.origin || '(unknown)')
+                                );
+                            }
+                        }
                     }
                 }
             };

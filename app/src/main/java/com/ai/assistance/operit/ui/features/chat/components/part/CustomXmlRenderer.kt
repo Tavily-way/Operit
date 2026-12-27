@@ -286,7 +286,17 @@ class CustomXmlRenderer(
                 content.length
             }
 
-        return content.substring(startTagEnd + 1, contentEndExclusive).trim()
+        val extracted = content.substring(startTagEnd + 1, contentEndExclusive).trim()
+        // 模型经常把开标签写成 <thinking>、闭标签写成 </think>（或者反过来），
+        // 按同名找闭合就会找不到，于是把后面的正文连同 "&lt;/think&gt;" 一起吞进思考块，
+        // 表现出来就是正文被截断、弹窗尾巴上露出一行标签。这里统一把残留标签清掉。
+        return if (effectiveTagName == "think" || effectiveTagName == "thinking") {
+            extracted
+                .replace(Regex("(?i)</?\\s*think(?:ing)?\\s*[^>]{0,80}>"), "")
+                .trim()
+        } else {
+            extracted
+        }
     }
 
     /** 从工具调用XML提取参数内容 */
