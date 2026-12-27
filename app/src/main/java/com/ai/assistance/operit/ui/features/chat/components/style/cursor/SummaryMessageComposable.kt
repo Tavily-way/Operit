@@ -1,7 +1,9 @@
 package com.ai.assistance.operit.ui.features.chat.components.style.cursor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +29,7 @@ import com.ai.assistance.operit.data.model.ChatMessage
  * displays a slim divider with a summary indicator, which expands to show full content when
  * clicked.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SummaryMessageComposable(
     message: ChatMessage,
@@ -47,10 +50,12 @@ fun SummaryMessageComposable(
         Row(
             modifier =
                 Modifier.fillMaxWidth()
-                    .clickable(enabled = enableDialog) {
-                        // 仅在启用弹窗时才允许点击
-                        if (enableDialog) showSummaryDialog = true
-                    }
+                    // 长按也要能弹出详情（以前只有轻点有效，长按被外层吃掉，于是删除入口根本出不来）
+                    .combinedClickable(
+                        enabled = enableDialog,
+                        onClick = { if (enableDialog) showSummaryDialog = true },
+                        onLongClick = { if (enableDialog) showSummaryDialog = true }
+                    )
                     .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
