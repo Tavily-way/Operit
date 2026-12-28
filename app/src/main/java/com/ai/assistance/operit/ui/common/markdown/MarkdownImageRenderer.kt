@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -177,7 +178,15 @@ fun MarkdownImageRenderer(
                     contentDescription = null,
                     modifier =
                             Modifier.clip(RoundedCornerShape(12.dp))
-                                    .heightIn(max = maxImageHeight.dp),
+                                    .then(
+                                        // 表情库里的图（AI 发的表情包）按表情尺寸显示，别占半屏
+                                        if (imageUrl.contains("/emoji/") ||
+                                                imageUrl.contains("/custom_emoji/")) {
+                                            Modifier.sizeIn(maxWidth = 140.dp, maxHeight = 140.dp)
+                                        } else {
+                                            Modifier.heightIn(max = maxImageHeight.dp)
+                                        }
+                                    ),
                     contentScale = ContentScale.Fit,
                     onSuccess = { /* 移除复杂的宽高比计算 */},
                     loading = {

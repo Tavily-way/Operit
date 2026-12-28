@@ -1059,6 +1059,8 @@ class CustomXmlRenderer(
             ModalBottomSheet(
                 onDismissRequest = { showThinkSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                // 面板要一直铺到屏幕最底，别在底下留一条导航栏的空白
+                contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
                 containerColor =
                     if (sheetGlassOn) Color.Transparent else MaterialTheme.colorScheme.surface,
                 dragHandle = {

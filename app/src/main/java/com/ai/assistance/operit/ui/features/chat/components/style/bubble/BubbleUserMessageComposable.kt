@@ -324,14 +324,25 @@ fun BubbleUserMessageComposable(
                 }
         }
         // 表情包（从表情面板发的）用小尺寸显示，不按大图铺开
+        // 图片开了"直接处理"后会被转成 link 塞进图片池，附件里的 emoji_ 文件名就丢了，
+        // 所以还得从原始消息文本里认一次 emoji_ 附件；只有这一张图时才算表情
+        val rawHasEmojiImage =
+            remember(message.content) {
+                Regex("""filename\s*=\s*\\?["']?emoji_""", RegexOption.IGNORE_CASE)
+                    .containsMatchIn(message.content)
+            }
         val emojiOnly =
-            remember(trailingAttachments, imageLinkIds) {
+            remember(trailingAttachments, imageLinkIds, rawHasEmojiImage) {
                 val imgs =
                     trailingAttachments.filter {
                         it.type.startsWith("image/", ignoreCase = true)
                     }
-                imgs.isNotEmpty() && imageLinkIds.isEmpty() &&
-                    imgs.all { it.filename.startsWith("emoji_") }
+                if (!rawHasEmojiImage) {
+                    imgs.isNotEmpty() && imageLinkIds.isEmpty() &&
+                        imgs.all { it.filename.startsWith("emoji_") }
+                } else {
+                    imgs.size + imageLinkIds.size == 1
+                }
             }
         val bitmaps =
             remember(imageLinkBitmaps, attachmentBitmaps) {
