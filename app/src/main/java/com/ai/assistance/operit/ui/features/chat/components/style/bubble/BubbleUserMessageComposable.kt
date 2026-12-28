@@ -384,14 +384,29 @@ fun BubbleUserMessageComposable(
                     )
                 }
             } else {
+                // 多图：折成一张缩略图，旁边一个小「展开 N」，点了才铺开全部
+                var imagesExpanded by remember(message.id) { mutableStateOf(false) }
                 val pagerState = rememberPagerState(pageCount = { bitmaps.size })
-                Column(
+                val cover = bitmaps.firstOrNull { it != null } ?: bitmaps.firstOrNull()
+                Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(bottom = 4.dp, start = 32.dp),
-                    horizontalAlignment = Alignment.End,
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (!imagesExpanded && bitmaps.size > 1) {
+                        Text(
+                            text = "展开 ${bitmaps.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                            modifier =
+                                Modifier
+                                    .clickable(enabled = enableDialogs) { imagesExpanded = true }
+                                    .padding(end = 10.dp)
+                        )
+                    }
                     Box(
                         modifier =
                             Modifier
@@ -404,33 +419,53 @@ fun BubbleUserMessageComposable(
                                 )
                                 .clip(RoundedCornerShape(10.dp)),
                     ) {
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                            pageSpacing = 0.dp,
-                        ) { page ->
-                            val bmp = bitmaps[page]
-                            if (bmp != null) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(),
-                                    contentDescription = context.getString(R.string.user_uploaded_image),
-                                    modifier =
-                                        Modifier
-                                            .fillMaxSize()
-                                            .clickable(enabled = enableDialogs) {
-                                                selectedImageBitmap.value = bmp
-                                                showImagePreview.value = true
-                                            },
-                                    contentScale = ContentScale.Crop,
-                                )
-                            } else {
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxSize()
-                                            .background(Color.Black.copy(alpha = 0.06f)),
-                                )
+                        if (imagesExpanded) {
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize(),
+                                pageSpacing = 0.dp,
+                            ) { page ->
+                                val bmp = bitmaps[page]
+                                if (bmp != null) {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription =
+                                            context.getString(R.string.user_uploaded_image),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .clickable(enabled = enableDialogs) {
+                                                    selectedImageBitmap.value = bmp
+                                                    showImagePreview.value = true
+                                                },
+                                        contentScale = ContentScale.Crop,
+                                    )
+                                } else {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .background(Color.Black.copy(alpha = 0.06f)),
+                                    )
+                                }
                             }
+                        } else if (cover != null) {
+                            Image(
+                                bitmap = cover.asImageBitmap(),
+                                contentDescription = context.getString(R.string.user_uploaded_image),
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .clickable(enabled = enableDialogs) { imagesExpanded = true },
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.06f)),
+                            )
                         }
                     }
                 }
