@@ -341,7 +341,7 @@ fun BubbleUserMessageComposable(
                     imgs.isNotEmpty() && imageLinkIds.isEmpty() &&
                         imgs.all { it.filename.startsWith("emoji_") }
                 } else {
-                    imgs.size + imageLinkIds.size == 1
+                    true
                 }
             }
         val bitmaps =
@@ -370,7 +370,7 @@ fun BubbleUserMessageComposable(
                             Modifier
                                 .then(
                                     if (emojiOnly) {
-                                        Modifier.sizeIn(maxWidth = 140.dp, maxHeight = 140.dp)
+                                        Modifier.sizeIn(maxWidth = 110.dp, maxHeight = 110.dp)
                                     } else {
                                         Modifier.widthIn(max = 200.dp).heightIn(max = 260.dp)
                                     }
@@ -397,7 +397,7 @@ fun BubbleUserMessageComposable(
                             Modifier
                                 .then(
                                     if (emojiOnly) {
-                                        Modifier.size(width = 140.dp, height = 140.dp)
+                                        Modifier.size(width = 110.dp, height = 110.dp)
                                     } else {
                                         Modifier.size(width = 196.dp, height = 232.dp)
                                     }
