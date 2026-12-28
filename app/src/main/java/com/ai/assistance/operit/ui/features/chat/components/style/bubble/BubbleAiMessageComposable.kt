@@ -933,12 +933,13 @@ fun BubbleAiMessageComposable(
                                 if (isInlineOnlyMessage) {
                                     Modifier
                                 } else {
-                                    Modifier.defaultMinSize(minHeight = 44.dp)
+                                    Modifier.defaultMinSize(minHeight = 32.dp)
                                 }
                             )
                     // 纯思考消息不带气泡，内边距压到最小，视觉上只是一行思考摘要
-                    val contentPadTop = if (isInlineOnlyMessage) 2.dp else 12.dp
-                    val contentPadBottom = if (isInlineOnlyMessage) 2.dp else 12.dp
+                    // 上下内边距跟用户气泡对齐（4dp），AI 气泡不再比用户的高一截
+                    val contentPadTop = if (isInlineOnlyMessage) 2.dp else 4.dp
+                    val contentPadBottom = if (isInlineOnlyMessage) 2.dp else 4.dp
                     val contentPadStart =
                         if (isInlineOnlyMessage) 2.dp else bubbleContentPaddingLeft.dp
                     val contentPadEnd =
