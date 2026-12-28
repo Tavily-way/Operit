@@ -675,8 +675,7 @@ fun ChatArea(
                         message.content.trimStart().startsWith("<think", ignoreCase = true)
                 val isInlineRow = isToolStep || isThinkOnlyNow
                 val fromUserRequest = prevMessage?.sender == "user"
-                // 一组的第一条常常是思考/工具行（不带头像），头像要落在这一组的第一条正文上
-                // 头像要落在这一组的「第一条正文」上：往前扫同组消息，
+                // 一组的第一条常常是思考/工具行（不带头像），头像要落在这一组的第一条正文上                // 头像要落在这一组的「第一条正文」上：往前扫同组消息，
                 // 只要前面出现过正文就说明已经有头像了；前面全是思考/工具行则这里就是第一条正文
                 var hasTextBefore = false
                 var k = actualIndex - 1
@@ -694,7 +693,8 @@ fun ChatArea(
                 }
                 val isFirstTextInGroup = !hasTextBefore
                 val showAiAvatarHere =
-                    if (showAvatarEveryMessage) !isInlineRow
+                    // 开了「每条消息都显示头像」就每条都带，工具行、思考行也不例外
+                    if (showAvatarEveryMessage) true
                     else isFirstTextInGroup && !isInlineRow
 
                 // 同一轮里不再重复打时间：只有下一条隔了两分钟以上才显示
@@ -2017,7 +2017,18 @@ private fun LoadingDotsIndicator(textColor: Color) {
 /** waifu 模式下工具调用分段：内容以 <tool 开头。 */
 private fun isToolStepMessage(content: String): Boolean {
     val trimmed = content.trimStart()
-    return trimmed.startsWith("<tool", ignoreCase = true) && trimmed.length > 5
+    if (!trimmed.startsWith("<tool", ignoreCase = true) || trimmed.length <= 5) return false
+    // 工具块里还夹着正文（工具 + 思考 + 正文一条发过来）就不算纯工具步骤：
+    // 这种得按正文消息渲染，头像也要落在它身上
+    val bodyText =
+        trimmed
+            .replace(Regex("(?is)<\\s*think[^>]*>[\\s\\S]*?</\\s*think(?:ing)?\\s*>"), "")
+            .replace(Regex("(?s)<tool_result\\b[^>]*>[\\s\\S]*?</tool_result\\s*>"), "")
+            .replace(Regex("(?s)<tool\\b[^>]*>[\\s\\S]*?</tool\\s*>"), "")
+            .replace(Regex("(?s)<tool_result\\b[^>]*>.*$"), "")
+            .replace(Regex("(?s)<tool\\b[^>]*>.*$"), "")
+            .trim()
+    return bodyText.isEmpty()
 }
 
 /** 把从 index 开始的一串连续工具调用拼成一段内容，交给同一个工具行展示。 */

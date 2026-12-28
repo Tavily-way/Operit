@@ -209,6 +209,11 @@ fun BubbleAiMessageComposable(
     val bubbleShowAvatar = themeSnapshot.bubbleShowAvatar
     // 她开了「每条消息都显示头像」时，别再被总开关挡掉，不然非 waifu 模式下一条头像都没有
     val avatarEnabled = bubbleShowAvatar || themeSnapshot.bubbleAvatarEveryMessage
+    // 一条消息里工具/思考/正文分开摆时，整组只画一个头像，落在第一行上
+    val mixedAvatarOnToolRow =
+        avatarEnabled && showBubbleHeader && inlineToolBlocks.isNotEmpty()
+    val mixedAvatarOnThinkRow =
+        avatarEnabled && showBubbleHeader && inlineToolBlocks.isEmpty()
     val glassBlur = themeSnapshot.bubbleGlassBlur
     val glassBorder = themeSnapshot.bubbleGlassBorder
     val glassOverlay = themeSnapshot.bubbleGlassOverlay
@@ -464,7 +469,40 @@ fun BubbleAiMessageComposable(
                             .alpha(alpha),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    Spacer(modifier = Modifier.width(44.dp))
+                    if (mixedAvatarOnToolRow) {
+                        // 工具行和正文分开摆了，头像落在这一组的第一行上，正文不再光秃秃
+                        val mixedAvatarModifier =
+                            Modifier
+                                .size(32.dp)
+                                .clip(avatarShape)
+                                .combinedClickable(
+                                    onClick = { onAvatarDoubleTap?.invoke() },
+                                    onLongClick = {
+                                        val roleName = message.roleName.trim()
+                                        if (roleName.isNotEmpty()) {
+                                            onAvatarLongPressMention?.invoke(roleName)
+                                        }
+                                    },
+                                )
+                        if (!aiAvatarUri.isNullOrEmpty()) {
+                            Image(
+                                painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
+                                contentDescription = "AI Avatar",
+                                modifier = mixedAvatarModifier,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Assistant,
+                                contentDescription = "AI Avatar",
+                                modifier = mixedAvatarModifier,
+                                tint = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                    } else {
+                        Spacer(modifier = Modifier.width(44.dp))
+                    }
                     Box(modifier = Modifier.weight(1f, fill = false)) {
                         WaifuToolRunRow(
                             content = inlineToolBlocks,
@@ -486,7 +524,40 @@ fun BubbleAiMessageComposable(
                                 .alpha(alpha),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        Spacer(modifier = Modifier.width(44.dp))
+                        if (mixedAvatarOnThinkRow) {
+                            // 只有思考块没有工具块时，头像落在思考行上
+                            val mixedThinkAvatarModifier =
+                                Modifier
+                                    .size(32.dp)
+                                    .clip(avatarShape)
+                                    .combinedClickable(
+                                        onClick = { onAvatarDoubleTap?.invoke() },
+                                        onLongClick = {
+                                            val roleName = message.roleName.trim()
+                                            if (roleName.isNotEmpty()) {
+                                                onAvatarLongPressMention?.invoke(roleName)
+                                            }
+                                        },
+                                    )
+                            if (!aiAvatarUri.isNullOrEmpty()) {
+                                Image(
+                                    painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
+                                    contentDescription = "AI Avatar",
+                                    modifier = mixedThinkAvatarModifier,
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Assistant,
+                                    contentDescription = "AI Avatar",
+                                    modifier = mixedThinkAvatarModifier,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                        } else {
+                            Spacer(modifier = Modifier.width(44.dp))
+                        }
                         Box(modifier = Modifier.weight(1f, fill = false)) {
                             StreamMarkdownRenderer(
                                 content = inlineThinkBlocks,
@@ -528,7 +599,8 @@ fun BubbleAiMessageComposable(
                     enableDialogs = enableDialogs,
                     onAvatarLongPressMention = onAvatarLongPressMention,
                     onAvatarDoubleTap = onAvatarDoubleTap,
-                    showHeader = showHeader,
+                    // 头像已经在上面那一行画过了，正文不再重复
+                    showHeader = false,
                     showNameOnly = showNameOnly,
                     showTail = showTail,
                     showInlineRoleName = showInlineRoleName,
@@ -547,8 +619,8 @@ fun BubbleAiMessageComposable(
                         .offset(y = offsetY.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                if (false) {
-                    // 工具行/思考行不带头像
+                if (avatarEnabled && showBubbleHeader) {
+                    // 每条都显示头像时，工具行也要带；否则留空位对齐正文
                     val toolAvatarModifier =
                         Modifier
                             .size(32.dp)

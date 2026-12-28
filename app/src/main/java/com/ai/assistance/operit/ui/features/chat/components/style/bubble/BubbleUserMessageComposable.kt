@@ -239,6 +239,8 @@ fun BubbleUserMessageComposable(
     val resolvedDisplayName = if (isProxySender) proxySenderName else globalUserName
     val shouldShowResolvedName = !isHiddenPlaceholder && if (isProxySender) true else showUserName
     val shouldShowAvatar = !isHiddenPlaceholder && bubbleShowAvatar && showUserHeader
+    // 图片也跟文字气泡停在同一条右竖线上：有头像就让出头像位，没头像就按 44dp 内缩
+    val imageRightReserve = if (shouldShowAvatar) 40.dp else 44.dp
 
     // 添加状态控制内容预览
     val showContentPreview = remember { mutableStateOf(false) }
@@ -374,7 +376,7 @@ fun BubbleUserMessageComposable(
                 if (only == null) {
                     // 图确实没了才留个空位，一个字都不写
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(end = imageRightReserve),
                         horizontalArrangement = Arrangement.End,
                     ) {
                         Box(
@@ -388,7 +390,7 @@ fun BubbleUserMessageComposable(
                 } else {
                     val bitmap = only
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(end = imageRightReserve),
                         horizontalArrangement = Arrangement.End,
                     ) {
                     Image(
@@ -421,7 +423,7 @@ fun BubbleUserMessageComposable(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 4.dp, start = 32.dp),
+                            .padding(bottom = 4.dp, start = 32.dp, end = imageRightReserve),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
