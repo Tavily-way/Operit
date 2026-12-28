@@ -385,7 +385,7 @@ fun BubbleUserMessageComposable(
                 }
             } else {
                 // 多图：折成一张缩略图，旁边一个小「展开 N」，点了才铺开全部
-                var imagesExpanded by remember(message.id) { mutableStateOf(false) }
+                var imagesExpanded by remember(message.content) { mutableStateOf(false) }
                 val pagerState = rememberPagerState(pageCount = { bitmaps.size })
                 val cover = bitmaps.firstOrNull { it != null } ?: bitmaps.firstOrNull()
                 Row(
