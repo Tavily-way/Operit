@@ -665,23 +665,9 @@ fun ClassicChatInputSection(
 
                 // Send button (发送按钮) - 确保圆形
                 // 麦克风按钮支持"按住说话"：短按打开悬浮语音，长按录音自动转写
-                val holdToTalkEnabled =
-                    sendButtonEnabled && !showCancelAction && !showQueueAction && !canSendMessage
+                val holdToTalkEnabled = false // 语音入口已去掉，位置只留给发送
 
-                HoldToTalkVoiceButton(
-                    modifier = Modifier.size(36.dp),
-                    enabled = holdToTalkEnabled,
-                    onTap = {
-                        actualViewModel.onFloatingButtonClick(
-                            FloatingMode.FULLSCREEN,
-                            voicePermissionLauncher,
-                            colorScheme,
-                            typography,
-                        )
-                    },
-                    onTranscript = { text -> onUserMessageChange(TextFieldValue(text)) },
-                    onMessage = { message -> actualViewModel.showToast(message) },
-                ) {
+                Box(modifier = Modifier.size(36.dp)) {
                     Box(
                         modifier =
                         Modifier
@@ -731,14 +717,7 @@ fun ClassicChatInputSection(
                                             }
                                         }
 
-                                        else -> {
-                                            actualViewModel.onFloatingButtonClick(
-                                                FloatingMode.FULLSCREEN,
-                                                voicePermissionLauncher,
-                                                colorScheme,
-                                                typography
-                                            )
-                                        }
+                                        else -> Unit // 没内容时不再跳语音
                                     }
                                 }
                             ),
@@ -762,16 +741,16 @@ fun ClassicChatInputSection(
                                 showCancelAction -> Icons.Default.Close
                                 showQueueAction -> Icons.Default.Add
                                 canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                else -> Icons.Default.Mic
+                                else -> Icons.AutoMirrored.Filled.Send
                             },
                             contentDescription =
                             when {
                                 showCancelAction -> context.getString(R.string.cancel)
                                 showQueueAction -> context.getString(R.string.chat_queue_add_message)
                                 canSendMessage -> context.getString(R.string.send)
-                                else -> context.getString(R.string.voice_input)
+                                else -> context.getString(R.string.send)
                             },
-                            tint = iconTint,
+                            tint = if (canSendMessage || showCancelAction || showQueueAction) iconTint else iconTint.copy(alpha = 0.38f),
                             modifier = Modifier.size(18.dp)
                         )
                     }

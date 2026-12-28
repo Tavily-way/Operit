@@ -91,6 +91,9 @@ fun MenuLines(color: Color, modifier: Modifier = Modifier) {
  * 顶栏左边那一组：头像 + 名字 + 签名，全部浮在壁纸上。
  * 这一组没有背景色带、没有时间；整颗胶囊就是角色卡切换入口。
  */
+private const val DEFAULT_STATUS_SYMBOL = ">⊗<"
+
+/** 顶栏左边那一组：头像 + 名字 + 签名，全部浮在壁纸上。 */
 @Composable
 fun ChatHeader(
         showChatHistorySelector: Boolean,
@@ -144,12 +147,18 @@ fun ChatHeader(
         val displayNameForCard =
                 (cardName.ifBlank { activeCharacterName }).toChatHeaderName()
         val displayAvatarUri = cardAvatarUri ?: activeCharacterAvatarUri
+        // 她自己写的状态符号（颜文字）优先；没改过才退回角色卡描述。
+        // 以前是先看描述，导致她改完签名被描述盖住，改了等于没改。
+        val customStatus = ChatHeaderStyle.statusText.value
+        val hasCustomStatus =
+                customStatus.isNotBlank() && customStatus != DEFAULT_STATUS_SYMBOL
         val signature =
                 when {
                         inCall -> "通话中"
+                        hasCustomStatus -> customStatus
                         cardDescription.isNotBlank() ->
                                 cardDescription.trim().take(CHAT_HEADER_SIGNATURE_MAX_LENGTH)
-                        else -> ChatHeaderStyle.statusText.value
+                        else -> customStatus
                 }
         var editingStatus by remember { mutableStateOf(false) }
 
