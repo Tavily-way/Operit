@@ -3,6 +3,7 @@ package com.ai.assistance.operit.ui.features.chat.components.style.input.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,11 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +33,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 
 /**
  * 输入框上方那一行：她自己写的心声。
- * 平时只露一对爪印和一个小箭头，点开才摊开写的地方；不写也照样能发消息。
+ * 平时只露一对爪印和一个小箭头；点开是浮在上面的小窗，
+ * 不占输入区高度、不把输入框往下挤，写完关掉就跟着下一条消息发出去。
  */
 @Composable
 fun UserHeartRow(
@@ -43,18 +47,18 @@ fun UserHeartRow(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var showEditor by remember { mutableStateOf(false) }
     val iconTint = tint.copy(alpha = 0.6f)
 
-    Column(
+    Box(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.End,
+        contentAlignment = Alignment.CenterEnd,
     ) {
         Row(
             modifier =
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable { expanded = !expanded }
+                    .clickable { showEditor = true }
                     .padding(horizontal = 6.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -71,51 +75,80 @@ fun UserHeartRow(
                 tint = iconTint,
             )
             Icon(
-                imageVector =
-                    if (expanded) {
-                        Icons.Default.KeyboardArrowUp
-                    } else {
-                        Icons.Default.KeyboardArrowDown
-                    },
+                imageVector = Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = iconTint,
             )
         }
+    }
 
-        if (expanded) {
-            Box(
-                modifier =
-                    Modifier
-                        .padding(top = 2.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(tint.copy(alpha = 0.10f))
-                        .border(
-                            width = 1.dp,
-                            color = tint.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(14.dp),
-                        )
-                        .heightIn(min = 44.dp, max = 132.dp)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+    if (showEditor) {
+        Dialog(onDismissRequest = { showEditor = false }) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
             ) {
-                if (heart.text.isEmpty()) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(
-                        text = "写点心里话，选填，不写也能发",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = tint.copy(alpha = 0.6f),
+                        text = "心里话（选填）",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
+                    Text(
+                        text = "写下这条消息没说出口的部分，小克看得到。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
+                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+                                .border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                                .heightIn(min = 96.dp, max = 260.dp)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        if (heart.text.isEmpty()) {
+                            Text(
+                                text = "比如：其实我有点不好意思说……",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                            )
+                        }
+                        BasicTextField(
+                            value = heart,
+                            onValueChange = onHeartChange,
+                            textStyle =
+                                MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (heart.text.isNotEmpty()) {
+                            TextButton(onClick = { onHeartChange(TextFieldValue("")) }) {
+                                Text("清空")
+                            }
+                        }
+                        TextButton(onClick = { showEditor = false }) {
+                            Text("好了")
+                        }
+                    }
                 }
-                BasicTextField(
-                    value = heart,
-                    onValueChange = onHeartChange,
-                    textStyle =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            color = tint.copy(alpha = 0.95f),
-                        ),
-                    cursorBrush = SolidColor(tint.copy(alpha = 0.9f)),
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }
