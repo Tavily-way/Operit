@@ -69,6 +69,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.r
 import com.ai.assistance.operit.ui.features.chat.components.SimpleLinearProgressIndicator
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.UserHeartRow
 import com.ai.assistance.operit.ui.features.chat.components.voice.HoldToTalkVoiceButton
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
 import com.ai.assistance.operit.ui.floating.FloatingMode
@@ -172,6 +173,7 @@ fun ClassicChatInputSection(
     // Token limit calculation
     val currentWindowSize by actualViewModel.currentWindowSize.collectAsState()
     val maxWindowSizeInK by actualViewModel.maxWindowSizeInK.collectAsState()
+    val userHeartValue by actualViewModel.userHeart.collectAsState()
     val maxTokens = (maxWindowSizeInK * 1024).toLong().coerceAtLeast(0L)
     val userMessageTokens = remember(userMessage.text) { ChatUtils.estimateTokenCount(userMessage.text) }
     val projectedTokens = userMessageTokens.toLong() + currentWindowSize
@@ -304,6 +306,13 @@ fun ClassicChatInputSection(
                 ),
     ) {
         Column {
+            // 她自己的心声入口：选填，写了的会随这条消息一起发出去
+            UserHeartRow(
+                heart = userHeartValue,
+                onHeartChange = { actualViewModel.updateUserHeart(it) },
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
+            )
+
             // Reply preview section
             replyToMessage?.let { message ->
                 Surface(

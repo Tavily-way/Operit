@@ -261,6 +261,11 @@ class ChatViewModel(private val context: Context) : ViewModel() {
 
     // 消息处理相关
     val userMessage: StateFlow<TextFieldValue> by lazy { messageProcessingDelegate.userMessage }
+    // 她自己的心声（选填），随消息一起发出去
+    val userHeart: StateFlow<TextFieldValue> by lazy { messageProcessingDelegate.userHeart }
+    fun updateUserHeart(value: TextFieldValue) {
+        messageProcessingDelegate.updateUserHeart(value)
+    }
     val isLoading: StateFlow<Boolean> by lazy { messageProcessingDelegate.isLoading }
 
     // 会话隔离：仅当“当前聊天ID == 正在流式的聊天ID”时，才显示处理中/停止按钮

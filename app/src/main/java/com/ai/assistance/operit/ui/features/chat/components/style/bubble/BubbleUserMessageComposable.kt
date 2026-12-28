@@ -23,6 +23,9 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Assistant
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.PlayArrow
@@ -33,6 +36,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -137,13 +144,24 @@ fun BubbleUserMessageComposable(
     val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
 
+    // 她写的心声：从正文里剥出来单独放在气泡上方，正文照原样走
+    val heartMatch =
+        remember(message.content) {
+            Regex("〔心声〕([\\s\\S]*?)〔/心声〕").find(message.content)
+        }
+    val userHeartText = heartMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
+    val effectiveContent =
+        remember(message.content) {
+            message.content.replace(Regex("〔心声〕[\\s\\S]*?〔/心声〕\\n?"), "").trim()
+        }
+
     // Parse message content to separate text and attachments
     val parseResult =
-        remember(message.content, isHiddenPlaceholder) {
+        remember(effectiveContent, isHiddenPlaceholder) {
             if (isHiddenPlaceholder) {
                 MessageParseResult(processedText = "", trailingAttachments = emptyList())
             } else {
-                parseMessageContent(context, message.content)
+                parseMessageContent(context, effectiveContent)
             }
         }
     val textContent = parseResult.processedText
@@ -327,9 +345,9 @@ fun BubbleUserMessageComposable(
         // 图片开了"直接处理"后会被转成 link 塞进图片池，附件里的 emoji_ 文件名就丢了，
         // 所以还得从原始消息文本里认一次 emoji_ 附件；只有这一张图时才算表情
         val rawHasEmojiImage =
-            remember(message.content) {
+            remember(effectiveContent) {
                 Regex("""filename\s*=\s*\\?["']?emoji_""", RegexOption.IGNORE_CASE)
-                    .containsMatchIn(message.content)
+                    .containsMatchIn(effectiveContent)
             }
         val emojiOnly =
             remember(trailingAttachments, imageLinkIds, rawHasEmojiImage) {
@@ -514,11 +532,11 @@ fun BubbleUserMessageComposable(
 
         // 这条消息里她到底打了字没有：把所有附件标签剥掉再看还剩什么
         val messagePlainText =
-            remember(message.content) {
+            remember(effectiveContent) {
                 ChatMarkupRegex.workspaceAttachmentTag
                     .replace(
                         ChatMarkupRegex.attachmentSelfClosingTag.replace(
-                            ChatMarkupRegex.attachmentTag.replace(message.content, ""),
+                            ChatMarkupRegex.attachmentTag.replace(effectiveContent, ""),
                             ""
                         ),
                         ""
@@ -817,6 +835,11 @@ fun BubbleUserMessageComposable(
                     }
                 }
                 
+                // 她说给自己的心里话：折叠时只留爪印，点开才摊开小框
+                if (userHeartText != null && !isHiddenPlaceholder) {
+                    UserHeartBlock(heartText = userHeartText, tint = effectiveTextColor)
+                }
+
                 // Message bubble
                 BoxWithConstraints {
                     val maxBubbleWidth = maxWidth * 0.85f
@@ -1721,6 +1744,86 @@ private fun UserMessageTextWithCards(
                 onOpen = onOpen,
                 modifier = Modifier.padding(top = 6.dp),
             )
+        }
+    }
+}
+
+/**
+ * 她的心声：折叠时只有一对爪印和一个小箭头，不带底、不带字；
+ * 点开才在她气泡上方摊开一个虚线小框，把心里话原文放进去。
+ */
+@Composable
+private fun UserHeartBlock(heartText: String, tint: Color) {
+    var expanded by remember(heartText) { mutableStateOf(false) }
+    val heartColor = tint.copy(alpha = 0.62f)
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp, end = 4.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Pets,
+                contentDescription = null,
+                modifier = Modifier.size(13.dp),
+                tint = heartColor,
+            )
+            Icon(
+                imageVector = Icons.Default.Pets,
+                contentDescription = null,
+                modifier = Modifier.size(11.dp).padding(start = 1.dp),
+                tint = heartColor,
+            )
+            Icon(
+                imageVector =
+                    if (expanded) {
+                        Icons.Default.KeyboardArrowUp
+                    } else {
+                        Icons.Default.KeyboardArrowDown
+                    },
+                contentDescription = null,
+                modifier = Modifier.size(13.dp),
+                tint = heartColor,
+            )
+        }
+
+        if (expanded) {
+            Box(
+                modifier =
+                    Modifier
+                        .padding(top = 4.dp)
+                        .widthIn(max = 260.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(tint.copy(alpha = 0.05f))
+                        .drawBehind {
+                            drawRoundRect(
+                                color = tint.copy(alpha = 0.32f),
+                                cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                                style =
+                                    Stroke(
+                                        width = 1.dp.toPx(),
+                                        pathEffect =
+                                            PathEffect.dashPathEffect(
+                                                floatArrayOf(6.dp.toPx(), 5.dp.toPx()),
+                                            ),
+                                    ),
+                            )
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = heartText,
+                    color = tint.copy(alpha = 0.82f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

@@ -156,9 +156,13 @@ class MessageProcessingDelegate(
     ) {
         coroutineScope.launch(Dispatchers.IO) {
             try {
+                // 心声是她没说出口的心里话，不进标题
+                val titleSourceText =
+                    userText.replace(Regex("〔心声〕[\\s\\S]*?〔/心声〕\\n?"), "").trim()
+                        .ifBlank { userText }
                 val generatedTitle = EnhancedAIService.getChatInstance(context, chatId)
                     .generateConversationTitle(
-                        userText = userText,
+                        userText = titleSourceText,
                         attachmentFileNames = attachments.map { it.fileName }
                     )
                     .trim()
@@ -186,6 +190,10 @@ class MessageProcessingDelegate(
 
     private val _userMessage = MutableStateFlow(TextFieldValue(""))
     val userMessage: StateFlow<TextFieldValue> = _userMessage.asStateFlow()
+    // 她自己的「心声」：选填，随消息一起发出去，AI 当她的心里话读
+    private val _userHeart = MutableStateFlow(TextFieldValue(""))
+    val userHeart: StateFlow<TextFieldValue> = _userHeart.asStateFlow()
+    private val userHeartDraftsByChatId = ConcurrentHashMap<String, TextFieldValue>()
     private val userMessageDraftsByChatId = ConcurrentHashMap<String, TextFieldValue>()
     @Volatile
     private var activeDraftChatId: String? = null
@@ -641,29 +649,60 @@ class MessageProcessingDelegate(
         }
 
         val currentValue = _userMessage.value
+        val currentHeart = _userHeart.value
         if (previousChatId != null) {
             saveUserMessageDraft(previousChatId, currentValue)
+            saveUserHeartDraft(previousChatId, currentHeart)
         }
 
         activeDraftChatId = chatId
         if (chatId == null) {
             _userMessage.value = TextFieldValue("")
+            _userHeart.value = TextFieldValue("")
             return
         }
 
         val savedDraft = userMessageDraftsByChatId[chatId]
+        val savedHeart = userHeartDraftsByChatId[chatId]
         if (savedDraft != null) {
             _userMessage.value = savedDraft
+            _userHeart.value = savedHeart ?: TextFieldValue("")
             return
         }
 
         if (previousChatId == null && currentValue.text.isNotEmpty()) {
             saveUserMessageDraft(chatId, currentValue)
             _userMessage.value = currentValue
+            _userHeart.value = currentHeart
             return
         }
 
         _userMessage.value = TextFieldValue("")
+        _userHeart.value = savedHeart ?: TextFieldValue("")
+    }
+
+    fun updateUserHeart(value: TextFieldValue) {
+        _userHeart.value = value
+        val chatId = activeDraftChatId
+        if (chatId != null) {
+            saveUserHeartDraft(chatId, value)
+        }
+    }
+
+    private fun saveUserHeartDraft(chatId: String, value: TextFieldValue) {
+        if (value.text.isEmpty()) {
+            userHeartDraftsByChatId.remove(chatId)
+            return
+        }
+
+        userHeartDraftsByChatId[chatId] = value
+    }
+
+    private fun clearUserHeartDraft(chatId: String) {
+        userHeartDraftsByChatId.remove(chatId)
+        if (activeDraftChatId == chatId) {
+            _userHeart.value = TextFieldValue("")
+        }
     }
 
     fun updateUserMessage(message: String) {
@@ -760,7 +799,15 @@ class MessageProcessingDelegate(
             groupParticipantNamesText: String? = null,
             turnOptions: ChatTurnOptions = ChatTurnOptions()
     ) {
-        val rawMessageText = messageTextOverride ?: _userMessage.value.text
+        val rawBaseText = messageTextOverride ?: _userMessage.value.text
+        // 心声随消息一起发出去，让 AI 当她的心里话读；正文空时不发
+        val heartText = if (messageTextOverride == null) _userHeart.value.text.trim() else ""
+        val rawMessageText =
+            if (heartText.isNotEmpty() && rawBaseText.isNotBlank()) {
+                "〔心声〕$heartText〔/心声〕\n$rawBaseText"
+            } else {
+                rawBaseText
+            }
         // 群组编排模式下，允许空消息（后续成员不需要用户消息）
         if (rawMessageText.isBlank() && attachments.isEmpty() && !isAutoContinuation && !isGroupOrchestrationTurn) {
             AppLogger.d(
@@ -785,6 +832,7 @@ class MessageProcessingDelegate(
         
         if (messageTextOverride == null) {
             clearUserMessageDraft(chatId)
+            clearUserHeartDraft(chatId)
         }
         resetCurrentTurnToolInvocationCount(chatId)
         chatRuntime.responseStream = null

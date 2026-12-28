@@ -144,6 +144,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.I
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleDefinition
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuTogglePluginRegistry
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleSlots
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.UserHeartRow
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ThinkingQualitySlider
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
@@ -361,6 +362,7 @@ fun AgentChatInputSection(
 
     val toolProgressEvent by ToolProgressBus.progress.collectAsState()
     val currentModelName by actualViewModel.modelName.collectAsState()
+    val userHeartValue by actualViewModel.userHeart.collectAsState()
     val configMappingWithIndex by
         functionalConfigManager.functionConfigMappingWithIndexFlow.collectAsState(initial = emptyMap())
     val configSummaries by
@@ -658,6 +660,13 @@ fun AgentChatInputSection(
 
     Surface(color = Color.Transparent, modifier = floatingContainerModifier) {
         Column {
+            // 她自己的心声入口：选填，写了的会随这条消息一起发出去
+            UserHeartRow(
+                heart = userHeartValue,
+                onHeartChange = { actualViewModel.updateUserHeart(it) },
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
+            )
+
             replyToMessage?.let { message ->
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
