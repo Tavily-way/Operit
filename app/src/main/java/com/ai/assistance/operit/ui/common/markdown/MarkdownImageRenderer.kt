@@ -182,7 +182,7 @@ fun MarkdownImageRenderer(
                                         // 表情库里的图（AI 发的表情包）按表情尺寸显示，别占半屏
                                         if (imageUrl.contains("/emoji/") ||
                                                 imageUrl.contains("/custom_emoji/")) {
-                                            Modifier.sizeIn(maxWidth = 110.dp, maxHeight = 110.dp)
+                                            Modifier.sizeIn(maxWidth = 78.dp, maxHeight = 78.dp)
                                         } else {
                                             Modifier.heightIn(max = maxImageHeight.dp)
                                         }
