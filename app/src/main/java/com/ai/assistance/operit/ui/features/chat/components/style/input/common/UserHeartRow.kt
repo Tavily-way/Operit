@@ -34,6 +34,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.waterGlass
 
 /**
  * 输入框上方那一行：她自己写的心声。
@@ -49,6 +52,11 @@ fun UserHeartRow(
 ) {
     var showEditor by remember { mutableStateOf(false) }
     val iconTint = tint.copy(alpha = 0.6f)
+    val themeSnapshot = LocalThemePreferenceSnapshot.current
+    val glassWater = themeSnapshot.heartEditorWaterGlass
+    val glassLiquid = themeSnapshot.heartEditorLiquidGlass
+    val glassOn = glassWater || glassLiquid
+    val editorShape = RoundedCornerShape(20.dp)
 
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -85,10 +93,31 @@ fun UserHeartRow(
 
     if (showEditor) {
         Dialog(onDismissRequest = { showEditor = false }) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp,
+            // 材质她在「设置 → 主题 → 输入」里自己挑：磨砂 / 液体玻璃 / 都不开就是实底
+            Box(
+                modifier =
+                    Modifier
+                        .waterGlass(
+                            enabled = glassWater,
+                            shape = editorShape,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 12.dp,
+                        )
+                        .liquidGlass(
+                            enabled = glassLiquid,
+                            shape = editorShape,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 12.dp,
+                            enableLens = false,
+                        )
+                        .clip(editorShape)
+                        .background(
+                            if (glassOn) {
+                                Color.Transparent
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            }
+                        ),
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(

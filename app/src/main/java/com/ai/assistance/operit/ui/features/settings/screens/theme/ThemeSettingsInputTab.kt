@@ -34,6 +34,8 @@ internal fun ThemeSettingsInputTab(
     val chatInputFloating = values.requiredBoolean("chat_input_floating")
     val chatInputLiquidGlass = values.requiredBoolean("chat_input_liquid_glass")
     val chatInputWaterGlass = values.requiredBoolean("chat_input_water_glass")
+    val heartEditorLiquidGlass = values.requiredBoolean("heart_editor_liquid_glass")
+    val heartEditorWaterGlass = values.requiredBoolean("heart_editor_water_glass")
 
     Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), colors = cardColors) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -115,6 +117,35 @@ internal fun ThemeSettingsInputTab(
                     onCheckedChange = { editorSession.setBoolean("chat_input_water_glass", it) },
                 )
             }
+        }
+    }
+
+    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), colors = cardColors) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "心声小窗",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            Text(
+                text = "点输入框上方那对爪印写心里话时，浮出来的那个小窗用哪种材质",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            ThemeSettingsInputSwitch(
+                title = "磨砂玻璃",
+                description = "毛玻璃底，跟气泡的磨砂一个路子",
+                checked = heartEditorWaterGlass,
+                onCheckedChange = { editorSession.setBoolean("heart_editor_water_glass", it) },
+            )
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            ThemeSettingsInputSwitch(
+                title = "液体玻璃",
+                description = "带折射的玻璃质感，跟气泡的液体玻璃一致",
+                checked = heartEditorLiquidGlass,
+                onCheckedChange = { editorSession.setBoolean("heart_editor_liquid_glass", it) },
+            )
         }
     }
 }

@@ -87,6 +87,8 @@ data class ThemePreferenceValues(
                     "chat_input_floating" to false,
                     "chat_input_liquid_glass" to false,
                     "chat_input_water_glass" to false,
+                    "heart_editor_liquid_glass" to false,
+                    "heart_editor_water_glass" to false,
                     "force_app_bar_content_color_enabled" to false,
                     "chat_header_overlay_mode" to true,
                     "use_background_blur" to false,
@@ -201,6 +203,9 @@ data class ThemePreferenceSnapshot(
     val chatInputFloating: Boolean get() = values.requiredBoolean("chat_input_floating")
     val chatInputLiquidGlass: Boolean get() = values.requiredBoolean("chat_input_liquid_glass")
     val chatInputWaterGlass: Boolean get() = values.requiredBoolean("chat_input_water_glass")
+    // 心声小窗的材质（她在设置里自己选）
+    val heartEditorLiquidGlass: Boolean get() = values.requiredBoolean("heart_editor_liquid_glass")
+    val heartEditorWaterGlass: Boolean get() = values.requiredBoolean("heart_editor_water_glass")
     val forceAppBarContentColor: Boolean
         get() = values.requiredBoolean("force_app_bar_content_color_enabled")
     val appBarContentColorMode: String get() = values.requiredString("app_bar_content_color_mode")
