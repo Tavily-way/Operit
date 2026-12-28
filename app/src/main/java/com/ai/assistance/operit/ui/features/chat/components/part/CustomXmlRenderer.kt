@@ -1082,7 +1082,8 @@ class CustomXmlRenderer(
                     }
                 },
             ) {
-                val sheetShape = RoundedCornerShape(26.dp)
+                // 面板要像抽屉那样贴满屏宽和底部，圆角只在上面两颗
+                val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
                 val sheetGlassModifier =
                     when {
                         bubbleGlassWater ->
@@ -1105,10 +1106,9 @@ class CustomXmlRenderer(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp)
-                            .padding(bottom = 12.dp)
                             .then(sheetGlassModifier)
-                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                            .padding(horizontal = 20.dp)
+                            .padding(top = 18.dp, bottom = 30.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.thinking_summary),

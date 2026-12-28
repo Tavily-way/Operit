@@ -43,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.documentfile.provider.DocumentFile
+import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.waterGlass
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -148,8 +151,15 @@ private suspend fun copyToCache(context: Context, doc: DocumentFile): String? =
                     decoded
                 }
 
-            val out = File(outDir, "emoji_$base.png")
-            out.outputStream().use { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // PNG 100 基本等于没压，直接 WEBP 82，长边 512 → 体积掉一个量级
+            val out = File(outDir, "emoji_$base.webp")
+            val fmt =
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    Bitmap.CompressFormat.WEBP_LOSSY
+                } else {
+                    Bitmap.CompressFormat.WEBP
+                }
+            out.outputStream().use { scaled.compress(fmt, 82, it) }
             if (scaled !== decoded) decoded.recycle()
             scaled.recycle()
             out.absolutePath
@@ -259,6 +269,13 @@ fun EmojiBoardPanel(
         loading = false
     }
 
+    // 磨砂/玻璃跟气泡走：气泡是哪种材质，这块面板就是哪种
+    val themeSnapshot = LocalThemePreferenceSnapshot.current
+    val glassWater = themeSnapshot.bubbleAiBubbleWaterGlass
+    val glassLiquid = themeSnapshot.bubbleAiBubbleLiquidGlass
+    val glassOn = glassWater || glassLiquid
+    val panelShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+
     AnimatedVisibility(
         visible = visible,
         enter =
@@ -268,11 +285,27 @@ fun EmojiBoardPanel(
             shrinkVertically(animationSpec = tween(200), shrinkTowards = Alignment.Bottom) +
                 fadeOut()
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .waterGlass(
+                        enabled = glassWater,
+                        shape = panelShape,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 12.dp,
+                    )
+                    .liquidGlass(
+                        enabled = glassLiquid,
+                        shape = panelShape,
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 12.dp,
+                        enableLens = false,
+                    )
+                    .clip(panelShape)
+                    .background(
+                        if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surface
+                    )
         ) {
             Column(modifier = Modifier.fillMaxWidth().height(360.dp)) {
                 // 顶部指示条，跟附件面板一个样子

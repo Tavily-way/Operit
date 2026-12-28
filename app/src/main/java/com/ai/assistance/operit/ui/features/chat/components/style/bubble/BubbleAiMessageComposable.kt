@@ -207,6 +207,8 @@ fun BubbleAiMessageComposable(
     val characterCardManager = remember { CharacterCardManager.getInstance(context) }
     val themeSnapshot = LocalThemePreferenceSnapshot.current
     val bubbleShowAvatar = themeSnapshot.bubbleShowAvatar
+    // 她开了「每条消息都显示头像」时，别再被总开关挡掉，不然非 waifu 模式下一条头像都没有
+    val avatarEnabled = bubbleShowAvatar || themeSnapshot.bubbleAvatarEveryMessage
     val glassBlur = themeSnapshot.bubbleGlassBlur
     val glassBorder = themeSnapshot.bubbleGlassBorder
     val glassOverlay = themeSnapshot.bubbleGlassOverlay
@@ -611,7 +613,7 @@ fun BubbleAiMessageComposable(
                         .offset(y = offsetY.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-            if (bubbleShowAvatar) {
+            if (avatarEnabled) {
                 if (!showHeader) {
                     Spacer(modifier = Modifier.width(44.dp))
                 } else {
@@ -819,7 +821,7 @@ fun BubbleAiMessageComposable(
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.Top
     ) {
-        if (bubbleShowAvatar && showBubbleHeader) {
+        if (avatarEnabled && showBubbleHeader) {
             val avatarModifier = Modifier
                 .size(32.dp)
                 .clip(avatarShape)
@@ -850,7 +852,7 @@ fun BubbleAiMessageComposable(
             }
             // 气泡左侧紧贴头像，不再留额外空隙
             Spacer(modifier = Modifier.width(0.dp))
-        } else if (bubbleShowAvatar) {
+        } else if (avatarEnabled) {
             // 同一轮回复的后续分段：留出与头像等宽的空位，保证气泡左边缘与头像右边缘对齐
             Spacer(modifier = Modifier.width(32.dp))
         }
@@ -859,7 +861,7 @@ fun BubbleAiMessageComposable(
         Column(
             modifier = Modifier
                 .padding(
-                    start = if (bubbleShowAvatar) 0.dp else 8.dp,
+                    start = if (avatarEnabled) 0.dp else 8.dp,
                     end = 0.dp
                 )
                 .weight(1f, fill = false)
