@@ -1673,7 +1673,18 @@ private fun ChatInputBottomBar(
         waifuMergeBuffer.clear()
 
         focusManager.clearFocus()
-        actualViewModel.sendTextMessage(triggerText)
+        // waifu 合并发送也要把她写的心声带上，不然心声在这条路上会丢
+        val mergedHeart = actualViewModel.userHeart.value.text.trim()
+        val triggerTextWithHeart =
+            if (mergedHeart.isNotEmpty()) {
+                "〔心声〕$mergedHeart〔/心声〕\n$triggerText"
+            } else {
+                triggerText
+            }
+        if (mergedHeart.isNotEmpty()) {
+            actualViewModel.updateUserHeart(TextFieldValue(""))
+        }
+        actualViewModel.sendTextMessage(triggerTextWithHeart)
         onRequestAutoScrollToBottom()
         ChatInputHookRegistry.dispatchNotification(
             buildChatInputHookContext(

@@ -1,6 +1,7 @@
 package com.ai.assistance.operit.ui.features.chat.components.style.input.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,12 @@ fun UserHeartRow(
                         .padding(top = 2.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(tint.copy(alpha = 0.05f))
+                        .background(tint.copy(alpha = 0.10f))
+                        .border(
+                            width = 1.dp,
+                            color = tint.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(14.dp),
+                        )
                         .heightIn(min = 44.dp, max = 132.dp)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
@@ -97,7 +103,7 @@ fun UserHeartRow(
                     Text(
                         text = "写点心里话，选填，不写也能发",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = tint.copy(alpha = 0.35f),
+                        color = tint.copy(alpha = 0.6f),
                     )
                 }
                 BasicTextField(
@@ -105,9 +111,9 @@ fun UserHeartRow(
                     onValueChange = onHeartChange,
                     textStyle =
                         MaterialTheme.typography.bodyMedium.copy(
-                            color = tint.copy(alpha = 0.86f),
+                            color = tint.copy(alpha = 0.95f),
                         ),
-                    cursorBrush = SolidColor(tint.copy(alpha = 0.7f)),
+                    cursorBrush = SolidColor(tint.copy(alpha = 0.9f)),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

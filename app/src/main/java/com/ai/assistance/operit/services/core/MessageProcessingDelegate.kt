@@ -803,10 +803,10 @@ class MessageProcessingDelegate(
         // 心声随消息一起发出去，让 AI 当她的心里话读；正文空时不发
         val heartText = if (messageTextOverride == null) _userHeart.value.text.trim() else ""
         val rawMessageText =
-            if (heartText.isNotEmpty() && rawBaseText.isNotBlank()) {
-                "〔心声〕$heartText〔/心声〕\n$rawBaseText"
-            } else {
-                rawBaseText
+            when {
+                heartText.isEmpty() -> rawBaseText
+                rawBaseText.isBlank() -> "〔心声〕$heartText〔/心声〕"
+                else -> "〔心声〕$heartText〔/心声〕\n$rawBaseText"
             }
         // 群组编排模式下，允许空消息（后续成员不需要用户消息）
         if (rawMessageText.isBlank() && attachments.isEmpty() && !isAutoContinuation && !isGroupOrchestrationTurn) {

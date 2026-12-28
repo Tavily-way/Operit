@@ -621,7 +621,9 @@ fun BubbleUserMessageComposable(
         // 没有文字、只有图或文件：不留空气泡（文件卡/图本身就是那条消息）
         val imageOnly =
             textContent.isBlank() &&
-                (bitmaps.isNotEmpty() ||
+                (// 只有心声没有正文：也别留一个空气泡，爪印就是那条消息
+                    userHeartText != null ||
+                    bitmaps.isNotEmpty() ||
                     fileAttachments.isNotEmpty() ||
                     // 被隐藏掉的插件附件也算「有东西」，不然会留一个空气泡
                     trailingAttachments.any { attachment ->
@@ -632,6 +634,10 @@ fun BubbleUserMessageComposable(
 
         // Message bubble
         if (bubbleWideLayoutEnabled && USE_WIDE_USER_LAYOUT) {
+            // 宽布局也把心声放在气泡上方，别只在窄布局里有
+            if (userHeartText != null && !isHiddenPlaceholder) {
+                UserHeartBlock(heartText = userHeartText, tint = effectiveTextColor)
+            }
             val headerVisible = shouldShowAvatar || (shouldShowResolvedName && !resolvedDisplayName.isNullOrEmpty())
 
             if (headerVisible) {
