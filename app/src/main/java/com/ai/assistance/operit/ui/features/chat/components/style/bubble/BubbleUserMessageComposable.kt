@@ -351,18 +351,28 @@ fun BubbleUserMessageComposable(
         if (bitmaps.isNotEmpty()) {
             if (bitmaps.size == 1) {
                 // 单图：不套白卡，直接按原图比例显示
+                // 右端必须跟气泡齐，不能在图右边甩出一条空白
                 val only = bitmaps.first()
                 if (only == null) {
                     // 图确实没了才留个空位，一个字都不写
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(width = 160.dp, height = 200.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Color.Black.copy(alpha = 0.06f)),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(width = 160.dp, height = 200.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.Black.copy(alpha = 0.06f)),
+                        )
+                    }
                 } else {
                     val bitmap = only
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
                         contentDescription = context.getString(R.string.user_uploaded_image),
@@ -382,6 +392,7 @@ fun BubbleUserMessageComposable(
                                 },
                         contentScale = ContentScale.Fit,
                     )
+                    }
                 }
             } else {
                 // 多图：折成一张缩略图，旁边一个小「展开 N」，点了才铺开全部
