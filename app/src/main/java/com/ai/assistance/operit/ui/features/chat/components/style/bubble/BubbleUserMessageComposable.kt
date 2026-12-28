@@ -395,10 +395,10 @@ fun BubbleUserMessageComposable(
                     }
                 }
             } else {
-                // 多图：折成一张缩略图，旁边一个小「展开 N」，点了才铺开全部
+                // 多图：折成一叠照片，旁边一个小「展开 N」；点开就像照片摊在桌上一样错位铺开
                 var imagesExpanded by remember(message.content) { mutableStateOf(false) }
-                val pagerState = rememberPagerState(pageCount = { bitmaps.size })
                 val cover = bitmaps.firstOrNull { it != null } ?: bitmaps.firstOrNull()
+                val cardShape = RoundedCornerShape(10.dp)
                 Row(
                     modifier =
                         Modifier
@@ -407,7 +407,7 @@ fun BubbleUserMessageComposable(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!imagesExpanded && bitmaps.size > 1) {
+                    if (!imagesExpanded) {
                         Text(
                             text = "展开 ${bitmaps.size}",
                             style = MaterialTheme.typography.labelSmall,
@@ -418,25 +418,10 @@ fun BubbleUserMessageComposable(
                                     .padding(end = 10.dp)
                         )
                     }
-                    Box(
-                        modifier =
-                            Modifier
-                                .then(
-                                    if (emojiOnly) {
-                                        Modifier.size(width = 78.dp, height = 78.dp)
-                                    } else {
-                                        Modifier.size(width = 196.dp, height = 232.dp)
-                                    }
-                                )
-                                .clip(RoundedCornerShape(10.dp)),
-                    ) {
-                        if (imagesExpanded) {
-                            HorizontalPager(
-                                state = pagerState,
-                                modifier = Modifier.fillMaxSize(),
-                                pageSpacing = 0.dp,
-                            ) { page ->
-                                val bmp = bitmaps[page]
+                    if (emojiOnly) {
+                        // 表情多选：还是一排小表情，不折
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            bitmaps.forEach { bmp ->
                                 if (bmp != null) {
                                     Image(
                                         bitmap = bmp.asImageBitmap(),
@@ -444,38 +429,82 @@ fun BubbleUserMessageComposable(
                                             context.getString(R.string.user_uploaded_image),
                                         modifier =
                                             Modifier
-                                                .fillMaxSize()
+                                                .size(78.dp)
+                                                .clip(cardShape)
                                                 .clickable(enabled = enableDialogs) {
                                                     selectedImageBitmap.value = bmp
                                                     showImagePreview.value = true
                                                 },
                                         contentScale = ContentScale.Crop,
                                     )
-                                } else {
-                                    Box(
+                                }
+                            }
+                        }
+                    } else if (!imagesExpanded) {
+                        // 折叠：一叠照片，底下的只露个边
+                        val cardW = 150.dp
+                        val cardH = 190.dp
+                        Box(modifier = Modifier.size(width = cardW + 10.dp, height = cardH + 10.dp)) {
+                            for (k in 2 downTo 1) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .padding(start = (k * 5).dp, top = (k * 5).dp)
+                                            .size(width = cardW, height = cardH)
+                                            .clip(cardShape)
+                                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                                )
+                            }
+                            if (cover != null) {
+                                Image(
+                                    bitmap = cover.asImageBitmap(),
+                                    contentDescription =
+                                        context.getString(R.string.user_uploaded_image),
+                                    modifier =
+                                        Modifier
+                                            .size(width = cardW, height = cardH)
+                                            .clip(cardShape)
+                                            .clickable(enabled = enableDialogs) {
+                                                imagesExpanded = true
+                                            },
+                                    contentScale = ContentScale.Crop,
+                                )
+                            }
+                        }
+                    } else {
+                        // 展开：一张一行，竖着排下来
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            bitmaps.forEach { bmp ->
+                                if (bmp != null) {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription =
+                                            context.getString(R.string.user_uploaded_image),
                                         modifier =
                                             Modifier
-                                                .fillMaxSize()
-                                                .background(Color.Black.copy(alpha = 0.06f)),
+                                                .widthIn(max = 200.dp)
+                                                .heightIn(max = 260.dp)
+                                                .clip(cardShape)
+                                                .clickable(enabled = enableDialogs) {
+                                                    selectedImageBitmap.value = bmp
+                                                    showImagePreview.value = true
+                                                },
+                                        contentScale = ContentScale.Fit,
                                     )
                                 }
                             }
-                        } else if (cover != null) {
-                            Image(
-                                bitmap = cover.asImageBitmap(),
-                                contentDescription = context.getString(R.string.user_uploaded_image),
+                            Text(
+                                text = "收起",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                                 modifier =
                                     Modifier
-                                        .fillMaxSize()
-                                        .clickable(enabled = enableDialogs) { imagesExpanded = true },
-                                contentScale = ContentScale.Crop,
-                            )
-                        } else {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.06f)),
+                                        .clickable(enabled = enableDialogs) { imagesExpanded = false }
+                                        .padding(top = 2.dp),
                             )
                         }
                     }
