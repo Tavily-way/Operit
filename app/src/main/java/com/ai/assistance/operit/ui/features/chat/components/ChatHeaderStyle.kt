@@ -160,10 +160,10 @@ private fun Modifier.glassEdge(alphaScale: Float = 1f): Modifier =
                 drawRoundRect(
                         brush =
                                 Brush.verticalGradient(
-                                        0f to Color.White.copy(alpha = 0.85f * alphaScale),
-                                        0.35f to Color.White.copy(alpha = 0.35f * alphaScale),
-                                        0.7f to Color.White.copy(alpha = 0.10f * alphaScale),
-                                        1f to Color.White.copy(alpha = 0.28f * alphaScale)
+                                        0f to Color.White.copy(alpha = 0.22f * alphaScale),
+                                        0.35f to Color.White.copy(alpha = 0.10f * alphaScale),
+                                        0.7f to Color.White.copy(alpha = 0.04f * alphaScale),
+                                        1f to Color.White.copy(alpha = 0.10f * alphaScale)
                                 ),
                         style = Stroke(width = w),
                         cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),

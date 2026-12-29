@@ -288,22 +288,7 @@ fun FloatingChatHeader(
         val rawInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         // 某些机型在这一层拿不到状态栏高度，退回一个安全的 30dp，避免浮标被状态栏压住
         val statusBarHeight = if (rawInset < 8.dp) 30.dp else rawInset
-        val fadeColor = MaterialTheme.colorScheme.surface
         Box(modifier = modifier.fillMaxWidth()) {
-                // 顶部柔化：不留硬边，约 60dp 缓下去
-                Box(
-                        modifier =
-                                Modifier
-                                        .fillMaxWidth()
-                                        .height(statusBarHeight + 76.dp + 60.dp)
-                                        .background(
-                                                Brush.verticalGradient(
-                                                        0f to fadeColor.copy(alpha = 0.92f),
-                                                        0.55f to fadeColor.copy(alpha = 0.5f),
-                                                        1f to Color.Transparent
-                                                )
-                                        )
-                )
                 Row(
                         modifier =
                                 Modifier
