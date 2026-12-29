@@ -147,8 +147,9 @@ class UpdateManager private constructor(private val context: Context) {
 
                 AppLogger.d(TAG, "checkForUpdatesInternal(): currentVersion=$currentVersion betaEnabled=$betaEnabled")
 
+                // 差分包只对上游官方 APK 有效，fork 包里关掉
                 val patchUpdate: UpdateStatus? =
-                    if (betaEnabled) {
+                    if (false) {
                         AppLogger.d(TAG, "beta enabled, trying patch update releases...")
                         val patch = tryFetchLatestPatchUpdate(currentVersion)
                         if (patch != null) {
@@ -173,12 +174,9 @@ class UpdateManager private constructor(private val context: Context) {
                 val githubUrlPattern = "https://github.com/([^/\"<>]+)/([^/\"<>]+)".toRegex()
                 val matchResult = githubUrlPattern.find(htmlContent)
 
-                val (repoOwner, repoName) =
-                        if (matchResult != null) {
-                            Pair(matchResult.groupValues[1], matchResult.groupValues[2])
-                        } else {
-                            Pair("AAswordman", "Operit") // 默认值
-                        }
+                // 走自己的 fork 发布，不再解析 about_website 里的上游链接
+                val repoOwner = "Tavily-way"
+                val repoName = "Operit"
 
                 val githubReleaseUtil = GithubReleaseUtil(context)
                 val releaseInfo = githubReleaseUtil.fetchLatestReleaseInfo(repoOwner, repoName)

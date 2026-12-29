@@ -281,8 +281,14 @@ class GithubReleaseUtil(private val context: Context) {
                     val tagName = latestRelease.tag_name
                     val version = tagName.removePrefix("v")
 
-                    // 查找 APK 资源
-                    val apkAsset = latestRelease.assets.find { it.name.endsWith(".apk") }
+                    // 查找 APK 资源：同一版可能同时挂专属版和通用版，按当前包名挑对应的那个
+                    val isGenericBuild = context.packageName.endsWith(".generic")
+                    val apkAssets = latestRelease.assets.filter { it.name.endsWith(".apk") }
+                    val apkAsset =
+                            apkAssets.firstOrNull {
+                                if (isGenericBuild) it.name.contains("generic", ignoreCase = true)
+                                else !it.name.contains("generic", ignoreCase = true)
+                            } ?: apkAssets.firstOrNull()
                     val downloadUrl = apkAsset?.browser_download_url ?: latestRelease.html_url
 
                     ReleaseInfo(
