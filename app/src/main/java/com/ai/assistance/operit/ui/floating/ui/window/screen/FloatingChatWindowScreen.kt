@@ -362,7 +362,6 @@ private fun MainWindowBox(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .shadow(8.dp, RoundedCornerShape(cornerRadius))
             .border(
                 width = borderThickness,
                 color = if (floatContext.isEdgeResizing || isResizingHeight || isScaling) edgeHighlightColor else Color.Transparent,
