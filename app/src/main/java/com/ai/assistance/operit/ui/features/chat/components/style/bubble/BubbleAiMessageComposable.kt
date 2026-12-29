@@ -209,11 +209,12 @@ fun BubbleAiMessageComposable(
     val bubbleShowAvatar = themeSnapshot.bubbleShowAvatar
     // 她开了「每条消息都显示头像」时，别再被总开关挡掉，不然非 waifu 模式下一条头像都没有
     val avatarEnabled = bubbleShowAvatar || themeSnapshot.bubbleAvatarEveryMessage
-    // 一条消息里工具/思考/正文分开摆时，整组只画一个头像，落在第一行上
-    val mixedAvatarOnToolRow =
-        avatarEnabled && showBubbleHeader && inlineToolBlocks.isNotEmpty()
-    val mixedAvatarOnThinkRow =
-        avatarEnabled && showBubbleHeader && inlineToolBlocks.isEmpty()
+    // 她的要求是「每个气泡都要有头像」：只要头像总开关没关，
+    // 分段正文、工具行、思考行、拆出来的每一段都各自带头像，不再只给整组画一个
+    val avatarEveryRow = avatarEnabled
+    // 工具调用行和思考摘要行不带头像（她明确不要），头像只落在真正的气泡上
+    val mixedAvatarOnToolRow = false
+    val mixedAvatarOnThinkRow = false
     val glassBlur = themeSnapshot.bubbleGlassBlur
     val glassBorder = themeSnapshot.bubbleGlassBorder
     val glassOverlay = themeSnapshot.bubbleGlassOverlay
@@ -619,8 +620,8 @@ fun BubbleAiMessageComposable(
                         .offset(y = offsetY.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                if (avatarEnabled && showBubbleHeader) {
-                    // 每条都显示头像时，工具行也要带；否则留空位对齐正文
+                if (false) {
+                    // 工具步骤行不带头像，只留位置让正文气泡对得齐
                     val toolAvatarModifier =
                         Modifier
                             .size(32.dp)
@@ -893,7 +894,7 @@ fun BubbleAiMessageComposable(
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.Top
     ) {
-        if (avatarEnabled && showBubbleHeader) {
+        if (avatarEnabled && (showBubbleHeader || avatarEveryRow)) {
             val avatarModifier = Modifier
                 .size(32.dp)
                 .clip(avatarShape)
