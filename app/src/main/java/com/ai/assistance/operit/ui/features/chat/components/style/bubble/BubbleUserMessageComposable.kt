@@ -240,7 +240,9 @@ fun BubbleUserMessageComposable(
     val shouldShowResolvedName = !isHiddenPlaceholder && if (isProxySender) true else showUserName
     val shouldShowAvatar = !isHiddenPlaceholder && bubbleShowAvatar && showUserHeader
     // 图片也跟文字气泡停在同一条右竖线上：有头像就让出头像位，没头像就按 44dp 内缩
-    val imageRightReserve = if (shouldShowAvatar) 40.dp else 44.dp
+    // 图片/表情的右端要跟文字气泡右端站在同一条竖线上：
+    // Column 的右端就是气泡右端，图片自己再留白就会往左缩，所以这里不额外留
+    val imageRightReserve = 0.dp
 
     // 添加状态控制内容预览
     val showContentPreview = remember { mutableStateOf(false) }
@@ -368,6 +370,7 @@ fun BubbleUserMessageComposable(
             remember(imageLinkBitmaps, attachmentBitmaps) {
                 imageLinkIds.map { imageLinkBitmaps[it] } + attachmentBitmaps
             }
+
         if (bitmaps.isNotEmpty()) {
             if (bitmaps.size == 1) {
                 // 单图：不套白卡，直接按原图比例显示
@@ -999,6 +1002,7 @@ fun BubbleUserMessageComposable(
         }
     }
     }
+
 
     // 内容预览对话框
     if (enableDialogs && showContentPreview.value) {

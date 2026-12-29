@@ -93,7 +93,7 @@ data class ThemePreferenceValues(
                     "chat_header_overlay_mode" to true,
                     "use_background_blur" to false,
                     "bubble_show_avatar" to true,
-                    "bubble_avatar_every_message" to false,
+                    "bubble_avatar_every_message" to true,
                     "bubble_wide_layout_enabled" to false,
                     "cursor_user_bubble_follow_theme" to true,
                     "cursor_user_bubble_liquid_glass" to false,

@@ -209,9 +209,9 @@ fun BubbleAiMessageComposable(
     val bubbleShowAvatar = themeSnapshot.bubbleShowAvatar
     // 她开了「每条消息都显示头像」时，别再被总开关挡掉，不然非 waifu 模式下一条头像都没有
     val avatarEnabled = bubbleShowAvatar || themeSnapshot.bubbleAvatarEveryMessage
-    // 她的要求是「每个气泡都要有头像」：只要头像总开关没关，
-    // 分段正文、工具行、思考行、拆出来的每一段都各自带头像，不再只给整组画一个
-    val avatarEveryRow = avatarEnabled
+    // 开关管「每段正文都带」还是「整组只带一个」；开关默认开着，
+    // 工具行和思考摘要行不带头像（她不要）
+    val avatarEveryRow = avatarEnabled && themeSnapshot.bubbleAvatarEveryMessage
     // 工具调用行和思考摘要行不带头像（她明确不要），头像只落在真正的气泡上
     val mixedAvatarOnToolRow = false
     val mixedAvatarOnThinkRow = false
@@ -422,7 +422,7 @@ fun BubbleAiMessageComposable(
                             tint = MaterialTheme.colorScheme.secondary,
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                 } else {
                     // 同一轮里后续的心声不再重复头像，只缩进到正文起点
                     Spacer(modifier = Modifier.width(44.dp))
@@ -500,7 +500,7 @@ fun BubbleAiMessageComposable(
                                 tint = MaterialTheme.colorScheme.secondary,
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                     } else {
                         Spacer(modifier = Modifier.width(44.dp))
                     }
@@ -555,7 +555,7 @@ fun BubbleAiMessageComposable(
                                     tint = MaterialTheme.colorScheme.secondary,
                                 )
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                         } else {
                             Spacer(modifier = Modifier.width(44.dp))
                         }
@@ -707,7 +707,7 @@ fun BubbleAiMessageComposable(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 }
             }
 
@@ -895,7 +895,16 @@ fun BubbleAiMessageComposable(
         verticalAlignment = Alignment.Top
     ) {
         if (avatarEnabled && (showBubbleHeader || avatarEveryRow)) {
+            // 昵称那两行在气泡上方，头像得往下让，才跟气泡顶齐平
+            val nameHeaderOffset =
+                if (showBubbleHeader && showNameOnly) {
+                    ((if (roleNameText.isNotEmpty()) 17 else 0) +
+                        (if (metadataText.isNotEmpty()) 17 else 0)).dp
+                } else {
+                    0.dp
+                }
             val avatarModifier = Modifier
+                .padding(top = nameHeaderOffset)
                 .size(32.dp)
                 .clip(avatarShape)
                 .combinedClickable(
@@ -923,8 +932,8 @@ fun BubbleAiMessageComposable(
                     tint = MaterialTheme.colorScheme.secondary
                 )
             }
-            // 气泡左侧紧贴头像，不再留额外空隙
-            Spacer(modifier = Modifier.width(0.dp))
+            // 头像与气泡之间保持 8dp，跟其他分支统一
+            Spacer(modifier = Modifier.width(8.dp))
         } else if (avatarEnabled) {
             // 同一轮回复的后续分段：留出与头像等宽的空位，保证气泡左边缘与头像右边缘对齐
             Spacer(modifier = Modifier.width(32.dp))
