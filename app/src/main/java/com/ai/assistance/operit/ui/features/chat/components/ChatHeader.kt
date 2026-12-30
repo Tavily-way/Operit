@@ -91,6 +91,9 @@ fun MenuLines(color: Color, modifier: Modifier = Modifier) {
  * 顶栏左边那一组：头像 + 名字 + 签名，全部浮在壁纸上。
  * 这一组没有背景色带、没有时间；整颗胶囊就是角色卡切换入口。
  */
+private const val DEFAULT_STATUS_SYMBOL = ">⊗<"
+
+/** 顶栏左边那一组：头像 + 名字 + 签名，全部浮在壁纸上。 */
 @Composable
 fun ChatHeader(
         showChatHistorySelector: Boolean,
@@ -110,8 +113,8 @@ fun ChatHeader(
         ChatHeaderStyle.ensureLoaded(context)
         val bubbleStyle = ChatHeaderStyle.bubbleStyle.value
         val inCall by CallUiState.visible.collectAsState()
-        val capsuleHeight = 56.dp
-        val avatarSize = capsuleHeight - 8.dp
+        val capsuleHeight = 46.dp
+        val avatarSize = 34.dp
         val maxCapsuleWidth = (LocalConfiguration.current.screenWidthDp * 0.65f).dp
 
         // 签名：优先用当前角色卡的描述；没有描述就退回自己写的状态符号；通话中临时换成状态
@@ -144,12 +147,18 @@ fun ChatHeader(
         val displayNameForCard =
                 (cardName.ifBlank { activeCharacterName }).toChatHeaderName()
         val displayAvatarUri = cardAvatarUri ?: activeCharacterAvatarUri
+        // 她自己写的状态符号（颜文字）优先；没改过才退回角色卡描述。
+        // 以前是先看描述，导致她改完签名被描述盖住，改了等于没改。
+        val customStatus = ChatHeaderStyle.statusText.value
+        val hasCustomStatus =
+                customStatus.isNotBlank() && customStatus != DEFAULT_STATUS_SYMBOL
         val signature =
                 when {
                         inCall -> "通话中"
+                        hasCustomStatus -> customStatus
                         cardDescription.isNotBlank() ->
                                 cardDescription.trim().take(CHAT_HEADER_SIGNATURE_MAX_LENGTH)
-                        else -> ChatHeaderStyle.statusText.value
+                        else -> customStatus
                 }
         var editingStatus by remember { mutableStateOf(false) }
 
@@ -194,13 +203,14 @@ fun ChatHeader(
                                 }
                         }
 
-                        Spacer(modifier = Modifier.width(11.dp))
+                        Spacer(modifier = Modifier.width(9.dp))
 
                         Column(verticalArrangement = Arrangement.Center) {
                                 Text(
                                         text = displayNameForCard,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        lineHeight = 17.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurface
@@ -208,12 +218,13 @@ fun ChatHeader(
                                 if (signature.isNotBlank()) {
                                         Text(
                                                 text = signature,
-                                                fontSize = 12.sp,
+                                                fontSize = 11.sp,
+                                                lineHeight = 13.sp,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 color =
                                                         MaterialTheme.colorScheme.onSurface.copy(
-                                                                alpha = 0.6f
+                                                                alpha = 0.55f
                                                         ),
                                                 modifier =
                                                         Modifier
@@ -277,22 +288,7 @@ fun FloatingChatHeader(
         val rawInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         // 某些机型在这一层拿不到状态栏高度，退回一个安全的 30dp，避免浮标被状态栏压住
         val statusBarHeight = if (rawInset < 8.dp) 30.dp else rawInset
-        val fadeColor = MaterialTheme.colorScheme.surface
         Box(modifier = modifier.fillMaxWidth()) {
-                // 顶部柔化：不留硬边，约 60dp 缓下去
-                Box(
-                        modifier =
-                                Modifier
-                                        .fillMaxWidth()
-                                        .height(statusBarHeight + 76.dp + 60.dp)
-                                        .background(
-                                                Brush.verticalGradient(
-                                                        0f to fadeColor.copy(alpha = 0.92f),
-                                                        0.55f to fadeColor.copy(alpha = 0.5f),
-                                                        1f to Color.Transparent
-                                                )
-                                        )
-                )
                 Row(
                         modifier =
                                 Modifier
@@ -315,12 +311,15 @@ fun FloatingChatHeader(
                                 onCharacterClick = onCharacterClick,
                                 onCharacterLongClick = onCharacterLongClick
                         )
-                        HeaderBubble(
+                        Spacer(modifier = Modifier.width(10.dp))
+                        // 两块都是胶囊，同高同材质
+                        HeaderPill(
                                 style = ChatHeaderStyle.bubbleStyle.value,
-                                size = 52.dp,
+                                width = 58.dp,
+                                height = 46.dp,
                                 onClick = onOpenDrawer
                         ) {
-                                MenuLines(color = MaterialTheme.colorScheme.onSurface)
+                                MenuLines(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f))
                         }
                 }
         }

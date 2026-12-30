@@ -74,6 +74,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.SideEffect
 import com.ai.assistance.operit.ui.features.chat.ChatHeaderActions
 import com.ai.assistance.operit.ui.features.chat.components.FloatingChatHeader
 import androidx.compose.ui.platform.LocalDensity
@@ -290,6 +291,7 @@ fun ChatScreenContent(
                         },
                         onCreateBranch = { timestamp -> actualViewModel.createBranch(timestamp) },
                         onInsertSummary = { message -> actualViewModel.insertSummary(message) },
+                        onAppendPat = { suffix -> actualViewModel.appendPat(suffix) },
                         onMentionRoleFromAvatar = { roleName -> actualViewModel.insertRoleMention(roleName) },
                         autoScrollToBottom = autoScrollToBottom,
                         onAutoScrollToBottomChange = onAutoScrollToBottomChange,
@@ -353,6 +355,14 @@ fun ChatScreenContent(
                         bubbleAiContentPaddingRight = bubbleAiContentPaddingRight,
                         showChatFloatingDotsAnimation = showChatFloatingDotsAnimation,
                 )
+                // 浮动模式下 ChatScreenHeader 不参与渲染，聊天记录/画中画这些动作没人登记，
+                // 侧栏就会少掉「聊天记录」这一项。这里补一次，两种模式都有。
+                SideEffect {
+                        ChatHeaderActions.history.value = {
+                                actualViewModel.toggleChatHistorySelector()
+                        }
+                        ChatHeaderActions.historyOn.value = showChatHistorySelector
+                }
                 FloatingChatHeader(
                         activeCharacterName = ChatHeaderActions.characterName.value,
                         activeCharacterAvatarUri = ChatHeaderActions.characterAvatarUri.value,
@@ -406,6 +416,7 @@ fun ChatScreenContent(
                         },
                         onCreateBranch = { timestamp -> actualViewModel.createBranch(timestamp) },
                         onInsertSummary = { message -> actualViewModel.insertSummary(message) },
+                        onAppendPat = { suffix -> actualViewModel.appendPat(suffix) },
                         onAutoReadMessage = { content -> actualViewModel.enableAutoReadAndSpeak(content) },
                         onMentionRoleFromAvatar = { roleName -> actualViewModel.insertRoleMention(roleName) },
                         autoScrollToBottom = autoScrollToBottom,
@@ -1143,7 +1154,9 @@ fun ChatScreenContent(
                     editingMessageIndex.value = null
                     editingMessageContent.value = ""
                 },
-                showResendButton = editingMessageType == "user"
+                showResendButton = editingMessageType == "user",
+                bubbleGlassWater = bubbleAiBubbleWaterGlass,
+                bubbleGlassLiquid = bubbleAiBubbleLiquidGlass
             )
         }
 

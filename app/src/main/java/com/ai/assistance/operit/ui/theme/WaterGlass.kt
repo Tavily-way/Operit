@@ -31,6 +31,9 @@ fun Modifier.waterGlass(
     shadowElevation: Dp = 14.dp,
     borderWidth: Dp = 1.dp,
     overlayAlphaBoost: Float = 0f,
+    // 下面两个让设置页里的「模糊半径 / 边框亮度」真正生效；不传就还是原来的固定值
+    blurRadius: Dp? = null,
+    borderAlpha: Float? = null,
 ): Modifier {
     if (!enabled) {
         return this
@@ -41,11 +44,9 @@ fun Modifier.waterGlass(
     if (liquidState == null) {
         val fallbackTintAlpha = if (isLightGlass) 0.14f else 0.22f
         val fallbackBorder =
-            if (isLightGlass) {
-                Color.White.copy(alpha = 0.26f)
-            } else {
-                Color.White.copy(alpha = 0.14f)
-            }
+            Color.White.copy(
+                alpha = borderAlpha ?: if (isLightGlass) 0.26f else 0.14f,
+            )
         val fallbackGloss =
             if (isLightGlass) {
                 Color.White.copy(alpha = 0.10f)
@@ -71,11 +72,9 @@ fun Modifier.waterGlass(
     val tintAlpha = if (isLightGlass) 0.09f else 0.16f
     val surfaceTint = containerColor.copy(alpha = (tintAlpha + overlayAlphaBoost).coerceIn(0f, 0.56f))
     val borderColor =
-        if (isLightGlass) {
-            Color.White.copy(alpha = 0.18f)
-        } else {
-            Color.White.copy(alpha = 0.10f)
-        }
+        Color.White.copy(
+            alpha = borderAlpha ?: if (isLightGlass) 0.18f else 0.10f,
+        )
     val shadowColor =
         if (isLightGlass) {
             Color.Black.copy(alpha = 0.10f)
@@ -94,7 +93,7 @@ fun Modifier.waterGlass(
         .border(width = borderWidth, color = borderColor, shape = shape)
         .liquid(liquidState) {
             this.shape = shape
-            this.frost = if (isLightGlass) 6.dp else 8.dp
+            this.frost = blurRadius ?: if (isLightGlass) 6.dp else 8.dp
             this.curve = if (isLightGlass) 0.40f else 0.30f
             this.refraction = if (isLightGlass) 0.12f else 0.09f
             this.dispersion = if (isLightGlass) 0.18f else 0.13f

@@ -13,6 +13,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+import androidx.compose.ui.graphics.Color
+import com.ai.assistance.operit.ui.theme.AppGlassStyle
+import com.ai.assistance.operit.ui.theme.LocalAppGlassStyle
+import com.ai.assistance.operit.ui.theme.appGlass
 @Composable
 fun PackageItem(
         name: String,
@@ -21,10 +25,21 @@ fun PackageItem(
         onClick: () -> Unit,
         onToggleImport: (Boolean) -> Unit
 ) {
+    val glassEnabled = LocalAppGlassStyle.current != AppGlassStyle.OFF
+    val cardShape = RoundedCornerShape(14.dp)
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .appGlass(
+                enabled = glassEnabled,
+                shape = cardShape,
+                tint = MaterialTheme.colorScheme.surface,
+                elevation = 6.dp,
+            )
+            .clickable(onClick = onClick),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            containerColor = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                         )
         ) {
                 Row(

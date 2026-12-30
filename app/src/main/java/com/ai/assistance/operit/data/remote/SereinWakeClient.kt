@@ -16,8 +16,13 @@ import java.util.concurrent.TimeUnit
  */
 object SereinWakeClient {
 
-    private const val BASE = "http://43.142.193.184:9000/q7Tx9Kw2Rn4Bp8Zf6Mv3Hy5Cd1Ls0Jug/wake"
-    private const val KEY = "q7Tx9Kw2Rn4Bp8Zf6Mv3Hy5Cd1Ls0Jug"
+    // 通用版是发给别人的包，绝不能连我自己的记忆网关，否则对方一开记忆库就是我和小克的全部记忆。
+    private val BASE =
+        if (com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) ""
+        else "http://43.142.193.184:9000/Vb7nQ2xL9mK4tR8sW1yZ6pDc3fH0gJ5a/wake"
+    private val KEY =
+        if (com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) ""
+        else "Vb7nQ2xL9mK4tR8sW1yZ6pDc3fH0gJ5a"
 
     /** 卡片（记忆条目）摘要 */
     data class Card(
@@ -69,8 +74,9 @@ object SereinWakeClient {
             .readTimeout(25, TimeUnit.SECONDS)
             .build()
 
-    private fun fetch(path: String): String? =
-        try {
+    private fun fetch(path: String): String? {
+        if (BASE.isBlank()) return null
+        return try {
             val request =
                 Request.Builder()
                     .url(BASE + path)
@@ -83,6 +89,7 @@ object SereinWakeClient {
         } catch (e: Exception) {
             null
         }
+    }
 
     /** 卡片清单：分页写在路径里，不能用 ?limit= */
     suspend fun cards(limit: Int = 20, offset: Int = 0): CardPage? =

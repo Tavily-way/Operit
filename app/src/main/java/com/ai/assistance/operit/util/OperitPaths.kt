@@ -6,7 +6,12 @@ import java.io.File
 
 object OperitPaths {
 
-    private const val OPERIT_DIR_NAME = "Operit"
+    /**
+     * 通用版（发给别人的包）用独立的目录，别和专属版混在一个库里。
+     * 否则专用版一装，聊天记录、角色卡、记忆全被对方看见。
+     */
+    private val OPERIT_DIR_NAME: String =
+        if (com.ai.assistance.operit.BuildConfig.GENERIC_EDITION) "Operit_generic" else "Operit"
     private const val CLEAN_ON_EXIT_DIR_NAME = "cleanOnExit"
     private const val PLUGINS_DIR_NAME = "plugins"
     private const val MCP_PLUGINS_DIR_NAME = "mcp_plugins"

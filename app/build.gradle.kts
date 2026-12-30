@@ -408,10 +408,12 @@ android {
         applicationId = "com.ai.assistance.operit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 88
-        versionName = "1.14.27+88"
+        versionCode = 213
+        versionName = "1.14.152+213"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // 通用版（发给别人的包）关掉专属的甜话术
+        buildConfigField("boolean", "GENERIC_EDITION", "false")
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -450,6 +452,14 @@ android {
                 signingConfigs.findByName("fixedDebug")
                     ?: signingConfigs.getByName("debug")
             resValue("string", "app_name", "Echo")
+        }
+        // 通用包：同一套代码，换个包名发给别人，和自己这版能共存
+        create("generic") {
+            initWith(getByName("debug"))
+            buildConfigField("boolean", "GENERIC_EDITION", "true")
+            applicationIdSuffix = ".echo.generic"
+            versionNameSuffix = "-generic"
+            matchingFallbacks += listOf("debug")
         }
         create("clone") {
             initWith(getByName("debug"))
@@ -862,4 +872,9 @@ dependencies {
     // Glance for Widgets (Compose for Widgets)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
+}
+
+// assembleDebug 顺带把「通用包」也打出来，CI 不用额外任务入口
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    finalizedBy("assembleGeneric")
 }

@@ -156,9 +156,13 @@ class MessageProcessingDelegate(
     ) {
         coroutineScope.launch(Dispatchers.IO) {
             try {
+                // 心声是她没说出口的心里话，不进标题
+                val titleSourceText =
+                    userText.replace(Regex("〔心声〕[\\s\\S]*?〔/心声〕\\n?"), "").trim()
+                        .ifBlank { userText }
                 val generatedTitle = EnhancedAIService.getChatInstance(context, chatId)
                     .generateConversationTitle(
-                        userText = userText,
+                        userText = titleSourceText,
                         attachmentFileNames = attachments.map { it.fileName }
                     )
                     .trim()
@@ -186,6 +190,10 @@ class MessageProcessingDelegate(
 
     private val _userMessage = MutableStateFlow(TextFieldValue(""))
     val userMessage: StateFlow<TextFieldValue> = _userMessage.asStateFlow()
+    // 她自己的「心声」：选填，随消息一起发出去，AI 当她的心里话读
+    private val _userHeart = MutableStateFlow(TextFieldValue(""))
+    val userHeart: StateFlow<TextFieldValue> = _userHeart.asStateFlow()
+    private val userHeartDraftsByChatId = ConcurrentHashMap<String, TextFieldValue>()
     private val userMessageDraftsByChatId = ConcurrentHashMap<String, TextFieldValue>()
     @Volatile
     private var activeDraftChatId: String? = null
@@ -482,6 +490,11 @@ class MessageProcessingDelegate(
         }.getOrNull()
     }
 
+    private val replySegmentDivider = Regex("(?m)^[ \\t]*-{3,}[ \\t]*$")
+
+    /** 独占一行的图片（表情包/贴图）标记：这一行只放一张图，前后才可断开。 */
+    private val standaloneImageLine = Regex("(?m)^[ \\t]*!\\[[^\\]]*\\]\\([^)]*\\)[ \\t]*$")
+
     private suspend fun detachStreamingAiMessage(
         chatId: String,
         activeTurn: ActiveStreamingTurn,
@@ -636,29 +649,60 @@ class MessageProcessingDelegate(
         }
 
         val currentValue = _userMessage.value
+        val currentHeart = _userHeart.value
         if (previousChatId != null) {
             saveUserMessageDraft(previousChatId, currentValue)
+            saveUserHeartDraft(previousChatId, currentHeart)
         }
 
         activeDraftChatId = chatId
         if (chatId == null) {
             _userMessage.value = TextFieldValue("")
+            _userHeart.value = TextFieldValue("")
             return
         }
 
         val savedDraft = userMessageDraftsByChatId[chatId]
+        val savedHeart = userHeartDraftsByChatId[chatId]
         if (savedDraft != null) {
             _userMessage.value = savedDraft
+            _userHeart.value = savedHeart ?: TextFieldValue("")
             return
         }
 
         if (previousChatId == null && currentValue.text.isNotEmpty()) {
             saveUserMessageDraft(chatId, currentValue)
             _userMessage.value = currentValue
+            _userHeart.value = currentHeart
             return
         }
 
         _userMessage.value = TextFieldValue("")
+        _userHeart.value = savedHeart ?: TextFieldValue("")
+    }
+
+    fun updateUserHeart(value: TextFieldValue) {
+        _userHeart.value = value
+        val chatId = activeDraftChatId
+        if (chatId != null) {
+            saveUserHeartDraft(chatId, value)
+        }
+    }
+
+    private fun saveUserHeartDraft(chatId: String, value: TextFieldValue) {
+        if (value.text.isEmpty()) {
+            userHeartDraftsByChatId.remove(chatId)
+            return
+        }
+
+        userHeartDraftsByChatId[chatId] = value
+    }
+
+    private fun clearUserHeartDraft(chatId: String) {
+        userHeartDraftsByChatId.remove(chatId)
+        if (activeDraftChatId == chatId) {
+            _userHeart.value = TextFieldValue("")
+        }
     }
 
     fun updateUserMessage(message: String) {
@@ -755,7 +799,15 @@ class MessageProcessingDelegate(
             groupParticipantNamesText: String? = null,
             turnOptions: ChatTurnOptions = ChatTurnOptions()
     ) {
-        val rawMessageText = messageTextOverride ?: _userMessage.value.text
+        val rawBaseText = messageTextOverride ?: _userMessage.value.text
+        // 心声随消息一起发出去，让 AI 当她的心里话读；正文空时不发
+        val heartText = if (messageTextOverride == null) _userHeart.value.text.trim() else ""
+        val rawMessageText =
+            when {
+                heartText.isEmpty() -> rawBaseText
+                rawBaseText.isBlank() -> "〔心声〕$heartText〔/心声〕"
+                else -> "〔心声〕$heartText〔/心声〕\n$rawBaseText"
+            }
         // 群组编排模式下，允许空消息（后续成员不需要用户消息）
         if (rawMessageText.isBlank() && attachments.isEmpty() && !isAutoContinuation && !isGroupOrchestrationTurn) {
             AppLogger.d(
@@ -780,6 +832,7 @@ class MessageProcessingDelegate(
         
         if (messageTextOverride == null) {
             clearUserMessageDraft(chatId)
+            clearUserHeartDraft(chatId)
         }
         resetCurrentTurnToolInvocationCount(chatId)
         chatRuntime.responseStream = null
@@ -2061,6 +2114,76 @@ class MessageProcessingDelegate(
         onTurnComplete(activeChatId, service, nextWindowSize, turnOptions)
     }
 
+    /**
+     * 模型用单独一行的 --- 决定分条位置，这里按它把一条回复落成多条消息。
+     * 多条共享 sentAt，界面按同一显示组渲染；token/耗时只挂在最后一条，避免重复计数。
+     */
+    private fun splitReplyIntoSegments(content: String): List<String> {
+        if (content.contains("<tool", ignoreCase = true)) return listOf(content)
+        val hasDivider = content.contains("---")
+        if (!hasDivider && !content.contains("![")) return listOf(content)
+        val parts =
+            if (hasDivider) {
+                content.split(replySegmentDivider).map { it.trim() }.filter { it.isNotEmpty() }
+            } else {
+                listOf(content)
+            }
+        // 段内再按独占一行的图片拆开：表情包和文字不在同一个气泡里挤着。
+        val expanded = parts.flatMap { splitSegmentByStandaloneImage(it) }.filter { it.isNotBlank() }
+        if (expanded.size <= 1) return listOf(content)
+        return expanded.take(12)
+    }
+
+    /**
+     * 把一段内容按"独占一行的图片"切成多段，图片单独成段。
+     * 图片夹在句子中间时不切，避免把半句话拆成两条。
+     */
+    private fun splitSegmentByStandaloneImage(segment: String): List<String> {
+        if (!segment.contains("![")) return listOf(segment)
+        val pieces = mutableListOf<String>()
+        var cursor = 0
+        for (match in standaloneImageLine.findAll(segment)) {
+            val before = segment.substring(cursor, match.range.first).trim()
+            if (before.isNotEmpty()) pieces.add(before)
+            pieces.add(match.value.trim())
+            cursor = match.range.last + 1
+        }
+        val tail = segment.substring(cursor).trim()
+        if (tail.isNotEmpty()) pieces.add(tail)
+        return if (pieces.isEmpty()) listOf(segment) else pieces
+    }
+
+    private suspend fun persistFinalAiMessage(chatId: String, finalMessage: ChatMessage) {
+        val segments = splitReplyIntoSegments(finalMessage.content)
+        if (segments.size <= 1) {
+            addMessageToChat(chatId, finalMessage)
+            return
+        }
+        segments.forEachIndexed { index, segment ->
+            val isLast = index == segments.lastIndex
+            addMessageToChat(
+                chatId,
+                finalMessage.copy(
+                    content = segment,
+                    contentStream = null,
+                    // 第一段沿用流式期间那条消息的 timestamp：流式时已经按完整内容落过一条，
+                    // 这里再给首段分配新的 timestamp，就会多出一条一模一样的完整回复。
+                    timestamp =
+                        if (index == 0) {
+                            finalMessage.timestamp
+                        } else {
+                            ChatMessageTimestampAllocator.next()
+                        },
+                    inputTokens = if (isLast) finalMessage.inputTokens else 0L,
+                    outputTokens = if (isLast) finalMessage.outputTokens else 0L,
+                    cachedInputTokens = if (isLast) finalMessage.cachedInputTokens else 0L,
+                    outputDurationMs = if (isLast) finalMessage.outputDurationMs else 0L,
+                    waitDurationMs = if (isLast) finalMessage.waitDurationMs else 0L,
+                )
+            )
+        }
+    }
+
     private suspend fun finalizeMessageAndNotify(
         chatId: String?,
         activeChatId: String?,
@@ -2092,7 +2215,7 @@ class MessageProcessingDelegate(
                         )
                     withContext(Dispatchers.Main) {
                         if (turnOptions.persistTurn && chatId != null) {
-                            addMessageToChat(chatId, finalMessage)
+                            persistFinalAiMessage(chatId, finalMessage)
                         }
                         AppLogger.d(
                             TAG,

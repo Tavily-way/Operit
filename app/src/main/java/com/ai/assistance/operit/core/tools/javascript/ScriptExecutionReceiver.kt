@@ -217,8 +217,10 @@ class ScriptExecutionReceiver : BroadcastReceiver() {
             return
         }
 
+        // 引擎自带一条执行线程和一份 QuickJS 运行时，用完必须 destroy，
+        // 否则每跑一次沙箱脚本就漏一条线程，攒多了就是 pthread_create OOM。
+        val engine = JsEngine(context)
         try {
-            val engine = JsEngine(context)
             val parsedParams =
                 parseParams(paramsJson).toMutableMap().apply {
                     put("__operit_toolpkg_runtime_kind", "sandbox")
@@ -268,6 +270,7 @@ class ScriptExecutionReceiver : BroadcastReceiver() {
                 AppLogger.e(TAG, "Error writing JS execution result file: ${writeError.message}", writeError)
             }
         } finally {
+            runCatching { engine.destroy() }
             if (scriptFile != null) {
                 deleteIfNeeded(scriptFile, tempScript, "temporary script")
             }

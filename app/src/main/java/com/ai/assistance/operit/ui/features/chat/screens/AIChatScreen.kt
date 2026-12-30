@@ -1422,92 +1422,7 @@ val actualViewModel: ChatViewModel = viewModel ?: viewModel { ChatViewModel(cont
             maxHeight = 280.dp
         )
 
-        // 他主动打来：全屏来电页，盖住一切
-        val incomingCall by
-            com.ai.assistance.operit.core.call.IncomingCallManager.incoming.collectAsState()
-        val incomingCtx = LocalContext.current
-        incomingCall?.let { cur ->
-            androidx.compose.ui.window.Dialog(
-                onDismissRequest = { },
-                properties =
-                    androidx.compose.ui.window.DialogProperties(
-                        usePlatformDefaultWidth = false,
-                        decorFitsSystemWindows = false,
-                        dismissOnBackPress = false,
-                        dismissOnClickOutside = false,
-                    ),
-            ) {
-                com.ai.assistance.operit.ui.features.call.IncomingCallScreen(
-                    peerName = cur.peerName,
-                    reason = cur.reason,
-                    onAccept = {
-                        com.ai.assistance.operit.core.call.IncomingCallManager.accept(incomingCtx)
-                    },
-                    onDecline = {
-                        com.ai.assistance.operit.core.call.IncomingCallManager.decline(incomingCtx)
-                    }
-                )
-            }
-        }
-
-        // 通话：整屏覆盖，连顶栏和输入栏一起盖掉
-        val callVisible by
-            com.ai.assistance.operit.core.call.CallUiState.visible.collectAsState()
-        val callMinimized by
-            com.ai.assistance.operit.core.call.CallUiState.minimized.collectAsState()
-
-        // 他主动打来：无事发生的时候才考虑，每分钟看一次
-        val inviteCtx = LocalContext.current
-        val lastMsgTs = chatHistory.lastOrNull()?.timestamp ?: 0L
-        val callOrIncoming = callVisible || incomingCall != null
-        LaunchedEffect(lastMsgTs, callOrIncoming) {
-            while (true) {
-                com.ai.assistance.operit.core.call.CallInviteScheduler.tick(
-                    context = inviteCtx,
-                    peerName = activeCharacterCard?.name ?: "他",
-                    lastMessageAt = lastMsgTs,
-                    alreadyCalling = callOrIncoming
-                )
-                kotlinx.coroutines.delay(60_000L)
-            }
-        }
-        if (callVisible && callMinimized) {
-            // 收成浮卡：贴在输入栏上方，点开回到全屏，通话不中断
-            com.ai.assistance.operit.ui.features.call.CallMiniBar(
-                peerName = activeCharacterCard?.name ?: "他",
-                onEnded = { dur -> actualViewModel.appendCallRecord(dur) },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 14.dp, bottom = 118.dp)
-            )
-        }
-        if (callVisible && !callMinimized) {
-            // 用全屏 Dialog 盖住状态栏、顶栏和输入栏，才是真的全屏
-            androidx.compose.ui.window.Dialog(
-                onDismissRequest = { },
-                properties =
-                    androidx.compose.ui.window.DialogProperties(
-                        usePlatformDefaultWidth = false,
-                        decorFitsSystemWindows = false,
-                        dismissOnBackPress = true,
-                        dismissOnClickOutside = false,
-                    ),
-            ) {
-                com.ai.assistance.operit.ui.features.call.CallScreen(
-                    peerName = activeCharacterCard?.name ?: "他",
-                    messages = chatHistory,
-                    // 通话里的打字走同一条聊天链路，只有界面不一样
-                    onSendText = { text -> actualViewModel.sendTextMessage(text) },
-                    onMinimize = {
-                        com.ai.assistance.operit.core.call.CallUiState.minimize()
-                    },
-                    onEnded = { dur -> actualViewModel.appendCallRecord(dur) },
-                    // 通话里的朗读复用聊天里那条能出声的链路
-                    onSpeak = { text -> actualViewModel.speakMessage(text) }
-                )
-            }
-        }
+        // 语音通话整块移除：没有入口、没有来电、没有通话页
     }
 
     // Show popup message dialog when needed
@@ -1758,7 +1673,18 @@ private fun ChatInputBottomBar(
         waifuMergeBuffer.clear()
 
         focusManager.clearFocus()
-        actualViewModel.sendTextMessage(triggerText)
+        // waifu 合并发送也要把她写的心声带上，不然心声在这条路上会丢
+        val mergedHeart = actualViewModel.userHeart.value.text.trim()
+        val triggerTextWithHeart =
+            if (mergedHeart.isNotEmpty()) {
+                "〔心声〕$mergedHeart〔/心声〕\n$triggerText"
+            } else {
+                triggerText
+            }
+        if (mergedHeart.isNotEmpty()) {
+            actualViewModel.updateUserHeart(TextFieldValue(""))
+        }
+        actualViewModel.sendTextMessage(triggerTextWithHeart)
         onRequestAutoScrollToBottom()
         ChatInputHookRegistry.dispatchNotification(
             buildChatInputHookContext(

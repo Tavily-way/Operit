@@ -739,6 +739,17 @@ private object MarkdownNodeCache {
  * 静态渲染入口与其他需要完整 AST 的场景（如复制为纯文本）复用同一套解析语法。
  */
 internal suspend fun parseMarkdownToNodes(content: String): List<MarkdownNode> {
+    // 整条只有一个/几个数字时，块解析器会把它当成列表序号之类的东西吃掉，最后渲染成空气泡
+    // （长按编辑又能看到原文）。这种内容没有 Markdown 结构可言，直接当纯文本画出来。
+    val plainDigits = content.trim()
+    if (plainDigits.isNotEmpty() && plainDigits.all { it.isDigit() }) {
+        return listOf(
+            MarkdownNode(
+                type = MarkdownProcessorType.PLAIN_TEXT,
+                initialContent = plainDigits,
+            )
+        )
+    }
     val parsedNodes = mutableListOf<MarkdownNode>()
     var pendingHtmlBreakCount = 0
     stream { emit(content) }.nativeMarkdownSplitByBlock().collect { blockGroup ->
@@ -866,6 +877,23 @@ internal suspend fun parseMarkdownToNodes(content: String): List<MarkdownNode> {
         }
 
         pendingHtmlBreakCount = 0
+    }
+    // 兜底：原文明明有字，块解析却一个字都没留下——整条只有一个数字时就会被当成
+    // 列表序号之类的结构标记吃掉，结果是空气泡（长按编辑却能看到原文）。
+    // 这种时候把原文原样当成一段纯文本塞回去，绝不让一条有内容的消息渲染成空白。
+    if (content.isNotBlank()) {
+        val survivedLength =
+            parsedNodes.sumOf { node ->
+                node.content.length + node.children.sumOf { child -> child.content.length }
+            }
+        if (survivedLength == 0) {
+            return listOf(
+                MarkdownNode(
+                    type = MarkdownProcessorType.PLAIN_TEXT,
+                    initialContent = content.trim(),
+                )
+            )
+        }
     }
     return parsedNodes
 }

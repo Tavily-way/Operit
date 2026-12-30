@@ -141,6 +141,9 @@ class UserPreferencesManager private constructor(private val context: Context) {
         private val CHAT_INPUT_FLOATING = booleanPreferencesKey("chat_input_floating")
         private val CHAT_INPUT_LIQUID_GLASS = booleanPreferencesKey("chat_input_liquid_glass")
         private val CHAT_INPUT_WATER_GLASS = booleanPreferencesKey("chat_input_water_glass")
+        // 心声小窗的材质：她自己挑磨砂还是玻璃
+        private val HEART_EDITOR_LIQUID_GLASS = booleanPreferencesKey("heart_editor_liquid_glass")
+        private val HEART_EDITOR_WATER_GLASS = booleanPreferencesKey("heart_editor_water_glass")
 
         // AppBar 内容颜色设置
         private val FORCE_APP_BAR_CONTENT_COLOR_ENABLED = booleanPreferencesKey("force_app_bar_content_color_enabled")
@@ -823,6 +826,8 @@ class UserPreferencesManager private constructor(private val context: Context) {
             STATUS_BAR_TRANSPARENT, STATUS_BAR_HIDDEN, CHAT_HEADER_TRANSPARENT, CHAT_INPUT_TRANSPARENT, CHAT_INPUT_FLOATING,
             CHAT_INPUT_LIQUID_GLASS,
             CHAT_INPUT_WATER_GLASS,
+            HEART_EDITOR_LIQUID_GLASS,
+            HEART_EDITOR_WATER_GLASS,
             FORCE_APP_BAR_CONTENT_COLOR_ENABLED, CHAT_HEADER_OVERLAY_MODE, USE_BACKGROUND_BLUR,
             BUBBLE_SHOW_AVATAR, BUBBLE_WIDE_LAYOUT_ENABLED, CURSOR_USER_BUBBLE_FOLLOW_THEME, CURSOR_USER_BUBBLE_LIQUID_GLASS,
             CURSOR_USER_BUBBLE_WATER_GLASS, BUBBLE_USER_BUBBLE_LIQUID_GLASS, BUBBLE_USER_BUBBLE_WATER_GLASS,

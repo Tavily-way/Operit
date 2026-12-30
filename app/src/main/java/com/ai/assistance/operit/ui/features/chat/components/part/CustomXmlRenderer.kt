@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.waterGlass
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Search
@@ -66,6 +68,9 @@ class CustomXmlRenderer(
     private val initialThinkingExpanded: Boolean = false,
     private val allowExpandedThinkingFullHeight: Boolean = false,
     private val enableDialogs: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
+    // 思考全文的底部面板要跟随气泡的玻璃设置（磨砂 / 玻璃），不写死成一块实心白板
+    private val bubbleGlassWater: Boolean = false,
+    private val bubbleGlassLiquid: Boolean = false,
     private val fallback: XmlContentRenderer = DefaultXmlRenderer()
 ) : XmlContentRenderer {
     // 定义渲染器能够处理的内置标签集合
@@ -286,7 +291,17 @@ class CustomXmlRenderer(
                 content.length
             }
 
-        return content.substring(startTagEnd + 1, contentEndExclusive).trim()
+        val extracted = content.substring(startTagEnd + 1, contentEndExclusive).trim()
+        // 模型经常把开标签写成 <thinking>、闭标签写成 </think>（或者反过来），
+        // 按同名找闭合就会找不到，于是把后面的正文连同 "&lt;/think&gt;" 一起吞进思考块，
+        // 表现出来就是正文被截断、弹窗尾巴上露出一行标签。这里统一把残留标签清掉。
+        return if (effectiveTagName == "think" || effectiveTagName == "thinking") {
+            extracted
+                .replace(Regex("(?i)</?\\s*think(?:ing)?\\s*[^>]{0,80}>"), "")
+                .trim()
+        } else {
+            extracted
+        }
     }
 
     /** 从工具调用XML提取参数内容 */
@@ -1038,16 +1053,64 @@ class CustomXmlRenderer(
 
         // 思考全文：底部面板展示，不占用气泡空间
         if (showThinkSheet) {
+            val sheetGlassOn = bubbleGlassWater || bubbleGlassLiquid
+            // 玻璃/磨砂要通透，sheet 本身就得透明；但要把玻璃收成一块卡，
+            // 把手显式画出来，四周留白，才既有抽屉形状又有气泡材质
             ModalBottomSheet(
                 onDismissRequest = { showThinkSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                // 面板要一直铺到屏幕最底，别在底下留一条导航栏的空白
+                contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+                containerColor =
+                    if (sheetGlassOn) Color.Transparent else MaterialTheme.colorScheme.surface,
+                dragHandle = {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp, bottom = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .width(40.dp)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.30f)
+                                    )
+                        )
+                    }
+                },
             ) {
+                // 面板要像抽屉那样贴满屏宽和底部，圆角只在上面两颗
+                val sheetShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+                val sheetGlassModifier =
+                    when {
+                        bubbleGlassWater ->
+                            Modifier.waterGlass(
+                                enabled = true,
+                                shape = sheetShape,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 10.dp,
+                            )
+                        bubbleGlassLiquid ->
+                            Modifier.liquidGlass(
+                                enabled = true,
+                                shape = sheetShape,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 10.dp,
+                            )
+                        else -> Modifier
+                    }
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .then(sheetGlassModifier)
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = 32.dp),
+                            .padding(top = 18.dp, bottom = 30.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.thinking_summary),

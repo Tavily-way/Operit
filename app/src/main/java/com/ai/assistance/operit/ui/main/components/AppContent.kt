@@ -62,6 +62,7 @@ import com.ai.assistance.operit.ui.main.navigation.retainedRouteKeysOnContentAtt
 import com.ai.assistance.operit.ui.main.screens.Screen
 import com.ai.assistance.operit.ui.common.composedsl.ToolPkgComposeDslToolScreen
 import com.ai.assistance.operit.ui.theme.LocalThemePreferenceSnapshot
+import com.ai.assistance.operit.ui.theme.appGlass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -70,6 +71,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -281,6 +283,19 @@ fun AppContent(
                 if (!(currentScreen is Screen.AiChat && chatHeaderFloating)) {
                 // 单一工具栏 - 使用小型化的设计
                 // 使用 windowInsets 参数让 TopAppBar 自己处理状态栏的 insets
+                // 非聊天页：顶栏套全局材质，聊天页保持透明不动
+                val appBarGlass = !toolbarTransparent && currentScreen !is Screen.AiChat
+                Box(
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (appBarGlass) {
+                            Modifier.appGlass(
+                                shape = RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                                elevation = 8.dp,
+                            )
+                        } else Modifier
+                    )
+                ) {
                 TopAppBar(
                     windowInsets = WindowInsets.statusBars,
                     title = {
@@ -400,6 +415,7 @@ fun AppContent(
                         when {
                             // 聊天页永远是透明工具栏：壁纸一路铺到通知栏，顶栏只浮着图标，不再是一条独立色带
                             toolbarTransparent || currentScreen is Screen.AiChat -> Color.Transparent
+                            appBarGlass -> Color.Transparent
                             useCustomAppBarColor && customAppBarColor != null -> Color(customAppBarColor)
                             else -> MaterialTheme.colorScheme.primary
                         },
@@ -412,6 +428,7 @@ fun AppContent(
                     ),
                     // Scaffold会处理 insets, 这里不再需要手动添加 modifier
                 )
+                }
                 }
             },
             containerColor = Color.Transparent

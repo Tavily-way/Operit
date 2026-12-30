@@ -85,6 +85,18 @@ class MemoryRepository(private val context: Context, profileId: String) {
             val normalized = raw.trim().ifBlank { "default" }
             return normalized.replace(INDEX_KEY_SANITIZE_REGEX, "_")
         }
+
+        /** 单次搜索最多扫描的记忆条数（按更新时间取最近的），兜住极端脏库。 */
+        private const val MAX_SCAN_MEMORIES = 3000
+
+        /** 整库快照缓存时长：一次搜索里多处取全库时不重复反序列化。 */
+        private const val ALL_SNAPSHOT_TTL_MS = 5_000L
+
+        /** 搜索结果缓存时长。 */
+        private const val SEARCH_CACHE_TTL_MS = 60_000L
+
+        /** 语义检索每次最多取的候选条数。 */
+        private const val SEMANTIC_CANDIDATE_LIMIT = 300
     }
 
     private val store = ObjectBoxManager.get(context, profileId)
@@ -98,6 +110,58 @@ class MemoryRepository(private val context: Context, profileId: String) {
     private val sanitizedProfileKey = sanitizeIndexKey(profileId)
     @Volatile
     private var lastDanglingCleanupAtMs: Long = 0L
+
+    // 搜索结果短期缓存：同一句话反复搜（UI 输入、每轮自动抽取）直接复用，不再全量重算
+    private data class CachedSearchResult(val atMs: Long, val memories: List<Memory>)
+
+    private val searchResultCache =
+        object : LinkedHashMap<String, CachedSearchResult>(8, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, CachedSearchResult>?
+            ): Boolean = size > 24
+        }
+    private val searchResultCacheLock = Any()
+
+    // 整库快照短期缓存 + 扫描上限：避免一次搜索里反复把全库对象反序列化出来
+    private var allMemoriesSnapshot: List<Memory>? = null
+    private var allMemoriesSnapshotAtMs: Long = 0L
+    private val allMemoriesSnapshotLock = Any()
+
+    private fun snapshotAllMemories(): List<Memory> {
+        val now = System.currentTimeMillis()
+        synchronized(allMemoriesSnapshotLock) {
+            val cached = allMemoriesSnapshot
+            if (cached != null && now - allMemoriesSnapshotAtMs < ALL_SNAPSHOT_TTL_MS) {
+                return cached
+            }
+        }
+        val limited =
+            runCatching {
+                    val query =
+                        memoryBox
+                            .query()
+                            .order(Memory_.updatedAt, QueryBuilder.DESCENDING)
+                            .build()
+                    try {
+                        query.find(0, MAX_SCAN_MEMORIES.toLong())
+                    } finally {
+                        query.close()
+                    }
+                }
+                .getOrElse {
+                    val all = memoryBox.all
+                    if (all.size > MAX_SCAN_MEMORIES) {
+                        all.sortedByDescending { it.updatedAt.time }.take(MAX_SCAN_MEMORIES)
+                    } else {
+                        all
+                    }
+                }
+        synchronized(allMemoriesSnapshotLock) {
+            allMemoriesSnapshot = limited
+            allMemoriesSnapshotAtMs = now
+        }
+        return limited
+    }
 
     private suspend fun generateEmbedding(text: String, config: CloudEmbeddingConfig): Embedding? {
         return cloudEmbeddingService.generateEmbedding(config, text)
@@ -587,9 +651,10 @@ class MemoryRepository(private val context: Context, profileId: String) {
             manager.close()
             return emptyList()
         }
+        // 只取最相似的 K 条，不再把所有向量都排一遍
         val nearest = manager.findNearest(
             queryEmbedding.vector,
-            availableCount
+            minOf(availableCount, SEMANTIC_CANDIDATE_LIMIT)
         )
         manager.close()
         if (nearest.isEmpty()) return emptyList()
@@ -1140,18 +1205,43 @@ class MemoryRepository(private val context: Context, profileId: String) {
         createdAtStartMs: Long? = null,
         createdAtEndMs: Long? = null
     ): List<Memory> {
-        return runSearchMemoriesWithDebug(
-            query = query,
-            folderPath = folderPath,
-            scoreMode = scoreMode,
-            keywordWeight = keywordWeight,
-            tagWeight = tagWeight,
-            semanticWeight = semanticWeight,
-            edgeWeight = edgeWeight,
-            relevanceThreshold = relevanceThreshold,
-            createdAtStartMs = createdAtStartMs,
-            createdAtEndMs = createdAtEndMs
-        ).memories
+        val cacheKey =
+            listOf(
+                    query,
+                    folderPath ?: "",
+                    scoreMode.name,
+                    keywordWeight,
+                    tagWeight,
+                    semanticWeight,
+                    edgeWeight,
+                    relevanceThreshold,
+                    createdAtStartMs ?: -1L,
+                    createdAtEndMs ?: -1L
+                )
+                .joinToString("|")
+        val nowMs = System.currentTimeMillis()
+        synchronized(searchResultCacheLock) {
+            searchResultCache[cacheKey]?.let { cached ->
+                if (nowMs - cached.atMs < SEARCH_CACHE_TTL_MS) return cached.memories
+            }
+        }
+        val computed =
+            runSearchMemoriesWithDebug(
+                query = query,
+                folderPath = folderPath,
+                scoreMode = scoreMode,
+                keywordWeight = keywordWeight,
+                tagWeight = tagWeight,
+                semanticWeight = semanticWeight,
+                edgeWeight = edgeWeight,
+                relevanceThreshold = relevanceThreshold,
+                createdAtStartMs = createdAtStartMs,
+                createdAtEndMs = createdAtEndMs
+            ).memories
+        synchronized(searchResultCacheLock) {
+            searchResultCache[cacheKey] = CachedSearchResult(System.currentTimeMillis(), computed)
+        }
+        return computed
     }
 
     suspend fun searchMemoriesDebug(
@@ -1196,9 +1286,9 @@ class MemoryRepository(private val context: Context, profileId: String) {
 
         val memoriesInScope = if (normalizedFolderPath == null) {
             if (folderPath == context.getString(R.string.memory_uncategorized)) {
-                memoryBox.all.filter { normalizeFolderPath(it.folderPath) == null }
+                snapshotAllMemories().filter { normalizeFolderPath(it.folderPath) == null }
             } else {
-                memoryBox.all
+                snapshotAllMemories()
             }
         } else {
             getMemoriesByFolderPath(normalizedFolderPath)

@@ -43,6 +43,9 @@ fun BubbleStyleChatMessage(
     index: Int = -1,
     enableDialogs: Boolean = true,  // 新增参数：是否启用弹窗功能，默认启用
     onRoleAvatarLongPress: ((String) -> Unit)? = null,
+    onAiAvatarDoubleTap: (() -> Unit)? = null,
+    // 她的最后一条消息：气泡左边显示已读/未读
+    userReadState: String? = null,
     onEditSummary: ((ChatMessage) -> Unit)? = null,
     // 同一次回复被拆成多条分段时，只有首条显示头像与角色名
     showAiHeader: Boolean = true,
@@ -52,6 +55,13 @@ fun BubbleStyleChatMessage(
     fromUserRequest: Boolean = false,
     showUserHeader: Boolean = true,
 ) {
+    // AI 气泡左右内边距统一取较大值：历史配置里左右不一致时，单行短句会明显偏左
+    val aiContentPadding =
+        if (bubbleAiContentPaddingLeft > bubbleAiContentPaddingRight) {
+            bubbleAiContentPaddingLeft
+        } else {
+            bubbleAiContentPaddingRight
+        }
     when (message.sender) {
         "user" -> {
             BubbleUserMessageComposable(
@@ -78,8 +88,8 @@ fun BubbleStyleChatMessage(
                 enableWaterGlass = aiMessageWaterGlassEnabled,
                 bubbleImageStyle = aiBubbleImageStyle,
                 bubbleRoundedCornersEnabled = bubbleAiRoundedCornersEnabled,
-                bubbleContentPaddingLeft = bubbleAiContentPaddingLeft,
-                bubbleContentPaddingRight = bubbleAiContentPaddingRight,
+                bubbleContentPaddingLeft = aiContentPadding,
+                bubbleContentPaddingRight = aiContentPadding,
                 initialThinkingExpanded = initialThinkingExpanded,
                 allowExpandedThinkingFullHeight = allowExpandedThinkingFullHeight,
                 expandThinkToolsGroups = expandThinkToolsGroups,
@@ -88,6 +98,7 @@ fun BubbleStyleChatMessage(
                 heightMemory = heightMemory,
                 enableDialogs = enableDialogs,
                 onAvatarLongPressMention = onRoleAvatarLongPress,
+                onAvatarDoubleTap = onAiAvatarDoubleTap,
                 showHeader = showAiHeader,
                 showNameOnly = showAiName,
                 showInlineRoleName = showInlineRoleName,

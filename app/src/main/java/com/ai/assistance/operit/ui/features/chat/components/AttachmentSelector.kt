@@ -229,17 +229,6 @@ fun AttachmentSelectorPanel(
                                         onClick = { showPackageDialog = true }
                                 ),
                                 AttachmentPanelItem(
-                                        icon = Icons.Default.Call,
-                                        label = "AI 通话",
-                                        onClick = {
-                                            com.ai.assistance.operit.core.call.CallStateManager.begin(
-                                                com.ai.assistance.operit.core.call.CallStateManager.Kind.TEXT
-                                            )
-                                            com.ai.assistance.operit.core.call.CallUiState.open()
-                                            onDismiss()
-                                        }
-                                ),
-                                AttachmentPanelItem(
                                         icon = Icons.Default.ScreenShare,
                                         label = "屏幕共享",
                                         onClick = {
@@ -453,17 +442,6 @@ fun AttachmentSelectorPopupPanel(
                             icon = Icons.Default.AutoAwesome,
                             label = context.getString(R.string.attachment_package),
                             onClick = { showPackageDialog = true }
-                    ),
-                    AttachmentPanelItem(
-                            icon = Icons.Default.Call,
-                            label = "AI 通话",
-                            onClick = {
-                                com.ai.assistance.operit.core.call.CallStateManager.begin(
-                                    com.ai.assistance.operit.core.call.CallStateManager.Kind.TEXT
-                                )
-                                com.ai.assistance.operit.core.call.CallUiState.open()
-                                onDismiss()
-                            }
                     ),
                     AttachmentPanelItem(
                             icon = Icons.Default.ScreenShare,

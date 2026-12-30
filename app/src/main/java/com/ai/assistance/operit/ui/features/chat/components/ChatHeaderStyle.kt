@@ -21,7 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -75,14 +80,96 @@ private fun Color.luminanceIsDark(): Boolean {
     return r < 0.5f
 }
 
-/** 奶白底：玻璃更透，磨砂更实。 */
+/**
+ * 玻璃的底色。这里只给色相，浓度由 liquidGlass 自己决定。
+ * 以前传的是半透白又在外层 background 了一遍，等于把模糊层整个盖死，看着就是一块奶白塑料。
+ */
 private fun capsuleBaseColor(style: String, isDark: Boolean): Color {
     return when (style) {
-        ChatHeaderStyle.BUBBLE_FROSTED ->
-                if (isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.78f)
-        else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.52f)
+        ChatHeaderStyle.BUBBLE_FROSTED -> if (isDark) Color(0xFFE9ECF2) else Color.White
+        else -> Color.White
     }
 }
+
+/** 底色只给一点点雾，主要靠面上的光斑和色散撑出玻璃感。 */
+private fun capsuleTintBoost(style: String): Float {
+    return if (style == ChatHeaderStyle.BUBBLE_FROSTED) 0.46f else 0.12f
+}
+
+/**
+ * 玻璃的面：左上角柔光，右下角两团极淡的中性反光（不掺青紫，免得看着发绿发紫）。
+ * 只靠模糊和描边做出来的是塑料；这层光斑才是玻璃真正被认出来的地方。
+ */
+private fun Modifier.glassSheen(intensity: Float = 1f): Modifier =
+        this.drawWithContent {
+                drawContent()
+                val corner = CornerRadius(size.height / 2f, size.height / 2f)
+                drawRoundRect(
+                        brush =
+                                Brush.radialGradient(
+                                        colors =
+                                                listOf(
+                                                        Color.White.copy(alpha = 0.32f * intensity),
+                                                        Color.White.copy(alpha = 0.09f * intensity),
+                                                        Color.Transparent
+                                                ),
+                                        center = Offset(size.width * 0.30f, size.height * 0.02f),
+                                        radius = size.height * 1.7f
+                                ),
+                        cornerRadius = corner,
+                        size = size
+                )
+                drawRoundRect(
+                        brush =
+                                Brush.radialGradient(
+                                        colors =
+                                                listOf(
+                                                        Color.White.copy(alpha = 0.13f * intensity),
+                                                        Color.Transparent
+                                                ),
+                                        center = Offset(size.width * 0.82f, size.height * 0.88f),
+                                        radius = size.height * 0.85f
+                                ),
+                        cornerRadius = corner,
+                        size = size
+                )
+                drawRoundRect(
+                        brush =
+                                Brush.radialGradient(
+                                        colors =
+                                                listOf(
+                                                        Color.White.copy(alpha = 0.09f * intensity),
+                                                        Color.Transparent
+                                                ),
+                                        center = Offset(size.width * 0.97f, size.height * 0.30f),
+                                        radius = size.height * 0.7f
+                                ),
+                        cornerRadius = corner,
+                        size = size
+                )
+        }
+
+/**
+ * 玻璃边：上沿一条亮白，往下渐隐。
+ * 纯色描边四周一样灰，没有折射感，看着像塑料边框。
+ */
+private fun Modifier.glassEdge(alphaScale: Float = 1f): Modifier =
+        this.drawWithContent {
+                drawContent()
+                val w = 1.1.dp.toPx()
+                drawRoundRect(
+                        brush =
+                                Brush.verticalGradient(
+                                        0f to Color.White.copy(alpha = 0.22f * alphaScale),
+                                        0.35f to Color.White.copy(alpha = 0.10f * alphaScale),
+                                        0.7f to Color.White.copy(alpha = 0.04f * alphaScale),
+                                        1f to Color.White.copy(alpha = 0.10f * alphaScale)
+                                ),
+                        style = Stroke(width = w),
+                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                        size = size
+                )
+        }
 
 /** 顶栏上的圆形气泡壳（三条杠那颗），玻璃或磨砂。 */
 @OptIn(ExperimentalFoundationApi::class)
@@ -99,10 +186,10 @@ fun HeaderBubble(
             modifier =
                     Modifier.size(size)
                             .shadow(
-                                    elevation = 8.dp,
+                                    elevation = 4.dp,
                                     shape = CircleShape,
-                                    ambientColor = Color.Black.copy(alpha = 0.15f),
-                                    spotColor = Color.Black.copy(alpha = 0.15f)
+                                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                                    spotColor = Color.Black.copy(alpha = 0.10f)
                             )
                             .clip(CircleShape)
                             .liquidGlass(
@@ -112,20 +199,61 @@ fun HeaderBubble(
                                     shadowElevation = 0.dp,
                                     borderWidth = 0.8.dp,
                                     blurRadius = 18.dp,
-                                    overlayAlphaBoost = 0.03f,
+                                    overlayAlphaBoost = capsuleTintBoost(style),
                                     enableLens = false
                             )
-                            .background(baseColor)
                             .then(
-                                    if (style == ChatHeaderStyle.BUBBLE_GLASS) {
-                                        Modifier.border(
-                                                width = 0.8.dp,
-                                                color = Color.White.copy(alpha = 0.45f),
-                                                shape = CircleShape
-                                        )
+                                    if (style == ChatHeaderStyle.BUBBLE_NONE) Modifier
+                                    else Modifier.glassSheen().glassEdge()
+                            )
+                            .then(
+                                    if (onClick != null) {
+                                        Modifier.combinedClickable(onClick = onClick)
                                     } else {
                                         Modifier
                                     }
+                            ),
+            contentAlignment = Alignment.Center,
+            content = content
+    )
+}
+
+/** 顶栏右侧那颗胶囊（三条杠），和左边角色卡同高同材质，只是窄一些。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun HeaderPill(
+        style: String,
+        width: Dp = 58.dp,
+        height: Dp = 46.dp,
+        onClick: (() -> Unit)? = null,
+        content: @Composable BoxScope.() -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
+    val baseColor = capsuleBaseColor(style, isDark)
+    val shape = RoundedCornerShape(50)
+    Box(
+            modifier =
+                    Modifier.size(width, height)
+                            .shadow(
+                                    elevation = 4.dp,
+                                    shape = shape,
+                                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                                    spotColor = Color.Black.copy(alpha = 0.10f)
+                            )
+                            .clip(shape)
+                            .liquidGlass(
+                                    enabled = style != ChatHeaderStyle.BUBBLE_NONE,
+                                    shape = shape,
+                                    containerColor = baseColor,
+                                    shadowElevation = 0.dp,
+                                    borderWidth = 0.8.dp,
+                                    blurRadius = 18.dp,
+                                    overlayAlphaBoost = capsuleTintBoost(style),
+                                    enableLens = false
+                            )
+                            .then(
+                                    if (style == ChatHeaderStyle.BUBBLE_NONE) Modifier
+                                    else Modifier.glassSheen().glassEdge()
                             )
                             .then(
                                     if (onClick != null) {
@@ -162,10 +290,10 @@ fun HeaderCapsule(
                             )
                             .height(height)
                             .shadow(
-                                    elevation = 8.dp,
+                                    elevation = 4.dp,
                                     shape = shape,
-                                    ambientColor = Color.Black.copy(alpha = 0.15f),
-                                    spotColor = Color.Black.copy(alpha = 0.15f)
+                                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                                    spotColor = Color.Black.copy(alpha = 0.10f)
                             )
                             .clip(shape)
                             .liquidGlass(
@@ -175,20 +303,12 @@ fun HeaderCapsule(
                                     shadowElevation = 0.dp,
                                     borderWidth = 0.8.dp,
                                     blurRadius = 18.dp,
-                                    overlayAlphaBoost = 0.03f,
+                                    overlayAlphaBoost = capsuleTintBoost(style),
                                     enableLens = false
                             )
-                            .background(baseColor)
                             .then(
-                                    if (style == ChatHeaderStyle.BUBBLE_GLASS) {
-                                        Modifier.border(
-                                                width = 0.8.dp,
-                                                color = Color.White.copy(alpha = 0.45f),
-                                                shape = shape
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
+                                    if (style == ChatHeaderStyle.BUBBLE_NONE) Modifier
+                                    else Modifier.glassSheen().glassEdge()
                             )
                             .then(
                                     if (onClick != null || onLongClick != null) {
@@ -200,7 +320,7 @@ fun HeaderCapsule(
                                         Modifier
                                     }
                             )
-                            .padding(start = 4.dp, end = 16.dp),
+                            .padding(start = 7.dp, end = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content
     )

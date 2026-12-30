@@ -14,6 +14,13 @@
 
 namespace {
 
+// 脚本运行时的内存硬上限。宿主进程开着 largeHeap，插件 JS 以前没有任何上限，
+// 定时器回调里无界拼接字符串会把整机内存吃爆（abort 在 dispatchTimer）。
+// 256MB 足够正常脚本和上下文，超出时 QuickJS 抛 out of memory，插件报错但不拖死 App。
+constexpr size_t kScriptMemoryLimitBytes = 256ull * 1024ull * 1024ull;
+// 递归/深层嵌套的栈上限，防止栈溢出直接 abort。
+constexpr size_t kScriptMaxStackBytes = 1ull * 1024ull * 1024ull;
+
 std::string EscapeJson(const std::string& input) {
     std::string output;
     output.reserve(input.size() + 16);
@@ -277,6 +284,11 @@ public:
         if (runtime_ == nullptr) {
             throw std::runtime_error("JS_NewRuntime failed");
         }
+
+        // 给 JS 运行时一个硬上限：插件在 setInterval 回调里无上限拼接字符串时，
+        // 超出就抛 out of memory 让 JS 层报错，而不是把整机内存吃穿直接 abort。
+        JS_SetMemoryLimit(runtime_, kScriptMemoryLimitBytes);
+        JS_SetMaxStackSize(runtime_, kScriptMaxStackBytes);
 
         context_ = JS_NewContext(runtime_);
         if (context_ == nullptr) {

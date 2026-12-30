@@ -65,6 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -82,6 +83,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import com.ai.assistance.operit.data.preferences.AiReadReceiptPrefs
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -231,6 +233,7 @@ fun ChatArea(
     onToggleFavoriteMessage: ((Long, Boolean) -> Unit)? = null,
     onCreateBranch: ((Long) -> Unit)? = null, // 添加创建分支回调参数
     onInsertSummary: ((ChatMessage) -> Unit)? = null, // 添加插入总结回调参数
+    onAppendPat: ((String) -> Unit)? = null, // 双击 AI 头像＝拍一拍
     onMentionRoleFromAvatar: ((String) -> Unit)? = null, // 长按角色头像提及
     autoScrollToBottom: Boolean = true,
     onAutoScrollToBottomChange: ((Boolean) -> Unit)? = null,
@@ -452,11 +455,136 @@ fun ChatArea(
             }
 
             val timestampKeyOccurrences = mutableMapOf<Long, Int>()
+            val latestAiTimestmp =
+                chatHistory.lastOrNull { it.sender == "ai" && !it.content.trimStart().startsWith("[[pat") }?.timestamp
+                    ?: 0L
+            val latestAiIndex = chatHistory.indexOfLast { it.sender == "ai" }
+            val contextForRead = LocalContext.current
+            var aiReadTs by remember(currentChatId) {
+                mutableStateOf(AiReadReceiptPrefs.lastRead(contextForRead, currentChatId))
+            }
+            LaunchedEffect(currentChatId, latestAiTimestmp) {
+                if (latestAiTimestmp > aiReadTs) {
+                    AiReadReceiptPrefs.markRead(contextForRead, currentChatId, latestAiTimestmp)
+                    aiReadTs = latestAiTimestmp
+                }
+            }
+            val lastUserMessageIndex = chatHistory.indexOfLast { it.sender == "user" }
+            val patActorName =
+                chatHistory.lastOrNull { it.sender == "ai" && it.roleName.isNotBlank() }?.roleName
+                    ?: "他"
             chatHistory.forEachIndexed { actualIndex, message ->
-                // 自动总结在后台发生，不占聊天列表位置
-                if (message.sender == "summary") {
+                // 摘要以前被整条跳过，手动插入的也一起消失了。
+                // 现在渲染成一行可折叠的卡片：默认不占地方，想看的时候点开就是全文。
+                // 自主回合的提示词不是她说的话，不显示
+                if (message.sender == "user" &&
+                    message.displayMode == ChatMessageDisplayMode.HIDDEN_PLACEHOLDER &&
+                    message.content.contains("<autonomy>", ignoreCase = true)
+                ) {
                     return@forEachIndexed
                 }
+                // 它自己决定这一次什么都不说
+                if (message.sender == "ai") {
+                    val whole = message.content.trim()
+                    if (SilentMarkup.matchEntire(whole) != null ||
+                        NextMarkup.matchEntire(whole) != null
+                    ) {
+                        return@forEachIndexed
+                    }
+                }
+                if (message.sender == "summary") {
+                    var summaryExpanded by remember(message.timestamp) { mutableStateOf(false) }
+                    val summaryLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
+                    Column(
+                            modifier =
+                                    Modifier.fillMaxWidth()
+                                            .padding(vertical = 10.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(
+                                                    MaterialTheme.colorScheme.surface.copy(
+                                                            alpha = 0.55f
+                                                    )
+                                            )
+                    ) {
+                        Row(
+                                modifier =
+                                        Modifier.fillMaxWidth()
+                                                .clickable { summaryExpanded = !summaryExpanded }
+                                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                    imageVector = Icons.Default.Summarize,
+                                    contentDescription = null,
+                                    tint = summaryLabelColor,
+                                    modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                    text = "对话摘要",
+                                    fontSize = 12.sp,
+                                    color = summaryLabelColor
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                    text = if (summaryExpanded) "收起" else "展开",
+                                    fontSize = 11.sp,
+                                    color = summaryLabelColor.copy(alpha = 0.7f)
+                            )
+                        }
+                        if (summaryExpanded) {
+                            Text(
+                                    text = message.content,
+                                    fontSize = 13.sp,
+                                    lineHeight = 20.sp,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
+                            )
+                        }
+                    }
+                    return@forEachIndexed
+                }
+                val prevEmptyPat = chatHistory.getOrNull(actualIndex - 1)?.let { isEmptyPatMessage(it) } ?: false
+
+                // 她双击他头像拍的：整条只有 [[patback:后缀]] 时渲染成居中的一行
+                val patBackWholeMatch =
+                    PatBackLenientMarkup.matchEntire(message.content.trim())
+                if (message.sender == "ai" && patBackWholeMatch != null) {
+                    val suffix = patBackWholeMatch.groupValues[1].trim()
+                    if (suffix.isEmpty() && prevEmptyPat) return@forEachIndexed
+                    Text(
+                        text =
+                            if (suffix.isEmpty()) "你 拍了拍" + patActorName else "你 " + suffix,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp, horizontal = 12.dp),
+                    )
+                    return@forEachIndexed
+                }
+                // 拍一拍：整条消息就是一个 [[pat:后缀]] 标记时，渲染成居中的一行，不画气泡
+                val patWholeMatch = PatLenientMarkup.matchEntire(message.content.trim())
+                if (message.sender == "ai" && patWholeMatch != null) {
+                    val suffix = patWholeMatch.groupValues[1].trim()
+                    if (suffix.isEmpty() && prevEmptyPat) return@forEachIndexed
+                    Text(
+                        text =
+                            patActorName +
+                                if (suffix.isEmpty()) " 拍了拍你" else " " + suffix,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                        textAlign = TextAlign.Center,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp, horizontal = 12.dp),
+                    )
+                    return@forEachIndexed
+                }
+
                 val isLastAiMessage = actualIndex == messagesCount - 1 && message.sender == "ai"
                 val shouldHide = shouldHideLastAiMessage && isLastAiMessage
                 val timestampKeyOccurrence = timestampKeyOccurrences[message.timestamp] ?: 0
@@ -474,9 +602,69 @@ fun ChatArea(
                 if (isToolStep && prevMessage != null && isToolStepMessage(prevMessage.content)) {
                     return@forEachIndexed
                 }
-                val renderMessage =
+                var renderMessage =
                     if (isToolStep) message.copy(content = mergedToolStepContent(chatHistory, actualIndex))
                     else message
+                // 首尾的空行会让气泡之间凭空拉开一大段，渲染前先切掉
+                renderMessage = renderMessage.copy(content = renderMessage.content.trim('\n'))
+
+                // 拍一拍、下次时间这类标记不许和正文或表情包挤在同一个气泡里
+                var patLine: String? = null
+                if (renderMessage.sender == "ai") {
+                    val whole = renderMessage.content
+                    val backHit = PatBackLenientMarkup.find(whole)
+                    if (backHit != null) {
+                        val suffix = backHit.groupValues[1].trim()
+                        patLine =
+                            if (suffix.isEmpty()) "你 拍了拍" + patActorName else "你 " + suffix
+                        val rest = whole.removeRange(backHit.range).trim()
+                        renderMessage = renderMessage.copy(content = rest)
+                        if (rest.isEmpty()) {
+                            Text(
+                                text = patLine!!,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                textAlign = TextAlign.Center,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp, horizontal = 12.dp),
+                            )
+                            return@forEachIndexed
+                        }
+                    }
+                    val hit = PatLenientMarkup.find(renderMessage.content)
+                    if (hit != null) {
+                        val suffix = hit.groupValues[1].trim()
+                        patLine =
+                            patActorName +
+                                if (suffix.isEmpty()) " 拍了拍你" else " " + suffix
+                        val rest = whole.removeRange(hit.range).trim()
+                        renderMessage = renderMessage.copy(content = rest)
+                        if (rest.isEmpty()) {
+                            Text(
+                                text = patLine!!,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                textAlign = TextAlign.Center,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp, horizontal = 12.dp),
+                            )
+                            return@forEachIndexed
+                        }
+                    }
+                    val strippedNext =
+                        renderMessage.content
+                            .replace(NextMarkup, "")
+                            .replace(SilentMarkup, "")
+                            .replace(DayMarkup, "")
+                            .trim()
+                    if (strippedNext != renderMessage.content) {
+                        renderMessage = renderMessage.copy(content = strippedNext)
+                    }
+                }
 
                 val isGroupEnd =
                     nextMessage == null || !isSameDisplayGroup(message, nextMessage)
@@ -487,8 +675,7 @@ fun ChatArea(
                         message.content.trimStart().startsWith("<think", ignoreCase = true)
                 val isInlineRow = isToolStep || isThinkOnlyNow
                 val fromUserRequest = prevMessage?.sender == "user"
-                // 一组的第一条常常是思考/工具行（不带头像），头像要落在这一组的第一条正文上
-                // 头像要落在这一组的「第一条正文」上：往前扫同组消息，
+                // 一组的第一条常常是思考/工具行（不带头像），头像要落在这一组的第一条正文上                // 头像要落在这一组的「第一条正文」上：往前扫同组消息，
                 // 只要前面出现过正文就说明已经有头像了；前面全是思考/工具行则这里就是第一条正文
                 var hasTextBefore = false
                 var k = actualIndex - 1
@@ -506,7 +693,8 @@ fun ChatArea(
                 }
                 val isFirstTextInGroup = !hasTextBefore
                 val showAiAvatarHere =
-                    if (showAvatarEveryMessage) !isInlineRow
+                    // 开了「每条消息都显示头像」就每条都带，工具行、思考行也不例外
+                    if (showAvatarEveryMessage) true
                     else isFirstTextInGroup && !isInlineRow
 
                 // 同一轮里不再重复打时间：只有下一条隔了两分钟以上才显示
@@ -525,12 +713,30 @@ fun ChatArea(
                             PetController.stripMarkers(
                                 message.content.replace("<!--SUMMARY-->", "").trimEnd()
                             )
-                        if (cleaned != message.content) message.copy(content = cleaned) else message
+                        val withoutPat =
+                            cleaned
+                                .replace(PatMarkup, "")
+                                .replace(NextMarkup, "")
+                                .replace(SilentMarkup, "")
+                            .replace(DayMarkup, "")
+                                .trim()
+                        if (withoutPat != message.content) message.copy(content = withoutPat) else message
                     } else {
                         message
                     }
 
                 // 模型写 <pet:happy/> 这类标记时，让桌宠动一下/说一句（每条消息只处理一次）
+                // 他写 [[day:...]] 记日子时顺手落库（渲染时这个标记会被抹掉）
+                if (message.sender == "ai" && message.content.contains("[[day", ignoreCase = true)) {
+                    LaunchedEffect(message.timestamp, message.content.length) {
+                        com.ai.assistance.operit.data.preferences.SpecialDayMarkup.apply(
+                            com.ai.assistance.operit.data.preferences.SpecialDayPreferences
+                                .getInstance(contextForRead),
+                            message.content
+                        )
+                    }
+                }
+
                 if (message.sender == "ai" && message.content.contains("<pet:", ignoreCase = true)) {
                     LaunchedEffect(message.timestamp, message.content.length) {
                         PetController.consumeMarkers(message.content)
@@ -548,7 +754,26 @@ fun ChatArea(
                                     )
                             },
                     ) {
+                        val userReadState =
+                            if (message.sender == "user" && actualIndex == lastUserMessageIndex) {
+                                val replied =
+                                    chatHistory.subList(actualIndex + 1, chatHistory.size)
+                                        .any { it.sender == "ai" }
+                                if (replied) "已读" else "未读"
+                            } else {
+                                null
+                            }
                         MessageItem(
+                            aiReadState =
+                                if (message.sender == "ai" &&
+                                    actualIndex == latestAiIndex
+                                ) {
+                                    if (message.timestamp <= aiReadTs) "已读" else "未读"
+                                } else {
+                                    null
+                                },
+                            userReadState = userReadState,
+                            aiPatLine = patLine,
                             index = actualIndex,
                             currentChatId = currentChatId,
                             message = renderMessage,
@@ -574,6 +799,7 @@ fun ChatArea(
                             onToggleFavoriteMessage = onToggleFavoriteMessage,
                             onCreateBranch = onCreateBranch,
                             onInsertSummary = onInsertSummary,
+                            onAppendPat = onAppendPat,
                             onMentionRoleFromAvatar = onMentionRoleFromAvatar,
                             chatStyle = chatStyle,
                             showMessageTokenStats = showMessageTokenStats,
@@ -605,6 +831,7 @@ fun ChatArea(
                             showAiAvatar = showAiAvatarHere,
                             showAiName = isFirstTextInGroup,
                             showInlineRoleName = isGroupStart,
+                            avatarEveryMessage = showAvatarEveryMessage,
                         )
                     }
                 }
@@ -727,6 +954,9 @@ fun ChatArea(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MessageItem(
+    userReadState: String? = null,
+    aiReadState: String? = null,
+    aiPatLine: String? = null,
     index: Int,
     currentChatId: String,
     message: ChatMessage,
@@ -752,6 +982,7 @@ private fun MessageItem(
     onToggleFavoriteMessage: ((Long, Boolean) -> Unit)? = null,
     onCreateBranch: ((Long) -> Unit)? = null, // 添加创建分支回调
     onInsertSummary: ((ChatMessage) -> Unit)? = null, // 添加插入总结回调
+    onAppendPat: ((String) -> Unit)? = null, // 双击 AI 头像＝拍一拍
     onMentionRoleFromAvatar: ((String) -> Unit)? = null, // 长按角色头像提及
     chatStyle: ChatStyle, // 新增参数
     showMessageTokenStats: Boolean = false,
@@ -785,6 +1016,7 @@ private fun MessageItem(
     showInlineRoleName: Boolean = false,
     showTail: Boolean = false,
     fromUserRequest: Boolean = false,
+    avatarEveryMessage: Boolean = false,
 ) {
     var showContextMenu by remember { mutableStateOf(false) }
     var showMessageInfoDialog by remember { mutableStateOf(false) }
@@ -851,6 +1083,18 @@ private fun MessageItem(
             ),
     ) {
         Column {
+            if (aiPatLine != null && aiPatLine.isNotBlank()) {
+                Text(
+                    text = aiPatLine,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                    textAlign = TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 2.dp, start = 12.dp, end = 12.dp),
+                )
+            }
             when (chatStyle) {
                 ChatStyle.CURSOR -> {
                     CursorStyleChatMessage(
@@ -901,13 +1145,15 @@ private fun MessageItem(
                         onDeleteMessage = onDeleteMessage,
                         index = index,
                         enableDialogs = enableDialogs,
-                        showAiHeader = showAiAvatar,
+                        showAiHeader = showAiAvatar || avatarEveryMessage,
                         showAiName = showAiName,
                         showInlineRoleName = showInlineRoleName,
-                        showUserHeader = isGroupStart,
+                        showUserHeader = isGroupStart || avatarEveryMessage,
                         showTail = showTail,
                         fromUserRequest = fromUserRequest,
                         onRoleAvatarLongPress = onMentionRoleFromAvatar,
+                        onAiAvatarDoubleTap = { onAppendPat?.invoke("") },
+                        userReadState = userReadState,
                         onEditSummary = { summaryMessage ->
                             onSelectMessageToEdit?.invoke(index, summaryMessage, "summary")
                         }
@@ -1771,7 +2017,18 @@ private fun LoadingDotsIndicator(textColor: Color) {
 /** waifu 模式下工具调用分段：内容以 <tool 开头。 */
 private fun isToolStepMessage(content: String): Boolean {
     val trimmed = content.trimStart()
-    return trimmed.startsWith("<tool", ignoreCase = true) && trimmed.length > 5
+    if (!trimmed.startsWith("<tool", ignoreCase = true) || trimmed.length <= 5) return false
+    // 工具块里还夹着正文（工具 + 思考 + 正文一条发过来）就不算纯工具步骤：
+    // 这种得按正文消息渲染，头像也要落在它身上
+    val bodyText =
+        trimmed
+            .replace(Regex("(?is)<\\s*think[^>]*>[\\s\\S]*?</\\s*think(?:ing)?\\s*>"), "")
+            .replace(Regex("(?s)<tool_result\\b[^>]*>[\\s\\S]*?</tool_result\\s*>"), "")
+            .replace(Regex("(?s)<tool\\b[^>]*>[\\s\\S]*?</tool\\s*>"), "")
+            .replace(Regex("(?s)<tool_result\\b[^>]*>.*$"), "")
+            .replace(Regex("(?s)<tool\\b[^>]*>.*$"), "")
+            .trim()
+    return bodyText.isEmpty()
 }
 
 /** 把从 index 开始的一串连续工具调用拼成一段内容，交给同一个工具行展示。 */
@@ -1800,3 +2057,35 @@ private fun isSameDisplayGroup(previous: ChatMessage, current: ChatMessage): Boo
     val gap = current.sentAt - previous.sentAt
     return gap in 0L..90_000L
 }
+
+/** 拍一拍标记：[[pat:后缀]]，后缀可为空。 */
+private val PatMarkup = Regex("\\[\\[pat:([^\\]]*)\\]\\]")
+
+/** 只有标记、没写动作的那种「干拍」，连着来好几次时只留一条。 */
+private fun isEmptyPatMessage(msg: ChatMessage): Boolean {
+    if (msg.sender != "ai") return false
+    val text = msg.content.trim()
+    PatBackLenientMarkup.matchEntire(text)?.let { return it.groupValues[1].trim().isEmpty() }
+    PatLenientMarkup.matchEntire(text)?.let { return it.groupValues[1].trim().isEmpty() }
+    return false
+}
+
+/** 她自己双击头像拍的：[[patback:后缀]]，方向是她拍他。 */
+private val PatBackLenientMarkup =
+    Regex("\\[{1,2}\\s*patback\\s*[:：]\\s*([^\\]\\n]{0,120})\\]{0,2}", RegexOption.IGNORE_CASE)
+
+/** 容错版：模型经常少写或漏写一层括号，整条只有一个拍一拍时也要认出来。 */
+private val PatLenientMarkup =
+    Regex("\\[{1,2}\\s*pat\\s*[:：]\\s*([^\\]\\n]{0,120})\\]{0,2}", RegexOption.IGNORE_CASE)
+
+/** 自主模式里它排的下次时间：[[next:45]]，只是给服务的信号，不给人看。 */
+private val NextMarkup =
+    Regex("\\[{1,2}\\s*next\\s*[:：]\\s*(\\d{1,4})\\]{0,2}", RegexOption.IGNORE_CASE)
+
+/** 它这一轮决定不说话。 */
+private val SilentMarkup =
+    Regex("\\[{1,2}\\s*silent\\s*\\]{0,2}", RegexOption.IGNORE_CASE)
+
+/** 他自己记事用的：[[day:01-08|她的生日|09]] / [[dayoff:她的生日]]，不该露在聊天里。 */
+private val DayMarkup =
+    Regex("\\[\\[\\s*day(?:off)?\\s*[:：][^\\]]{0,60}\\]{0,2}", RegexOption.IGNORE_CASE)

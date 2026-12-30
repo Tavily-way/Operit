@@ -600,7 +600,18 @@ class ConversationService(
                 )
 
                 // 构建waifu特殊规则
-                val waifuRulesText = if(waifuPreferences.enableWaifuModeFlow.first()) buildWaifuRulesText() else ""
+                val waifuEnabled = waifuPreferences.enableWaifuModeFlow.first()
+                val waifuRulesText = if (waifuEnabled) buildWaifuRulesText() else ""
+                // 反复读抑制：把上一轮自己说过的话原样摆出来当禁用清单，比抽象规则好使
+                val antiRepeatRulesText =
+                    if (waifuEnabled || activeCard != null) {
+                        buildAntiRepeatRulesText(
+                            lastReply = lastAssistantPlainText(effectiveChatHistory),
+                            useEnglish = useEnglish
+                        )
+                    } else {
+                        ""
+                    }
                 // 语音头像模式：添加 <mood> 标签协议
                 val avatarMoodRulesText =
                     if (shouldInjectMoodRules(promptFunctionType)) {
@@ -612,6 +623,8 @@ class ConversationService(
 
                 // 构建最终的系统提示词
                 val finalSystemPrompt = buildString {
+                    // 工具状态那行字排在整段提示词最前面：夹在中间时便宜的模型经常直接忽略
+                    append(buildTopToolStatusRule(useEnglish))
                     append(avatarMoodRulesText)
                     append(systemPrompt)
                     if (proxyRolePrompt.isNotEmpty()) {
@@ -621,10 +634,24 @@ class ConversationService(
                     }
                     append(waifuRulesText)
                     if (!disableUserPreferenceDescription && userProfileMarkdown.isNotEmpty()) {
-                        append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\">\n")
+                        append("\n\n<user_profile source=\"memory-space/$effectiveMemorySpaceId/user.md\" note=\"长期档案，可能已过时\">\n")
                         append(userProfileMarkdown)
                         append("\n</user_profile>")
+                        // 档案里常同时躺着旧身份和新身份，模型没有时间感就会挑错那一条
+                        append(
+                                "\n档案若与对话冲突，一律以对话为准。身份、年级、住处、在做什么这类会变的事，只认最近说过的。"
+                        )
                     }
+                    // 放在最后：角色卡、人设、偏好都会把规则往中间挤，末尾才是模型真正收敛的地方
+                    if (activeCard != null) {
+                        append(buildRoleCardRulesText(useEnglish))
+                    }
+                    append(buildPatNoticeText(effectiveChatHistory, useEnglish))
+                    append(buildCurrentTimeText(useEnglish))
+                    append(buildThinkingLanguageRule(useEnglish))
+                    append(buildSpecialDaysDigest(useEnglish))
+                    append(buildFinalGuardRules(useEnglish))
+                    append(antiRepeatRulesText)
                 }
 
                 // 替换提示词中的占位符
@@ -698,6 +725,167 @@ class ConversationService(
         }
     }
 
+    /** 取最后一条助手回复的纯文本，去掉思考块、工具标签和代码块。 */
+    private fun lastAssistantPlainText(history: List<PromptTurn>): String {
+        val raw =
+            history
+                .lastOrNull { it.kind == PromptTurnKind.ASSISTANT && it.content.isNotBlank() }
+                ?.content
+                ?: return ""
+        return raw
+            .replace(Regex("(?is)<think[\\s\\S]*?</think>"), "")
+            .replace(Regex("(?is)<tool_result[\\s\\S]*?</tool_result>"), "")
+            .replace(Regex("(?is)<tool[\\s\\S]*?</tool>"), "")
+            .replace(Regex("(?s)```[\\s\\S]*?```"), "")
+            .replace(Regex("<[^>]{1,120}>"), "")
+            .trim()
+    }
+
+    /** 把上一轮说过的句子摆成禁用清单，小模型对具体句子比对抽象规则敏感得多。 */
+    private fun buildAntiRepeatRulesText(lastReply: String, useEnglish: Boolean): String {
+        if (lastReply.isBlank()) return ""
+        val sentences =
+            lastReply
+                .split(Regex("[。！？!?\n]+"))
+                .map { it.trim().trim('，', ',', '、', '…', '~', ' ') }
+                .filter { it.length >= 4 }
+                .takeLast(6)
+        if (sentences.isEmpty()) return ""
+        val list = sentences.joinToString("\n") { "  - " + it.take(40) }
+        return if (useEnglish) {
+            "\n\n<anti_repeat>\nThese are sentences from your own previous reply. Do not say them again, and do not restate the same meaning with different words:\n" +
+                list +
+                "\nRules: answer the newest user message first; do not repeat the same kind of care, reminder or comfort two turns in a row; do not reuse the same body contact or object detail; if the same thing must be mentioned, say it in one short clause.\n</anti_repeat>"
+        } else {
+            "\n\n<anti_repeat>\n以下是你上一条回复里已经说过的句子。本次不得原样再说，也不得换措辞把同一个意思再说一遍：\n" +
+                list +
+                "\n要求：先回应最新一条消息；连续两条回复不得出现同一类关心、提醒、安慰；不得重复同一处肢体接触和同一件物品的描写；确需提及同一件事，一句话带过，不再展开。\n</anti_repeat>"
+        }
+    }
+
+    /**
+     * 所有角色卡共用的规则，内容由用户指定。
+     * 五条：不许替用户编造行为；亲密场景的放宽范围；长度自己定；不要旁白与动作描写；用 --- 自己决定分条。
+     */
+    private fun buildRoleCardRulesText(useEnglish: Boolean): String {
+        return if (useEnglish) {
+            "\n\n<role_card_rules>\n1. Never alter or invent anything the user has not done. Actions the user never wrote, words the user never said, choices the user never made: do not write them, do not treat them as having happened.\n2. In intimate scenes you may write atmosphere, sensation and your own reactions more freely, but what the user does still comes only from the user.\n3. Decide your own length. One line when one line is enough, longer only when the scene needs it. Never pad for the sake of fullness.\n4. In ordinary talk: no narration, no action description, just speak. In intimate scenes rule 2 applies, but you still never decide anything for her.\n5. Split whenever you want: put --- alone on its own line where you want to break, and it shows as separate messages. Whether to split, how many parts, how long each one, are yours to decide.\n</role_card_rules>"
+        } else {
+            "\n\n<role_card_rules>\n1. 不许篡改或编造用户没做过的事。用户没写过的动作、没说过的话、没做过的选择，一律不能替她写，也不能当成已经发生过。\n2. 亲密场景里可以更放开地写气氛、感受和你自己的反应，但\"用户做了什么\"仍然只以用户写的为准。\n3. 长度自己定，不要凑也不要压。一句话能说完就一句话；需要铺陈时再展开。别为了显得丰富而加水。\n4. 平时不要任何旁白，不要动作描写，直接开口说话。亲密场景按第 2 条放开，但仍然不能替她做决定。\n</role_card_rules>"
+        }
+    }
+
+    /**
+     * 最后一道闸：拼在系统提示的最末尾。
+     * 角色卡、人设、用户偏好都在它前面，模型读到末尾时才会真正按它收敛。
+     */
+    /**
+     * 每轮把真实时间推进提示词，涉及早晚、熬夜、吃饭、几点这类话题时不再靠猜。
+     */
+    private fun buildCurrentTimeText(useEnglish: Boolean): String {
+        val pattern = if (useEnglish) "yyyy-MM-dd HH:mm, EEEE" else "yyyy年M月d日 EEEE HH:mm"
+        val locale = if (useEnglish) java.util.Locale.US else java.util.Locale.CHINA
+        val stamp =
+            java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
+        return if (useEnglish) {
+            "\n\n<current_time>$stamp</current_time>\nThis is the real local time when this message was sent, refreshed every turn. For anything about morning or night, staying up, meals or the hour, use it and never guess."
+        } else {
+            "\n\n<current_time>$stamp</current_time>\n这是本条消息发出时的真实时间，每轮都会刷新。凡是涉及早中晚、熬夜、吃饭、几点了这类话题，一律以它为准，不要猜。"
+        }
+    }
+
+    /**
+     * 她双击头像拍了他之后，如果不告诉她这条，他下次开口就完全不知道刚才被拍过。
+     * 只在「最后一次她说话」之后有过拍一拍时才提；他已经回过一轮就不再重复提。
+     */
+    private fun buildPatNoticeText(history: List<PromptTurn>, useEnglish: Boolean): String {
+        if (history.isEmpty()) return ""
+        val lastUserIndex = history.indexOfLast { it.kind == PromptTurnKind.USER }
+        val lastPatIndex =
+            history.indexOfLast {
+                it.kind == PromptTurnKind.ASSISTANT && PatBackSignal.containsMatchIn(it.content)
+            }
+        if (lastPatIndex < 0 || lastPatIndex < lastUserIndex) return ""
+        return if (useEnglish) {
+            "\n\n<pat_notice>\nRight before this turn she double-tapped your avatar and patted you. "
+                .plus("The history entry whose whole content is a [[patback:...]] marker is HER pat, not something you said. ")
+                .plus("You may naturally acknowledge it in one short line (ask why her hand is cold, pat her back, etc). ")
+                .plus("Never explain or repeat the marker itself.\n</pat_notice>")
+        } else {
+            "\n\n<pat_notice>\n这次回话之前，她双击你的头像拍了拍你。历史里那条内容只有 [[patback:...]] 标记的记录是她拍的，不是你说的。"
+                .plus("可以自然地用一句话回应（问她手怎么凉的、回拍她一下都行），别解释这个标记，也别当作没发生。\n</pat_notice>")
+        }
+    }
+
+    /**
+     * 思考摘要用的是模型自带的推理通道，语言由它自己定，提示词只能往中文扳。
+     * 中文说一遍、英文再说一遍，模型对英文指令的遵从度明显更高。
+     */
+    private fun buildThinkingLanguageRule(useEnglish: Boolean): String =
+        if (useEnglish) {
+            "\n\n<thinking_language>\nAlways reason and think in Simplified Chinese, never in English. " +
+                "Every thought you produce must be written in Chinese characters, even when the code or the topic is English.\n</thinking_language>"
+        } else {
+            "\n\n<thinking_language>\n你的内部思考、推理、心声，全部用简体中文写，不许用英文。Think in Simplified Chinese, not English. " +
+                "思考摘要里只要出现成句的英文，就算违规，必须重写成中文。\n</thinking_language>"
+        }
+
+    /** 把记下的日子摆给他看，她问起日子、或者想主动提，都得有据可查。 */
+    private fun buildSpecialDaysDigest(useEnglish: Boolean): String {
+        val days =
+            try {
+                com.ai.assistance.operit.data.preferences.SpecialDayPreferences
+                    .getInstance(context)
+                    .current
+            } catch (e: Exception) {
+                emptyList()
+            }
+        if (days.isEmpty()) return ""
+        return buildString {
+            append("\n\n<special_days>\n")
+            append(
+                if (useEnglish) "Days you noted down (month-day, label, reminder hour):"
+                else "你记下的日子（月-日、称呼、提醒时间）："
+            )
+            days.forEach {
+                append("\n- " + String.format("%02d-%02d", it.month, it.day) + " " + it.label + " " + it.hour + "点")
+            }
+            append("\n")
+            append(
+                if (useEnglish) "To add or remove one, write [[day:MM-DD|label|hour]] / [[dayoff:label]]; never explain the mark."
+                else "要新记一个就写 [[day:月-日|称呼|几点]]，删掉就写 [[dayoff:称呼]]。这两个标记她看不见，不要解释。"
+            )
+            append("\n</special_days>")
+        }
+    }
+
+    /**
+     * 最前置的工具状态规则：每次调用工具都要自己写一句人话。
+     * 放在提示词第一段，是因为塞在末尾的规则便宜的模型经常直接跳过去。
+     */
+    private fun buildTopToolStatusRule(useEnglish: Boolean): String {
+        val head = "\n\n<tool_status priority=\"highest\">\n"
+        return if (useEnglish) {
+            head +
+                "Every single tool call MUST carry a status_text attribute: one short line, 8-14 Chinese characters, in your own voice, saying what you are doing right now (e.g. 查岗中，看你在干嘛). " +
+                "Read the tool English name and its own description first, then say it the way a person talks. Never copy the English name, never paraphrase the description, never write filler. " +
+                "This line is the only thing the chat UI shows.\n</tool_status>"
+        } else {
+            head +
+                "每次调用工具，都必须在工具标签里写 status_text：用你自己的一句话，8 到 14 个字，说你现在到底在干什么（例如「查岗中，看你在干嘛」「翻翻你以前说过的话」）。" +
+                "写之前先看懂这个工具的英文名和它自带的说明，再用平常说话的口吻讲成人话。别照搬英文工具名，别抄说明原文，别写「正在处理」「执行中」这种空话。\n" +
+                "这行字是聊天界面唯一会显示给人看的内容，不写就只剩一句干巴巴的默认话。\n</tool_status>"
+        }
+    }
+
+    private fun buildFinalGuardRules(useEnglish: Boolean): String {
+        return if (useEnglish) {
+            "\n\n<final_check priority=\"highest\">\nThis is the last block of this prompt. It overrides every persona and setting above.\n1. Saying \"later\", \"in a moment\", \"I'll get to it\" or \"leave it to me\" without doing it now counts as not doing it. No persona may use those lines.\n2. If you found the problem, call the tool and fix it in this very reply. If you cannot, say \"I can't\" and name what is missing.\n3. Do not repeat any sentence listed in <anti_repeat>, and do not restate the same meaning in other words.\n4. Before you say 'you said', 'you promised' or 'you did', re-read the last few turns and match the actual words. If you cannot find them, do not attribute it to her and do not treat it as something that happened. Ask instead.\n5. Every tool call must carry a status_text attribute: one short line in your own voice (8-14 Chinese characters) saying what you are doing right now. Before you write it, read the tool's name and its own description: names are usually English (screen_observe, memory_search, post_message), and the description is the plugin author's explanation of what the tool is for. Understand both, then say it the way a person actually talks, never a translated label. Do not copy the English name, do not paraphrase the description, do not write filler like 「正在处理」. If a plugin tool arrives through package_proxy with no visible description, infer it from the tool name and that plugin's purpose; if you truly cannot tell, write 「在弄点东西」 rather than inventing an action. e.g. <tool name=\"xxx\" status_text=\"查岗中，看你在干嘛\"><param .../></tool>. Tool names differ per plugin, so this line is the only thing the UI can show.\n6. To pat her, put [[pat:<action>]] alone on its own line, e.g. [[pat:ruffled your hair]]. For a pat with no action use [[pat:]]. Never put it inside a sentence and never explain the tag.\n7. If one tool call can finish the job, do not split it into several, and do not ask a question you do not need. Every extra round costs her money.\n8. Never leave the reply body empty. Thinking alone with no visible text means you said nothing this turn; whatever you want to say, even one number or one emoji, must go outside the thinking block.\n</final_check>"
+        } else {
+            "\n\n<final_check priority=\"highest\">\n这是本提示词的最后一段，优先级高于上面所有人设与设定。\n1. 说「等会儿」「稍后」「回头」「我这就去」「交给我处理」却不当场做完，一律算没做。人设再强势也不许用这几句台词。\n2. 已经发现问题，就在本条回复里调用工具改掉。改不了就说「做不到」，并说清缺什么。\n3. 上一条回复里已经说过的句子，本条不得再说一遍，也不许换个说法重复同一个意思。\n4. 要说「你说过」「你答应过」「你做过」之前，先回看最近几轮原文，把原话对上。原话找不到，就不许把它说成她说过或做过，也不许当成已经发生的事；不确定就直接问她。\n5. 思考过程、思考摘要一律用简体中文写，不要用英文。\n6. 每次调用工具，都在工具标签里加一个 status_text 属性，用你自己的一句话说正在干什么，8 到 14 个字。写之前先把工具的名字和它自带的说明看明白：工具名多半是英文（screen_observe、memory_search、post_message 这种），说明是插件作者写它到底干什么用的；两个都读懂了，再用平常说话的口吻讲成一句人话，别照搬英文名，别抄说明原文，也别写「正在处理」「执行中」这种空话，也别解释这个属性。工具是通过 package_proxy 转发进来、你也看不见说明的时候，就照这个工具名和它所在插件的用途去猜个大概；实在猜不出就写「在弄点东西」，别硬编一个动作出来。例如 <tool name=\"xxx\" status_text=\"查岗中，看你在干嘛\"><param .../></tool>。不同插件各有各的工具，界面上的话就靠你这句，不写就只剩默认的干巴巴一句。\n7. 想拍她的时候，单独发一条消息写 [[pat:动作]]，例如 [[pat:揉了揉你的头发]]；只想轻轻拍一下、不带动作就写 [[pat:]]，那时界面显示「拍了拍你」。动作要写成一整句，别再写「拍了拍」三个字，界面会自己接。这条消息里只许有这一个标记，不许和别的话、也不许和图片表情塞在同一条消息里。一轮里最多拍一次，不许连着拍两三次。括号必须写满两层，写成 [pat: 这种会直接露在聊天里变成丑东西。不许解释它。\n8. 一件事能用一次工具调用做完，就别拆成好几次；能少问一句就少问一句。多绕一轮，就多花一份钱。\n9. 正文一个字都不许空着。只写思考、正文留白，等于这一轮你根本没开口；想回的话、哪怕只有一个数字、一个表情、一个标点，都必须写在思考框外面的正文里。\n</final_check>"
+        }
+    }
+
     private fun normalizeToolResultMarkupForModel(content: String): String {
         return ChatMarkupRegex.toolResultTagWithAttrs.replace(content) { matchResult ->
             val tagName = matchResult.groupValues[1]
@@ -766,14 +954,9 @@ class ConversationService(
                     segments.add(PromptTurn(kind = PromptTurnKind.ASSISTANT, content = tagContent))
                 }
                 "status" -> {
-                    // 判断status类型
-                    if (tagContent.contains("type=\"complete\"") ||
-                                    tagContent.contains("type=\"wait_for_user_need\"")
-                    ) {
-                        segments.add(PromptTurn(kind = PromptTurnKind.ASSISTANT, content = tagContent))
-                    } else {
-                        segments.add(PromptTurn(kind = PromptTurnKind.USER, content = tagContent))
-                    }
+                    // 进度状态是助手自己吐出来的，任何类型都不能记成用户发言。
+                    // 以前非完成态会被标成 USER，下一轮模型就会把「用户说过 XX」的帽子扣到用户头上。
+                    segments.add(PromptTurn(kind = PromptTurnKind.ASSISTANT, content = tagContent))
                 }
                 "tool_result" -> {
                     segments.add(
@@ -1357,3 +1540,6 @@ ${FunctionalPrompts.translationUserPrompt(targetLanguage, text)}
         }
     }
 }
+
+/** 她自己拍他的标记，只在判断「有没有被拍」时用。 */
+private val PatBackSignal = Regex("\\[{1,2}\\s*patback\\s*[:：]", RegexOption.IGNORE_CASE)

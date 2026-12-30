@@ -3,17 +3,22 @@ package com.ai.assistance.operit.ui.features.chat.components
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -22,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ai.assistance.operit.R
+import com.ai.assistance.operit.ui.theme.appGlass
 
 /**
  * 链接预览弹窗组件
@@ -44,6 +50,11 @@ fun LinkPreviewDialog(
             .fillMaxWidth()
             .verticalScrollWhenCompact(dialogMetrics, scrollState)
     
+    val host =
+        remember(url) {
+            runCatching { Uri.parse(url).host.orEmpty() }.getOrDefault("").ifBlank { url }
+        }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -51,62 +62,107 @@ fun LinkPreviewDialog(
             dismissOnClickOutside = true
         )
     ) {
-        Surface(
-            modifier = surfaceModifier,
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp
+        Box(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = if (dialogMetrics.isCompactWidth) 22.dp else 40.dp)
+                    .appGlass(
+                        shape = RoundedCornerShape(22.dp),
+                        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                        elevation = 14.dp,
+                    )
+                    .compactDialogHeight(dialogMetrics)
         ) {
             Column(
                 modifier = contentModifier,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 标题
-                Text(
-                    text = context.getString(R.string.link_preview),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                // 链接内容显示区域
-                Surface(
+                // 顶部：站点图标 + 域名 + 关闭
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp)
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(34.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                    shape = RoundedCornerShape(11.dp)
+                                ),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = context.getString(R.string.link_address),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = Icons.Default.Link,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                            tint = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = url,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = FontFamily.Monospace
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = host,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = context.getString(R.string.link_preview),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .clickable { onDismiss() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = context.getString(R.string.cancel),
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(24.dp))
-                
-                // 按钮区域
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // 完整地址
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.26f))
+                            .padding(horizontal = 11.dp, vertical = 9.dp)
+                ) {
+                    Text(
+                        text = url,
+                        style =
+                            MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace
+                            ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
+                        maxLines = 3,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 val openLink = {
                     try {
                         val intent = Intent(Intent.ACTION_VIEW).apply {
                             data = Uri.parse(url)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
-
-                        // 检查是否有应用可以处理这个Intent
                         val packageManager = context.packageManager
                         if (intent.resolveActivity(packageManager) != null) {
                             context.startActivity(intent)
@@ -127,79 +183,61 @@ fun LinkPreviewDialog(
                     }
                 }
 
-                if (dialogMetrics.isCompactWidth) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                // 按钮：取消克制、访问突出
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(42.dp),
+                        shape = RoundedCornerShape(13.dp),
+                        colors =
+                            ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                            )
                     ) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Cancel,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(context.getString(R.string.cancel))
-                        }
-
-                        Button(
-                            onClick = openLink,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.OpenInBrowser,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(context.getString(R.string.visit))
-                        }
+                        Text(
+                            text = context.getString(R.string.cancel),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Button(
+                        onClick = openLink,
+                        modifier =
+                            Modifier
+                                .weight(1.25f)
+                                .height(42.dp),
+                        shape = RoundedCornerShape(13.dp),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                        contentPadding = PaddingValues(horizontal = 14.dp)
                     ) {
-                        // 取消按钮
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Cancel,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(context.getString(R.string.cancel))
-                        }
-
-                        // 访问按钮
-                        Button(
-                            onClick = openLink,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.OpenInBrowser,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(context.getString(R.string.visit))
-                        }
+                        Icon(
+                            imageVector = Icons.Default.OpenInBrowser,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = context.getString(R.string.visit),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // 提示文字
+
+                Spacer(modifier = Modifier.height(10.dp))
+
                 Text(
                     text = context.getString(R.string.confirm_link_safety),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                     textAlign = TextAlign.Center
                 )
             }

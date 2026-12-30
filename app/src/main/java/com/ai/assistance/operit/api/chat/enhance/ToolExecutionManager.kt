@@ -473,7 +473,8 @@ object ToolExecutionManager {
      */
     suspend fun extractToolInvocations(response: String): List<ToolInvocation> {
         val invocations = mutableListOf<ToolInvocation>()
-        val content = response
+        // 模型吐 <|DSML|invoke> 这类自己的标记时，先翻成本项目的 <tool> 才能被切出来
+        val content = ChatMarkupRegex.normalizeDsmlToolCalls(response)
 
         val charStream = content.stream()
         val plugins = listOf(StreamXmlPlugin())

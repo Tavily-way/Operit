@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.ai.assistance.operit.data.remote.SereinWakeClient
 import kotlinx.coroutines.launch
 
-private const val PAGE_SIZE = 20
+private const val PAGE_SIZE = 50
 
 /**
  * Serein 记忆库页面：读走 9000 网关的只读接口（卡片分页 + 单卡正文 + 原话检索），
@@ -67,6 +67,7 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
     var offset by remember { mutableStateOf(0) }
     var hasMore by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(false) }
+    var previews by remember { mutableStateOf(mapOf<String, String>()) }
     var error by remember { mutableStateOf<String?>(null) }
 
     var query by remember { mutableStateOf("") }
@@ -89,6 +90,8 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
                     offset = offset + fresh.size
                     hasMore = fresh.isNotEmpty()
                     error = null
+                    loading = false
+                    return@launch
                 }
                 loading = false
             }
@@ -130,7 +133,7 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = "记忆库", fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    text = "${cards.size} 张卡片 · Serein",
+                    text = "已加载 ${cards.size} 张 · Serein",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -217,6 +220,17 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(cards) { card ->
+                            // 只在卡片真的出现在屏幕上时才拉正文摘要，不预先拉一堆
+                            LaunchedEffect(card.id) {
+                                if (previews[card.id] == null) {
+                                    val d = SereinWakeClient.card(card.id)
+                                    val t = d?.text?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+                                    if (t.isNotEmpty()) {
+                                        val line = if (t.length > 64) t.take(64) + "…" else t
+                                        previews = previews + (card.id to line)
+                                    }
+                                }
+                            }
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                                 shape = RoundedCornerShape(14.dp),
@@ -238,6 +252,17 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
+                                    previews[card.id]?.let { p ->
+                                        Text(
+                                            text = p,
+                                            fontSize = 12.sp,
+                                            lineHeight = 18.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                    }
                                     Text(
                                         text = "${card.date} · ${card.chars} 字",
                                         fontSize = 10.sp,
@@ -254,6 +279,8 @@ fun SereinMemoryScreen(onOpenLocal: () -> Unit = {}) {
                                 if (loading) {
                                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                 } else if (hasMore) {
+                                    // 滚到底就自动接下一页，不用手点
+                                    LaunchedEffect(cards.size) { loadMore() }
                                     TextButton(onClick = loadMore) { Text("加载更多", fontSize = 12.sp) }
                                 } else {
                                     Text(

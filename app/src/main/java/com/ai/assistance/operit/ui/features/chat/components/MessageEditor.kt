@@ -46,6 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ai.assistance.operit.R
+import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
+import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
+import com.ai.assistance.operit.ui.theme.liquidGlass
+import com.ai.assistance.operit.ui.theme.waterGlass
 
 /**
  * 消息编辑器组件，用于编辑包含XML标签的消息
@@ -103,6 +107,17 @@ fun parseMessageContentForEditor(content: String): List<ParsedMessagePart> {
     return parts
 }
 
+/**
+ * 思考链标签：think / thinking。
+ * 这类片段在消息编辑面板里只保留折叠标题，不给展开、不给编辑入口，
+ * 免得把 AI 的思考链原文铺在界面上（气泡里本来就是一行折叠的「思考摘要」）。
+ * 原文仍留在 parts 里，保存时按原样重组回去。
+ */
+private fun ParsedMessagePart.isThinkChainPart(): Boolean {
+    val name = tag?.trim()?.lowercase() ?: return false
+    return name == "think" || name == "thinking"
+}
+
 fun recomposeMessageFromParts(parts: List<ParsedMessagePart>): String {
     return parts.joinToString(separator = "") { part ->
         if (part.type == PartType.TEXT) {
@@ -120,7 +135,10 @@ fun MessageEditor(
     onCancel: () -> Unit,
     onSave: () -> Unit,
     onResend: () -> Unit,
-    showResendButton: Boolean
+    showResendButton: Boolean,
+    // 跟随聊天气泡的玻璃/磨砂设置：AI 气泡开玻璃，编辑面板里的思考摘要行也开
+    bubbleGlassWater: Boolean = false,
+    bubbleGlassLiquid: Boolean = false
 ) {
     val context = LocalContext.current
     val initialParts = remember(editingMessageContent.value) {
@@ -284,15 +302,28 @@ fun MessageEditor(
                                         }
                                     }
                                     PartType.XML -> {
-                                        XmlTagItem(
-                                            part = part,
-                                            onClick = { partToEdit = index to part },
-                                            onDelete = {
-                                                val updatedParts = partsState.toMutableList()
-                                                updatedParts.removeAt(index)
-                                                partsState = updatedParts
-                                            }
-                                        )
+                                        if (part.isThinkChainPart()) {
+                                            ThinkChainCollapsedRow(
+                                                part = part,
+                                                glassWater = bubbleGlassWater,
+                                                glassLiquid = bubbleGlassLiquid,
+                                                onDelete = {
+                                                    val updatedParts = partsState.toMutableList()
+                                                    updatedParts.removeAt(index)
+                                                    partsState = updatedParts
+                                                }
+                                            )
+                                        } else {
+                                            XmlTagItem(
+                                                part = part,
+                                                onClick = { partToEdit = index to part },
+                                                onDelete = {
+                                                    val updatedParts = partsState.toMutableList()
+                                                    updatedParts.removeAt(index)
+                                                    partsState = updatedParts
+                                                }
+                                            )
+                                        }
                                         Spacer(modifier = Modifier.height(8.dp))
                                     }
                                 }
@@ -447,6 +478,120 @@ fun MessageEditor(
                 showCreateTagDialog = false
             }
         )
+    }
+}
+
+/**
+ * 思考链在消息编辑面板里的折叠行：跟气泡里那行「思考摘要」同一个形态。
+ * 默认收起，点标题展开就能看内容（限高滚动，不铺满整个面板）；
+ * 不提供标签编辑入口，删掉就把整段思考链从这条消息里去掉。
+ */
+@Composable
+private fun ThinkChainCollapsedRow(
+    part: ParsedMessagePart,
+    glassWater: Boolean = false,
+    glassLiquid: Boolean = false,
+    onDelete: () -> Unit
+) {
+    val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    val glassShape = RoundedCornerShape(14.dp)
+    val waterEnabled = glassWater && isWaterGlassSupported()
+    val liquidEnabled = !waterEnabled && glassLiquid && isLiquidGlassSupported()
+    val glassEnabled = waterEnabled || liquidEnabled
+    val glassColor = MaterialTheme.colorScheme.surfaceVariant
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "thinkRowArrow"
+    )
+    val glassModifier =
+        when {
+            waterEnabled ->
+                Modifier.fillMaxWidth().waterGlass(
+                    enabled = true,
+                    shape = glassShape,
+                    containerColor = glassColor,
+                    shadowElevation = 6.dp,
+                )
+            liquidEnabled ->
+                Modifier.fillMaxWidth().liquidGlass(
+                    enabled = true,
+                    shape = glassShape,
+                    containerColor = glassColor,
+                    shadowElevation = 6.dp,
+                )
+            else -> Modifier.fillMaxWidth()
+        }
+
+    Column(
+        modifier =
+            if (glassEnabled) {
+                glassModifier.clip(glassShape)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(glassColor.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            }
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .rotate(rotation)
+                        .size(20.dp)
+                )
+
+                Spacer(modifier = Modifier.width(6.dp))
+
+                Text(
+                    text = context.getString(R.string.thinking_summary),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+
+                ActionIconButton(
+                    icon = Icons.Default.Delete,
+                    contentDescription = context.getString(R.string.delete),
+                    onClick = onDelete
+                )
+            }
+
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(animationSpec = tween(150)) + expandVertically(animationSpec = tween(150)),
+                exit = fadeOut(animationSpec = tween(150)) + shrinkVertically(animationSpec = tween(150))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+                ) {
+                    Text(
+                        text = part.content,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
     }
 }
 

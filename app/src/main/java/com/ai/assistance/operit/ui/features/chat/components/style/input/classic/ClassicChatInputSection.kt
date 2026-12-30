@@ -19,6 +19,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import com.ai.assistance.operit.ui.features.chat.components.emoji.EmojiBoardPanel
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -67,6 +69,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.r
 import com.ai.assistance.operit.ui.features.chat.components.SimpleLinearProgressIndicator
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.UserHeartRow
 import com.ai.assistance.operit.ui.features.chat.components.voice.HoldToTalkVoiceButton
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
 import com.ai.assistance.operit.ui.floating.FloatingMode
@@ -122,6 +125,7 @@ fun ClassicChatInputSection(
 ) {
     val showTokenLimitDialog = remember { mutableStateOf(false) }
     val showFullscreenInput = remember { mutableStateOf(false) }
+    val showEmojiBoard = remember { mutableStateOf(false) }
     val context = LocalContext.current
     val isProcessing =
         isLoading ||
@@ -169,6 +173,7 @@ fun ClassicChatInputSection(
     // Token limit calculation
     val currentWindowSize by actualViewModel.currentWindowSize.collectAsState()
     val maxWindowSizeInK by actualViewModel.maxWindowSizeInK.collectAsState()
+    val userHeartValue by actualViewModel.userHeart.collectAsState()
     val maxTokens = (maxWindowSizeInK * 1024).toLong().coerceAtLeast(0L)
     val userMessageTokens = remember(userMessage.text) { ChatUtils.estimateTokenCount(userMessage.text) }
     val projectedTokens = userMessageTokens.toLong() + currentWindowSize
@@ -301,6 +306,13 @@ fun ClassicChatInputSection(
                 ),
     ) {
         Column {
+            // 她自己的心声入口：选填，写了的会随这条消息一起发出去
+            UserHeartRow(
+                heart = userHeartValue,
+                onHeartChange = { actualViewModel.updateUserHeart(it) },
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
+            )
+
             // Reply preview section
             replyToMessage?.let { message ->
                 Surface(
@@ -593,6 +605,33 @@ fun ClassicChatInputSection(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
+                // 表情包按钮：点开是收藏的表情，按标签分组，点一张就加到输入框
+                Box(
+                    modifier =
+                    Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(
+                            enabled = true,
+                            onClick = {
+                                val willOpen = !showEmojiBoard.value
+                                showEmojiBoard.value = willOpen
+                                if (willOpen) setShowAttachmentPanel(false)
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.EmojiEmotions,
+                        contentDescription = "表情包",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
                 // Attachment button (+ 按钮) - 确保圆形
 
                 Box(
@@ -635,23 +674,9 @@ fun ClassicChatInputSection(
 
                 // Send button (发送按钮) - 确保圆形
                 // 麦克风按钮支持"按住说话"：短按打开悬浮语音，长按录音自动转写
-                val holdToTalkEnabled =
-                    sendButtonEnabled && !showCancelAction && !showQueueAction && !canSendMessage
+                val holdToTalkEnabled = false // 语音入口已去掉，位置只留给发送
 
-                HoldToTalkVoiceButton(
-                    modifier = Modifier.size(36.dp),
-                    enabled = holdToTalkEnabled,
-                    onTap = {
-                        actualViewModel.onFloatingButtonClick(
-                            FloatingMode.FULLSCREEN,
-                            voicePermissionLauncher,
-                            colorScheme,
-                            typography,
-                        )
-                    },
-                    onTranscript = { text -> onUserMessageChange(TextFieldValue(text)) },
-                    onMessage = { message -> actualViewModel.showToast(message) },
-                ) {
+                Box(modifier = Modifier.size(36.dp)) {
                     Box(
                         modifier =
                         Modifier
@@ -701,14 +726,7 @@ fun ClassicChatInputSection(
                                             }
                                         }
 
-                                        else -> {
-                                            actualViewModel.onFloatingButtonClick(
-                                                FloatingMode.FULLSCREEN,
-                                                voicePermissionLauncher,
-                                                colorScheme,
-                                                typography
-                                            )
-                                        }
+                                        else -> Unit // 没内容时不再跳语音
                                     }
                                 }
                             ),
@@ -732,16 +750,16 @@ fun ClassicChatInputSection(
                                 showCancelAction -> Icons.Default.Close
                                 showQueueAction -> Icons.Default.Add
                                 canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                else -> Icons.Default.Mic
+                                else -> Icons.AutoMirrored.Filled.Send
                             },
                             contentDescription =
                             when {
                                 showCancelAction -> context.getString(R.string.cancel)
                                 showQueueAction -> context.getString(R.string.chat_queue_add_message)
                                 canSendMessage -> context.getString(R.string.send)
-                                else -> context.getString(R.string.voice_input)
+                                else -> context.getString(R.string.send)
                             },
-                            tint = iconTint,
+                            tint = if (canSendMessage || showCancelAction || showQueueAction) iconTint else iconTint.copy(alpha = 0.38f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -782,6 +800,14 @@ fun ClassicChatInputSection(
                 onTakePhoto = onTakePhoto,
                 userQuery = userMessage.text,
                 onDismiss = { setShowAttachmentPanel(false) }
+            )
+
+            EmojiBoardPanel(
+                visible = showEmojiBoard.value,
+                onDismiss = { showEmojiBoard.value = false },
+                onPick = { filePath ->
+                    onAttachmentRequest(filePath)
+                }
             )
 
             if (showFullscreenInput.value) {

@@ -14,8 +14,8 @@ class ChatMessageDisplayModeTest {
         assertEquals(ChatMessageDisplayMode.HIDDEN_PLACEHOLDER, ChatMessageDisplayMode.valueOf("HIDDEN_PLACEHOLDER"))
     }
 
-    @Test fun `enum has exactly two values`() {
-        assertEquals(2, ChatMessageDisplayMode.values().size)
+    @Test fun `enum exposes the tool step mode`() {
+        assertTrue(ChatMessageDisplayMode.values().contains(ChatMessageDisplayMode.TOOL_STEP))
     }
 
     @Test fun `valueOf is case sensitive`() {

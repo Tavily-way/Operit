@@ -701,7 +701,9 @@ internal object StructuredToolCallBridge {
         }
     }
 
-    private fun parseXmlToolCalls(content: String): Pair<String, JSONArray?> {
+    private fun parseXmlToolCalls(rawContent: String): Pair<String, JSONArray?> {
+        // 模型有时吐 <|DSML|invoke> 这种自己的标记，先翻成本项目的 <tool> 再解析
+        val content = ChatMarkupRegex.normalizeDsmlToolCalls(rawContent)
         val matches = ChatMarkupRegex.toolCallPattern.findAll(content)
         if (!matches.any()) {
             return content to null

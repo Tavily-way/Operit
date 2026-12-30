@@ -32,6 +32,7 @@ import com.ai.assistance.operit.api.chat.AIForegroundService
 import com.ai.assistance.operit.core.tools.system.AndroidPermissionLevel
 import com.ai.assistance.operit.data.preferences.AndroidPermissionPreferences
 import com.ai.assistance.operit.data.preferences.ApiPreferences
+import com.ai.assistance.operit.data.preferences.AutonomyPreferences
 import com.ai.assistance.operit.data.preferences.DisplayPreferencesManager
 import com.ai.assistance.operit.data.preferences.RootCommandExecutionMode
 import com.ai.assistance.operit.data.preferences.ToolCollapseMode
@@ -65,6 +66,24 @@ fun GlobalDisplaySettingsScreen(
     val enableNavigationAnimation by displayPreferencesManager.enableNavigationAnimation.collectAsState(initial = true)
     val startWithNewChat by displayPreferencesManager.startWithNewChat.collectAsState(initial = false)
     val enableBackgroundKeepAlive by displayPreferencesManager.enableBackgroundKeepAlive.collectAsState(initial = false)
+    val autonomyPreferences = remember { AutonomyPreferences.getInstance(context) }
+    val autonomyEnabled by autonomyPreferences.enabled.collectAsState(initial = false)
+    val autonomyInterval by autonomyPreferences.intervalMinutes.collectAsState(initial = 20)
+    val specialDayPrefs =
+        remember {
+            com.ai.assistance.operit.data.preferences.SpecialDayPreferences.getInstance(context)
+        }
+    val specialDays by specialDayPrefs.days.collectAsState(initial = emptyList())
+    var sdLabel by remember { mutableStateOf("") }
+    var sdDate by remember { mutableStateOf("") }
+    var sdHour by remember { mutableStateOf("") }
+    val nativeThinkingEnabled by
+        com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.enabled.collectAsState(
+            initial = false
+        )
+    LaunchedEffect(Unit) {
+        com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.ensureLoaded(context)
+    }
     val enableExperimentalVirtualDisplay by displayPreferencesManager.enableExperimentalVirtualDisplay.collectAsState(initial = true)
     val hideRuntimeTaskView by displayPreferencesManager.hideRuntimeTaskView.collectAsState(initial = false)
     val globalUserName by displayPreferencesManager.globalUserName.collectAsState(initial = null)
@@ -580,6 +599,170 @@ fun GlobalDisplaySettingsScreen(
                 },
                 backgroundColor = componentBackgroundColor
             )
+
+            DisplayToggleItem(
+                title = "显示模型真实思考",
+                subtitle = "关掉时，思考摘要那一行只显示插件让它自己写的中文。打开后，服务商的原始推理（多半是英文）也会写进同一行。",
+                checked = nativeThinkingEnabled,
+                onCheckedChange = { enabled ->
+                    com.ai.assistance.operit.data.preferences.NativeThinkingPrefs.setEnabled(
+                        context,
+                        enabled
+                    )
+                },
+                backgroundColor = componentBackgroundColor
+            )
+
+            DisplayToggleItem(
+                title = "自主模式",
+                subtitle = "没人找你的时候，每 $autonomyInterval 分钟给它一次机会：可以说点什么、拍你一下、自己玩工具，也可以什么都不做。你刚说过话的 10 分钟内它会等着，23:00-08:00 不打扰。",
+                checked = autonomyEnabled,
+                onCheckedChange = { enabled ->
+                    autonomyPreferences.setEnabled(enabled)
+                    AIForegroundService.refreshAutonomy(context)
+                },
+                backgroundColor = componentBackgroundColor
+            )
+
+            if (autonomyEnabled) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = componentBackgroundColor),
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "自主模式间隔：$autonomyInterval 分钟",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "往左拖勤一点，往右拖懒一点。它自己也能用 [[next:分钟]] 把下一次往后挪。",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Slider(
+                            value = autonomyInterval.toFloat(),
+                            onValueChange = {
+                                autonomyPreferences.setIntervalMinutes(it.roundToInt())
+                            },
+                            valueRange = 5f..240f,
+                            steps = 46
+                        )
+                    }
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                colors = CardDefaults.cardColors(containerColor = componentBackgroundColor),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "特殊日子",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "生日、纪念日、想提醒你的事。他自己也能记；到那天他会主动开口，一天只提一次。",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                    )
+
+                    specialDays.forEach { day ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                        ) {
+                            Text(
+                                text =
+                                    String.format("%02d-%02d", day.month, day.day) +
+                                        "   " + day.label + "   " + day.hour + " 点",
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "删",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier =
+                                    Modifier
+                                        .clickable { specialDayPrefs.remove(day.id) }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    if (specialDays.isEmpty()) {
+                        Text(
+                            text = "还没记下任何日子",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = sdLabel,
+                            onValueChange = { sdLabel = it },
+                            label = { Text("叫什么", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1.3f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedTextField(
+                            value = sdDate,
+                            onValueChange = { sdDate = it },
+                            label = { Text("月-日", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedTextField(
+                            value = sdHour,
+                            onValueChange = { sdHour = it.filter { ch -> ch.isDigit() }.take(2) },
+                            label = { Text("点", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.width(62.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = {
+                                val raw = sdDate.trim().replace("月", "-").replace("/", "-").replace(".", "-")
+                                val parts = raw.split("-").filter { it.isNotBlank() }
+                                val month = parts.getOrNull(0)?.toIntOrNull()
+                                val day = parts.getOrNull(1)?.toIntOrNull()
+                                if (sdLabel.isNotBlank() && month != null && day != null) {
+                                    specialDayPrefs.add(
+                                        label = sdLabel,
+                                        month = month,
+                                        day = day,
+                                        hour = sdHour.toIntOrNull() ?: 9
+                                    )
+                                    sdLabel = ""
+                                    sdDate = ""
+                                    sdHour = ""
+                                }
+                            }
+                        ) { Text("加上") }
+                    }
+                }
+            }
 
             DisplayToggleItem(
                 title = stringResource(R.string.experimental_virtual_display),

@@ -144,6 +144,7 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.I
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleDefinition
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuTogglePluginRegistry
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.InputMenuToggleSlots
+import com.ai.assistance.operit.ui.features.chat.components.style.input.common.UserHeartRow
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingMessageQueuePanel
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.ThinkingQualitySlider
 import com.ai.assistance.operit.ui.features.chat.components.style.input.common.PendingQueueMessageItem
@@ -159,6 +160,8 @@ import com.ai.assistance.operit.ui.theme.waterGlass
 import com.ai.assistance.operit.util.ChatUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import com.ai.assistance.operit.ui.features.chat.components.emoji.EmojiBoardPanel
 
 @Composable
 fun AgentChatInputSection(
@@ -359,6 +362,7 @@ fun AgentChatInputSection(
 
     val toolProgressEvent by ToolProgressBus.progress.collectAsState()
     val currentModelName by actualViewModel.modelName.collectAsState()
+    val userHeartValue by actualViewModel.userHeart.collectAsState()
     val configMappingWithIndex by
         functionalConfigManager.functionConfigMappingWithIndexFlow.collectAsState(initial = emptyMap())
     val configSummaries by
@@ -455,6 +459,7 @@ fun AgentChatInputSection(
             }
         }
 
+    val showEmojiBoard = remember { mutableStateOf(false) }
     val (showAttachmentPanel, setShowAttachmentPanel) =
         remember { mutableStateOf(externalAttachmentPanelState ?: false) }
 
@@ -655,6 +660,13 @@ fun AgentChatInputSection(
 
     Surface(color = Color.Transparent, modifier = floatingContainerModifier) {
         Column {
+            // 她自己的心声入口：选填，写了的会随这条消息一起发出去
+            UserHeartRow(
+                heart = userHeartValue,
+                onHeartChange = { actualViewModel.updateUserHeart(it) },
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
+            )
+
             replyToMessage?.let { message ->
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -958,6 +970,35 @@ fun AgentChatInputSection(
                             )
                         }
 
+                        // 表情包按钮：点开从输入框下方展开，点一张直接进输入框
+                        Box(
+                            modifier =
+                                Modifier
+                                    .padding(end = 6.dp)
+                                    .size(36.dp)
+                                    .clickable(
+                                        enabled = true,
+                                        onClick = {
+                                            showModelSelectorPopup.value = false
+                                            showExtraSettingsPopup.value = false
+                                            setShowAttachmentPanel(false)
+                                            showEmojiBoard.value = !showEmojiBoard.value
+                                        },
+                                    ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.EmojiEmotions,
+                                contentDescription = "表情包",
+                                tint =
+                                    if (showEmojiBoard.value) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
+                                    },
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                         Box(
                             modifier =
                                 Modifier
@@ -1029,25 +1070,9 @@ fun AgentChatInputSection(
                             }
 
                             // 麦克风按钮支持"按住说话"：短按打开悬浮语音，长按录音自动转写
-                            val holdToTalkEnabled =
-                                sendButtonEnabled && !showCancelAction && !showQueueAction && !canSendMessage
+                            val holdToTalkEnabled = false // 语音入口已去掉，这个位置只留给发送
 
-                            HoldToTalkVoiceButton(
-                                modifier = Modifier.size(36.dp),
-                                enabled = holdToTalkEnabled,
-                                onTap = {
-                                    actualViewModel.onFloatingButtonClick(
-                                        FloatingMode.FULLSCREEN,
-                                        voicePermissionLauncher,
-                                        colorScheme,
-                                        typography,
-                                    )
-                                },
-                                onTranscript = { text -> onUserMessageChange(TextFieldValue(text)) },
-                                onMessage = { message ->
-                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                                },
-                            ) {
+                            Box(modifier = Modifier.size(36.dp)) {
                                 Box(
                                     modifier =
                                         Modifier
@@ -1070,14 +1095,7 @@ fun AgentChatInputSection(
                                                                 setShowAttachmentPanel(false)
                                                             }
                                                         }
-                                                        else -> {
-                                                            actualViewModel.onFloatingButtonClick(
-                                                                FloatingMode.FULLSCREEN,
-                                                                voicePermissionLauncher,
-                                                                colorScheme,
-                                                                typography,
-                                                            )
-                                                        }
+                                                        else -> Unit // 没内容时不再跳语音
                                                     }
                                                 },
                                             ),
@@ -1089,16 +1107,16 @@ fun AgentChatInputSection(
                                                 showCancelAction -> Icons.Default.Close
                                                 showQueueAction -> Icons.Default.Add
                                                 canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                                else -> Icons.Default.Mic
+                                                else -> Icons.AutoMirrored.Filled.Send
                                             },
                                         contentDescription =
                                             when {
                                                 showCancelAction -> context.getString(R.string.cancel)
                                                 showQueueAction -> context.getString(R.string.chat_queue_add_message)
                                                 canSendMessage -> context.getString(R.string.send)
-                                                else -> context.getString(R.string.voice_input)
+                                                else -> context.getString(R.string.send)
                                             },
-                                        tint = actionButtonIconTint,
+                                        tint = if (canSendMessage || showCancelAction || showQueueAction) actionButtonIconTint else actionButtonIconTint.copy(alpha = 0.38f),
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
@@ -1279,6 +1297,34 @@ fun AgentChatInputSection(
                                 )
                             }
 
+                                // 表情包按钮：点开从输入框下方展开，点一张直接进输入框
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(36.dp)
+                                            .clickable(
+                                                enabled = true,
+                                                onClick = {
+                                                    showModelSelectorPopup.value = false
+                                                    showExtraSettingsPopup.value = false
+                                                    setShowAttachmentPanel(false)
+                                                    showEmojiBoard.value = !showEmojiBoard.value
+                                                },
+                                            ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.EmojiEmotions,
+                                        contentDescription = "表情包",
+                                        tint =
+                                            if (showEmojiBoard.value) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
+                                            },
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
                                 Box(
                                     modifier =
                                         Modifier
@@ -1350,25 +1396,9 @@ fun AgentChatInputSection(
                                 }
 
                                 // 麦克风按钮支持"按住说话"：短按打开悬浮语音，长按录音自动转写
-                                val holdToTalkEnabled =
-                                    sendButtonEnabled && !showCancelAction && !showQueueAction && !canSendMessage
+                                val holdToTalkEnabled = false // 语音入口已去掉，这个位置只留给发送
 
-                                HoldToTalkVoiceButton(
-                                    modifier = Modifier.size(36.dp),
-                                    enabled = holdToTalkEnabled,
-                                    onTap = {
-                                        actualViewModel.onFloatingButtonClick(
-                                            FloatingMode.FULLSCREEN,
-                                            voicePermissionLauncher,
-                                            colorScheme,
-                                            typography,
-                                        )
-                                    },
-                                    onTranscript = { text -> onUserMessageChange(TextFieldValue(text)) },
-                                    onMessage = { message ->
-                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                                    },
-                                ) {
+                                Box(modifier = Modifier.size(36.dp)) {
                                     Box(
                                         modifier =
                                             Modifier
@@ -1391,14 +1421,7 @@ fun AgentChatInputSection(
                                                                     setShowAttachmentPanel(false)
                                                                 }
                                                             }
-                                                            else -> {
-                                                                actualViewModel.onFloatingButtonClick(
-                                                                    FloatingMode.FULLSCREEN,
-                                                                    voicePermissionLauncher,
-                                                                    colorScheme,
-                                                                    typography,
-                                                                )
-                                                            }
+                                                            else -> Unit // 没内容时不再跳语音
                                                         }
                                                     },
                                                 ),
@@ -1410,16 +1433,16 @@ fun AgentChatInputSection(
                                                     showCancelAction -> Icons.Default.Close
                                                     showQueueAction -> Icons.Default.Add
                                                     canSendMessage -> Icons.AutoMirrored.Filled.Send
-                                                    else -> Icons.Default.Mic
+                                                    else -> Icons.AutoMirrored.Filled.Send
                                                 },
                                             contentDescription =
                                                 when {
                                                     showCancelAction -> context.getString(R.string.cancel)
                                                     showQueueAction -> context.getString(R.string.chat_queue_add_message)
                                                     canSendMessage -> context.getString(R.string.send)
-                                                    else -> context.getString(R.string.voice_input)
+                                                    else -> context.getString(R.string.send)
                                                 },
-                                            tint = actionButtonIconTint,
+                                            tint = if (canSendMessage || showCancelAction || showQueueAction) actionButtonIconTint else actionButtonIconTint.copy(alpha = 0.38f),
                                             modifier = Modifier.size(18.dp),
                                         )
                                     }
@@ -1504,6 +1527,15 @@ fun AgentChatInputSection(
                 onAttachPackage = onAttachPackage,
                 onTakePhoto = onTakePhoto,
                 onDismiss = { setShowAttachmentPanel(false) },
+            )
+
+            EmojiBoardPanel(
+                visible = showEmojiBoard.value,
+                onDismiss = { showEmojiBoard.value = false },
+                onPick = { filePath ->
+                    onAttachmentRequest(filePath)
+                    showEmojiBoard.value = false
+                },
             )
 
             if (showFullscreenInput.value) {

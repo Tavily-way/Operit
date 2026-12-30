@@ -63,6 +63,12 @@ internal class ThemeEditorSession(
                     "chat_input_water_glass" ->
                         updated.withBoolean("chat_input_liquid_glass", false)
 
+                    "heart_editor_water_glass" ->
+                        updated.withBoolean("heart_editor_liquid_glass", false)
+
+                    "heart_editor_liquid_glass" ->
+                        updated.withBoolean("heart_editor_water_glass", false)
+
                     "cursor_user_bubble_liquid_glass" ->
                         updated.withBoolean("cursor_user_bubble_water_glass", false)
 

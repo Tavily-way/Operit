@@ -45,6 +45,10 @@ import com.ai.assistance.operit.ui.features.workflow.viewmodel.WorkflowViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.ai.assistance.operit.ui.theme.AppGlassStyle
+import com.ai.assistance.operit.ui.theme.LocalAppGlassStyle
+import com.ai.assistance.operit.ui.theme.appGlass
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkflowListScreen(
@@ -628,19 +632,30 @@ fun WorkflowCard(
     isSelected: Boolean = false,
     onSelectionChange: (Boolean) -> Unit = {}
 ) {
+    val glassEnabled = LocalAppGlassStyle.current != AppGlassStyle.OFF
+    val cardShape = RoundedCornerShape(20.dp)
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .appGlass(
+                enabled = glassEnabled,
+                shape = cardShape,
+                tint = MaterialTheme.colorScheme.surface,
+                elevation = 8.dp,
+            )
             .clickable(onClick = onClick),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            } else if (glassEnabled) {
+                Color.Transparent
             } else {
                 MaterialTheme.colorScheme.surface
             }
         ),
-        border = CardDefaults.outlinedCardBorder()
+        border = CardDefaults.outlinedCardBorder(),
+        shape = cardShape
     ) {
         Column(
             modifier = Modifier

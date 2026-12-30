@@ -99,16 +99,11 @@ fun WaifuToolRunRow(
                                 declared = runningStep.statusText,
                                 targetKey = runningStep.target,
                             )
+                        val stepTag = if (steps.size > 1) "  ·  第${steps.size}步" else ""
                         if (fromUserRequest) {
-                            "听老婆的，" + plain + "^^"
+                            "听你的，" + plain + "^^" + stepTag
                         } else {
-                            waifuZhLine(
-                                plain,
-                                WaifuPhraseStore.toolLabel(
-                                    context,
-                                    runningStep.target.ifBlank { runningStep.name },
-                                ),
-                            )
+                            waifuLocalize(plain, roleName) + stepTag
                         }
                     },
                 transitionSpec = {
@@ -185,10 +180,11 @@ fun WaifuToolRunRow(
                                 context,
                                 last?.target.orEmpty().ifBlank { last?.name.orEmpty() },
                             )
-                        val brief = plain
+                        val brief = waifuLocalize(plain, roleName) +
+                            if (steps.size > 1) "，共${steps.size}步" else ""
                         when {
-                            fromUserRequest -> "听老婆的，$brief^^"
-                            else -> waifuZhLine(plain, label)
+                            fromUserRequest -> "听你的，$brief^^"
+                            else -> brief
                         }
                     },
                 color = if (hasError) MaterialTheme.colorScheme.error else textColor,
@@ -298,8 +294,11 @@ private fun StepBlock(
                     buildString {
                         append(action)
                         if (primary.isNotBlank()) append("：").append(primary)
+                        // 人话里已经提过这个东西就不再括一遍，避免「看了看你的屏幕（屏幕）」
                         val zhName = WaifuPhraseStore.toolLabel(context, effectiveName)
-                        if (waifuIsZh(zhName)) append("（").append(zhName).append("）")
+                        if (waifuIsZh(zhName) && !action.contains(zhName)) {
+                            append("（").append(zhName).append("）")
+                        }
                     },
                 color = if (step.isError) MaterialTheme.colorScheme.error else subtleColor,
                 fontSize = 11.sp,
@@ -315,7 +314,11 @@ private fun StepBlock(
                 run {
                     val zhName = WaifuPhraseStore.toolLabel(context, effectiveName)
                     val meaning = waifuToolMeaning(effectiveName)
-                    if (waifuIsZh(zhName)) "工具：$zhName，$meaning" else meaning
+                    when {
+                        !waifuIsZh(zhName) -> meaning
+                        meaning.contains(zhName) -> meaning
+                        else -> "工具：$zhName，$meaning"
+                    }
                 },
             color = subtleColor.copy(alpha = 0.4f),
             fontSize = 10.sp,
@@ -339,7 +342,7 @@ private fun StepBlock(
         if (step.isError) {
             val reason = step.result.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
             Text(
-                text = if (reason.isBlank()) "这一步没成，老公再试试" else reason,
+                text = if (reason.isBlank()) WAIFU_STATUS_FAILED else reason,
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 10.sp,
                 fontStyle = FontStyle.Normal,

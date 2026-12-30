@@ -261,6 +261,11 @@ class ChatViewModel(private val context: Context) : ViewModel() {
 
     // 消息处理相关
     val userMessage: StateFlow<TextFieldValue> by lazy { messageProcessingDelegate.userMessage }
+    // 她自己的心声（选填），随消息一起发出去
+    val userHeart: StateFlow<TextFieldValue> by lazy { messageProcessingDelegate.userHeart }
+    fun updateUserHeart(value: TextFieldValue) {
+        messageProcessingDelegate.updateUserHeart(value)
+    }
     val isLoading: StateFlow<Boolean> by lazy { messageProcessingDelegate.isLoading }
 
     // 会话隔离：仅当“当前聊天ID == 正在流式的聊天ID”时，才显示处理中/停止按钮
@@ -849,6 +854,28 @@ class ChatViewModel(private val context: Context) : ViewModel() {
     /** 插入总结 */
     fun insertSummary(message: ChatMessage) {
         performInsertSummary(message)
+    }
+
+    /** 拍一拍：插一条记录进聊天，由 UI 渲染成居中的「某某 拍了拍你」。不触发 AI 回复。 */
+    fun appendPat(suffix: String = "") {
+        viewModelScope.launch {
+            try {
+                val chatId = chatHistoryDelegate.currentChatId.value ?: return@launch
+                val msg =
+                    ChatMessage(
+                        sender = "ai",
+                        // 她自己双击头像 → 是她去拍他，方向不能反
+                        content = "[[patback:" + suffix + "]]",
+                        roleName = ""
+                    )
+                com.ai.assistance.operit.data.repository.ChatHistoryManager
+                    .getInstance(context)
+                    .addMessage(chatId, msg)
+                chatHistoryDelegate.reloadChatMessagesSmart(chatId)
+            } catch (e: Exception) {
+                AppLogger.e(TAG, "appendPat failed", e)
+            }
+        }
     }
 
     /** 通话挂断后留一条记录在聊天里，不触发 AI 回复。 */
