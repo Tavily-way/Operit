@@ -391,11 +391,8 @@ fun BubbleAiMessageComposable(
     MaterialTheme(typography = bubbleTypography) {
         ProvideAiMarkdownTextLayoutSettings {
         if (isThinkingOnlyMessage && !isThinkFallbackBody) {
-            // 心声：头像与思考摘要标题同一行对齐，正文起点与标题一致，展开/折叠时头像不动
-            val thinkAvatarModifier =
-                Modifier
-                    .size(32.dp)
-                    .clip(avatarShape)
+            // 心声（纯思考消息）：这行就是「思考摘要」，她明确要求不带头像，
+            // 只留出与正文起点一致的空位，展开/折叠时整行不跳
             Row(
                 modifier =
                     Modifier
@@ -406,27 +403,8 @@ fun BubbleAiMessageComposable(
                         .offset(y = offsetY.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                if (showHeader) {
-                    if (!aiAvatarUri.isNullOrEmpty()) {
-                        Image(
-                            painter = rememberAsyncImagePainter(model = Uri.parse(aiAvatarUri)),
-                            contentDescription = "AI Avatar",
-                            modifier = thinkAvatarModifier,
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Assistant,
-                            contentDescription = "AI Avatar",
-                            modifier = thinkAvatarModifier,
-                            tint = MaterialTheme.colorScheme.secondary,
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                } else {
-                    // 同一轮里后续的心声不再重复头像，只缩进到正文起点
-                    Spacer(modifier = Modifier.width(44.dp))
-                }
+                // 思考摘要行一律不画头像，只缩进到正文起点
+                Spacer(modifier = Modifier.width(44.dp))
                 Box(modifier = Modifier.weight(1f, fill = false)) {
                     key(message.timestamp) {
                         val stream = rememberRevisableTextStream(message.contentStream)
