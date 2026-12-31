@@ -75,12 +75,18 @@ class UpdateManager private constructor(private val context: Context) {
             return if (plusIdx >= 0) s.substring(0, plusIdx) else s
         }
 
+        /** 取字符串开头的连续数字，忽略后面的渠道后缀，例如 "213-generic" 取 213 */
+        private fun leadingIntOrNull(raw: String): Int? =
+            Regex("^(\\d+)").find(raw)?.groupValues?.get(1)?.toIntOrNull()
+
         private fun parseVersion(v: String): ParsedVersion {
             val s = v.trim().removePrefix("v")
             val plusIdx = s.indexOf('+')
             val base = if (plusIdx >= 0) s.substring(0, plusIdx) else s
+            // 通用包版本名形如 1.14.153+214-generic，必须只取 + 后面的数字部分，
+            // 否则整段转数字会得到 null→0，导致自己永远比"远端我这一版"旧、反复提示更新
             val patchIndex =
-                if (plusIdx >= 0) s.substring(plusIdx + 1).toIntOrNull() ?: 0 else 0
+                if (plusIdx >= 0) leadingIntOrNull(s.substring(plusIdx + 1)) ?: 0 else 0
 
             val parts = base.split(".")
             val major = parts.getOrNull(0)?.toIntOrNull() ?: 0
