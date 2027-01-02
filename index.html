@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeepSeek 聊天记录 → Operit 转换器</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#181b22; --card2:#1f232c; --line:#2a2f3a;
+    --txt:#e8ebf0; --dim:#96a0b0; --accent:#5b8cff; --ok:#3fbf7f; --warn:#f0a63a; --bad:#e35d6a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.65;padding:18px 14px 40px}
+  h1{font-size:19px;margin:6px 0 4px;letter-spacing:.3px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+  ol,ul{margin:0;padding-left:20px}
+  li{margin:5px 0;color:var(--dim)}
+  li b{color:var(--txt);font-weight:600}
+  .pick{display:block;background:var(--accent);color:#fff;text-align:center;
+    padding:15px;border-radius:12px;font-weight:600;font-size:16px;cursor:pointer;user-select:none}
+  .pick:active{opacity:.82}
+  input[type=file]{display:none}
+  .hint{color:var(--dim);font-size:12.5px;margin-top:10px;text-align:center}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}
+  .stat{background:var(--card2);border-radius:10px;padding:10px 8px;text-align:center}
+  .stat .n{font-size:19px;font-weight:700}
+  .stat .l{font-size:11.5px;color:var(--dim);margin-top:2px}
+  .bar{height:6px;background:var(--card2);border-radius:6px;overflow:hidden;margin:12px 0 4px}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .18s}
+  .log{font-size:12.5px;color:var(--dim);max-height:150px;overflow:auto;margin-top:8px;
+    white-space:pre-wrap;word-break:break-all}
+  .dl{display:block;background:var(--ok);color:#06170f;text-align:center;padding:15px;
+    border-radius:12px;font-weight:700;font-size:16px;text-decoration:none;margin-top:14px}
+  .dl:active{opacity:.85}
+  .warn{background:rgba(240,166,58,.12);border:1px solid rgba(240,166,58,.35);color:#ffce8a;
+    font-size:13px;border-radius:10px;padding:11px 12px;margin-top:12px}
+  .bad{background:rgba(227,93,106,.12);border:1px solid rgba(227,93,106,.35);color:#ffaab1;
+    font-size:13px;border-radius:10px;padding:11px 12px;margin-top:12px}
+  .hide{display:none}
+  .tag{display:inline-block;background:var(--card2);border-radius:6px;padding:1px 7px;
+    font-size:12px;color:var(--dim);margin-left:6px}
+  footer{color:#5d6674;font-size:12px;text-align:center;margin-top:24px;line-height:1.7}
+</style>
+</head>
+<body>
+
+<h1>DeepSeek 聊天记录 → Operit 转换器</h1>
+<div class="sub">全程在你手机本地转换，文件不会上传到任何地方</div>
+
+<div class="card">
+  <h2>先做这一步</h2>
+  <ol>
+    <li>把 <b>deepseek_data-….zip</b> 用文件管理器<b>解压</b>出来</li>
+    <li>点下面的按钮，进到解压出来的文件夹</li>
+    <li>选中里面所有 <b>.json</b>（可以长按多选），一次别超过 <b>50 个</b></li>
+  </ol>
+  <div class="hint">manifest.json、chat_session_index.json 会自动跳过</div>
+</div>
+
+<div class="card">
+  <label class="pick" for="f">选择 DeepSeek 的会话 json</label>
+  <input type="file" id="f" multiple accept=".json,application/json">
+  <div class="bar"><i id="pb"></i></div>
+  <div class="log" id="log">等待选择文件…</div>
+  <div class="stats hide" id="stats">
+    <div class="stat"><div class="n" id="nS">0</div><div class="l">会话</div></div>
+    <div class="stat"><div class="n" id="nM">0</div><div class="l">消息</div></div>
+    <div class="stat"><div class="n" id="nK">0</div><div class="l">跳过</div></div>
+  </div>
+  <a class="dl hide" id="dl" download>下载 Operit 可导入的文件</a>
+  <div class="warn hide" id="warn"></div>
+  <div class="bad hide" id="err"></div>
+</div>
+
+<div class="card">
+  <h2>转好之后怎么导入</h2>
+  <ol>
+    <li>打开 Operit → 设置 → <b>数据备份与恢复</b></li>
+    <li>往下滑到<b>聊天记录</b>，点<b>导入聊天记录</b></li>
+    <li>选刚才下载的那个 json，格式选 <b>通用 JSON</b> 或让它自动识别</li>
+  </ol>
+  <div class="hint">别用上面那个「文件快照备份 · 从文件恢复」，那个只吃 Operit 自己生成的包</div>
+</div>
+
+<footer>本地转换 · 不上传 · 不装任何东西</footer>
+
+<script>
+(function(){
+  var fileInput = document.getElementById('f');
+  var logEl = document.getElementById('log');
+  var pb = document.getElementById('pb');
+  var stats = document.getElementById('stats');
+  var dl = document.getElementById('dl');
+  var warnEl = document.getElementById('warn');
+  var errEl = document.getElementById('err');
+  var nS = document.getElementById('nS'), nM = document.getElementById('nM'), nK = document.getElementById('nK');
+
+  function log(msg){ logEl.textContent = msg; }
+  function showErr(msg){ errEl.className='bad'; errEl.textContent = msg; }
+  function clearErr(){ errEl.className='bad hide'; errEl.textContent=''; }
+
+  var BATCH_WARN = 50;
+
+  // 把一条 DeepSeek 消息的正文取出来
+  function messageText(m){
+    if (!m) return '';
+    if (Array.isArray(m.fragments) && m.fragments.length){
+      var parts = [];
+      for (var i=0;i<m.fragments.length;i++){
+        var fm = m.fragments[i];
+        if (fm && typeof fm.content === 'string' && fm.content.trim()) parts.push(fm.content.trim());
+      }
+      if (parts.length) return parts.join('\n\n');
+    }
+    if (typeof m.content === 'string') return m.content.trim();
+    if (Array.isArray(m.content)){
+      var arr = [];
+      for (var j=0;j<m.content.length;j++){
+        var c = m.content[j];
+        if (typeof c === 'string') arr.push(c);
+        else if (c && typeof c.text === 'string') arr.push(c.text);
+      }
+      return arr.join('\n').trim();
+    }
+    return '';
+  }
+
+  // 把一个 DeepSeek 会话对象转成 Operit 通用 JSON 的会话对象
+  function convertSession(obj){
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+    var msgs = Array.isArray(obj.messages) ? obj.messages : null;
+    if (!msgs || !msgs.length) return null;
+
+    var out = [];
+    for (var i=0;i<msgs.length;i++){
+      var m = msgs[i];
+      if (!m || typeof m !== 'object') continue;
+      var text = messageText(m);
+      if (!text) continue;
+      var roleRaw = String(m.role || '').toLowerCase();
+      var role = (roleRaw === 'user' || roleRaw === '用户' || roleRaw === 'human') ? 'user' : 'assistant';
+      var item = { role: role, content: text };
+      var ts = Date.parse(m.inserted_at || m.created_at || m.create_time || '');
+      if (!isNaN(ts) && ts > 0) item.timestamp = ts;
+      out.push(item);
+    }
+    if (!out.length) return null;
+
+    var c = { title: (obj.title && String(obj.title).trim()) ? String(obj.title).trim() : '未命名会话', messages: out };
+    if (obj.id) c.id = String(obj.id);
+    return c;
+  }
+
+  function readFile(file){
+    return new Promise(function(res, rej){
+      var r = new FileReader();
+      r.onload = function(){ res(r.result); };
+      r.onerror = function(){ rej(new Error('读取失败')); };
+      r.readAsText(file, 'utf-8');
+    });
+  }
+
+  fileInput.addEventListener('change', async function(e){
+    var files = Array.prototype.slice.call(e.target.files || []);
+    if (!files.length) return;
+    clearErr();
+    dl.className = 'dl hide';
+    warnEl.className = 'warn hide';
+    stats.className = 'stats hide';
+
+    if (files.length > BATCH_WARN){
+      warnEl.className = 'warn';
+      warnEl.textContent = '一次选了 ' + files.length + ' 个文件，手机可能吃不消。建议先少选一些试一次，确认导入正常再分批转。';
+    }
+
+    var total = files.length, sessions = [], skipped = [], msgCount = 0;
+
+    for (var i=0;i<total;i++){
+      var f = files[i];
+      log('正在处理 ' + (i+1) + ' / ' + total + '\n' + f.name);
+      pb.style.width = Math.round((i/total)*100) + '%';
+      try {
+        var text = await readFile(f);
+        if (!text || !text.trim()){ skipped.push(f.name + '（空文件）'); continue; }
+        var data;
+        try { data = JSON.parse(text); }
+        catch(_){ skipped.push(f.name + '（不是有效 JSON）'); continue; }
+
+        var got = [];
+        if (Array.isArray(data)){
+          for (var k=0;k<data.length;k++){
+            var s = convertSession(data[k]);
+            if (s) got.push(s);
+          }
+        } else {
+          var single = convertSession(data);
+          if (single) got.push(single);
+        }
+
+        if (!got.length){ skipped.push(f.name + '（没有可用的聊天内容）'); continue; }
+        for (var g=0;g<got.length;g++){
+          sessions.push(got[g]);
+          msgCount += got[g].messages.length;
+        }
+      } catch(err){
+        skipped.push(f.name + '（' + (err && err.message ? err.message : '读取出错') + '）');
+      }
+      // 让出主线程，避免界面卡死
+      await new Promise(function(r){ setTimeout(r, 0); });
+    }
+
+    pb.style.width = '100%';
+
+    if (!sessions.length){
+      log('没有转换出任何会话。\n' + (skipped.length ? '跳过：\n' + skipped.join('\n') : ''));
+      showErr('这个文件里没有 DeepSeek 的聊天会话结构，可能选错了文件（比如选到 manifest.json）。');
+      return;
+    }
+
+    // 按最早消息时间排序，导入后顺序更接近原样
+    sessions.sort(function(a,b){
+      var ta = a.messages[0] && a.messages[0].timestamp ? a.messages[0].timestamp : 0;
+      var tb = b.messages[0] && b.messages[0].timestamp ? b.messages[0].timestamp : 0;
+      return ta - tb;
+    });
+
+    var outText = JSON.stringify(sessions, null, 1);
+    var blob = new Blob([outText], { type: 'application/json' });
+    var sizeMB = (blob.size / 1048576).toFixed(1);
+
+    var name = 'operit_import_' + new Date().toISOString().slice(0,10) + '_' + sessions.length + 'ge.json';
+    var url = URL.createObjectURL(blob);
+    dl.href = url;
+    dl.download = name;
+    dl.textContent = '下载 ' + name + '（' + sizeMB + ' MB）';
+    dl.className = 'dl';
+    dl.onclick = function(){ setTimeout(function(){ URL.revokeObjectURL(url); }, 60000); };
+
+    stats.className = 'stats';
+    nS.textContent = sessions.length;
+    nM.textContent = msgCount;
+    nK.textContent = skipped.length;
+
+    log('完成：' + sessions.length + ' 个会话，' + msgCount + ' 条消息。'
+      + (skipped.length ? '\n跳过 ' + skipped.length + ' 个文件：\n' + skipped.slice(0,20).join('\n') + (skipped.length>20?'\n…':'' ) : ''));
+
+    if (blob.size > 60 * 1048576){
+      warnEl.className = 'warn';
+      warnEl.textContent = '这个文件有 ' + sizeMB + ' MB，手机上导入可能会很慢甚至失败。建议少选一些会话分批转、分批导。';
+    }
+  });
+})();
+</script>
+</body>
+</html>
